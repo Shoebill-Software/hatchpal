@@ -194,17 +194,23 @@ enum WidgetPayloadStore {
 enum WidgetSpeciesNames {
     private static let names: [String: String] = [
         "silkie_chicken": "Silkie Chicken",
+        "japanese_quail": "Japanese Quail",
         "peregrine_falcon": "Peregrine Falcon",
         "barn_owl": "Barn Owl",
+        "snowy_owl": "Snowy Owl",
         "mandarin_duck": "Mandarin Duck",
+        "mallard": "Mallard",
         "american_robin": "American Robin",
         "emperor_penguin": "Emperor Penguin",
         "common_ostrich": "Common Ostrich",
         "emu": "Emu",
         "leopard_gecko": "Leopard Gecko",
+        "bearded_dragon": "Bearded Dragon",
         "veiled_chameleon": "Veiled Chameleon",
         "ball_python": "Ball Python",
+        "corn_snake": "Corn Snake",
         "green_sea_turtle": "Green Sea Turtle",
+        "painted_turtle": "Painted Turtle",
         "saltwater_crocodile": "Saltwater Crocodile",
         "platypus": "Platypus",
     ]

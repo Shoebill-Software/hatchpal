@@ -1,5 +1,59 @@
 /** English roster strings shared by species profiles and the app dictionary. */
 export const speciesEn = {
+  'species.japaneseQuail.name': 'Japanese Quail',
+  'species.japaneseQuail.egg': 'A tiny buff oval splashed with dark cocoa blotches.',
+  'species.japaneseQuail.juvenile': 'Streaked grass runner',
+  'species.japaneseQuail.adult': 'Chestnut-bibbed quail',
+  'species.japaneseQuail.behavior':
+    'A quail chick freezes among the stems when it hears an alarm. Its dark back stripes break up the outline of a bird small enough to hide under a leaf.',
+  'species.japaneseQuail.notes':
+    'Look for this ground nester by ear. A male can give his three-part crow from deep grass without showing so much as the pale stripe above his eye. This bird reaches maturity in about seven weeks.',
+
+  'species.snowyOwl.name': 'Snowy Owl',
+  'species.snowyOwl.egg': 'A broad, nearly round white egg with a cool satin sheen.',
+  'species.snowyOwl.juvenile': 'Charcoal down and barred wings',
+  'species.snowyOwl.adult': 'Gold-eyed tundra owl',
+  'species.snowyOwl.behavior':
+    'An owlet can walk away from the scrape weeks before it can fly. Its parents keep track of scattered chicks and bring them lemmings across the tundra.',
+  'species.snowyOwl.notes':
+    'A low rise gives the nesting female a long view over the treeless tundra. She starts sitting with the first egg, so the oldest owlet may be walking while the youngest is still in its shell.',
+
+  'species.mallard.name': 'Mallard',
+  'species.mallard.egg': 'Smooth pale sage shell with a gently tapered end.',
+  'species.mallard.juvenile': 'First blue wing patch',
+  'species.mallard.adult': 'Green-headed drake',
+  'species.mallard.behavior':
+    'A duckling follows its mother from the nest to water, then catches tiny insects for itself. An adult tips tail-up to reach submerged seeds with its bill.',
+  'species.mallard.notes':
+    'A hen pulls down from her breast to line the nest and covers the clutch when she leaves. Steady incubation starts near the end of laying, bringing the ducklings out together about four weeks later.',
+
+  'species.cornSnake.name': 'Corn Snake',
+  'species.cornSnake.egg': 'A long ivory capsule with a soft, finely grained shell.',
+  'species.cornSnake.juvenile': 'Brick saddles on grey',
+  'species.cornSnake.adult': 'Copper coils and a checkered belly',
+  'species.cornSnake.behavior':
+    'A hatchling slips under loose bark, sampling scent trails with a forked tongue. Older snakes climb the trunks of trees as readily as they explore a barn floor.',
+  'species.cornSnake.notes':
+    'A rotting stump holds moisture around the eggs long after the female has gone. The hatchling can linger in its slit shell for hours, with just the tip of its nose showing.',
+
+  'species.beardedDragon.name': 'Bearded Dragon',
+  'species.beardedDragon.egg': 'A plump, flexible white oval with a warm blush.',
+  'species.beardedDragon.juvenile': 'Banded desert climber',
+  'species.beardedDragon.adult': 'Broad head and spiny beard',
+  'species.beardedDragon.behavior':
+    'A young dragon scrambles up low branches to hunt insects. On a cool morning it flattens its body against a sunny perch, turning a narrow back into a broad solar collector.',
+  'species.beardedDragon.notes':
+    'The central bearded dragon buries its clutch in a tunnel. The eggs take up water from the soil and swell as the young grow. A newly hatched dragon already has a long, striped tail.',
+
+  'species.paintedTurtle.name': 'Painted Turtle',
+  'species.paintedTurtle.egg': 'A chalk-white oblong egg with a fine, parchment-like surface.',
+  'species.paintedTurtle.juvenile': 'Red-rimmed pond swimmer',
+  'species.paintedTurtle.adult': 'Painted basker',
+  'species.paintedTurtle.behavior':
+    'A painted turtle stretches its hind feet out behind it on a sunlit log. At the first hint of danger it slides into the pond and disappears among the stems.',
+  'species.paintedTurtle.notes':
+    'The female digs a flask-shaped chamber with her hind feet. In northern populations a hatchling may spend its entire first winter underground after leaving the egg. The clock here marks hatching, not the spring climb to daylight.',
+
   'species.peregrineFalcon.name': 'Peregrine Falcon',
   'species.peregrineFalcon.egg': 'Mottled russet-red and brick-brown speckled oval.',
   'species.peregrineFalcon.juvenile': 'Brown juvenile plumage',

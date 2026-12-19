@@ -1,9 +1,8 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
-  FadeInDown,
   cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
@@ -14,26 +13,36 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CandlingVisualizer } from '@/components/candling/CandlingVisualizer';
-import {
-  candlingStageLabelKey,
-  resolveCandlingStageFromMilestones,
-} from '@/components/candling/candlingStages';
+import { DreamEgg } from '@/components/candling/DreamEgg';
+import { candlingStageLabelKey, resolveCandlingStageFromMilestones } from '@/components/candling/candlingStages';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsButton } from '@/components/SettingsMenu';
-import { Spacing } from '@/constants/theme';
+import { Fonts, Spacing } from '@/constants/theme';
+import { BOND_STARS, bondFromHearts, careLogOf, LULLABY_TAPS, resolveTemperament } from '@/domain/nestCare';
+import { useNestCare } from '@/hooks/useNestCare';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { blipEffect } from '@/services/soundCues';
+import type { ActivePetView } from '@/hooks/useActivePet';
+import type { PetInstance, SpeciesConfig } from '@/domain/types';
+import type { CandlingStageDescriptor } from '@/components/candling/candlingStages';
 import { caredHeartRate, displayedVitality, readClimate } from '@/domain/climateEngine';
 import { useActivePet } from '@/hooks/useActivePet';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { useTranslation } from '@/i18n';
 import { heartbeatIntervalMs } from '@/hooks/hapticHeartbeat';
 import { useHapticHeartbeat } from '@/hooks/useHapticHeartbeat';
-import { NotificationFeedbackType, triggerNotification } from '@/services/hapticFeedback';
+import {
+  ImpactFeedbackStyle,
+  NotificationFeedbackType,
+  triggerImpact,
+  triggerNotification,
+} from '@/services/hapticFeedback';
 
-const CHAMBER = '#070504';
-const CHAMBER_PANEL = '#120E0B';
-const GOLD = '#E0C48A';
-const PAPER = '#F4EDE3';
-const MUTED = '#B4A89C';
+const CHAMBER = '#102429';
+const CHAMBER_PANEL = '#1B3539';
+const GOLD = '#FFD587';
+const PAPER = '#FFF6E1';
+const MUTED = '#B2C9C5';
 
 export default function CandlingScreen() {
   const router = useRouter();
@@ -42,12 +51,12 @@ export default function CandlingScreen() {
   const { pet, species, snapshot, hasHydrated, isClockTampered, nowEpoch, performCare } = useActivePet();
   const peekedPet = useRef<string | null>(null);
   const [wishGranted, setWishGranted] = useState(false);
+  const [dream, setDream] = useState(true);
+  const [holding, setHolding] = useState(false);
+  const { height } = useWindowDimensions();
 
   const climate = pet && species ? readClimate(pet, species, nowEpoch) : null;
-  const bpm = caredHeartRate(
-    snapshot?.currentHeartRate ?? 0,
-    climate ? displayedVitality(climate) : 1
-  );
+  const bpm = caredHeartRate(snapshot?.currentHeartRate ?? 0, climate ? displayedVitality(climate) : 1);
   const candlingActive = Boolean(snapshot) && bpm > 0 && !snapshot?.isUnviable;
   const { play } = useSoundEffects();
   const playHeartbeat = useCallback(() => {
@@ -56,12 +65,12 @@ export default function CandlingScreen() {
 
   useHapticHeartbeat({
     bpm,
-    active: candlingActive,
+    active: candlingActive && holding,
     pulseImmediately: true,
     onPulse: playHeartbeat,
   });
 
-  const petId = pet && !pet.isHatched ? pet.id : null;
+  const petId = pet && !pet.isHatched && !snapshot?.isUnviable && !isClockTampered ? pet.id : null;
   useEffect(() => {
     if (!hasHydrated || !petId || peekedPet.current === petId) {
       return;
@@ -71,8 +80,8 @@ export default function CandlingScreen() {
     if (!result?.granted) {
       return;
     }
-    setWishGranted(true);
     const timer = setTimeout(() => {
+      setWishGranted(true);
       play('wish_granted');
       void triggerNotification(NotificationFeedbackType.Success);
     }, 600);
@@ -91,7 +100,7 @@ export default function CandlingScreen() {
     return <View style={styles.flex} />;
   }
 
-  if (!pet || !species || !snapshot || pet.isHatched || snapshot.isUnviable) {
+  if (!pet || !species || !snapshot || pet.isHatched || snapshot.isUnviable || snapshot.isReadyToHatch) {
     return <Redirect href="/" />;
   }
 
@@ -101,14 +110,10 @@ export default function CandlingScreen() {
   const stage = resolveCandlingStageFromMilestones(
     snapshot.incubationProgress,
     species.incubationDays,
-    species.milestones,
+    species.milestones
   );
-  const incubationDay = Math.min(snapshot.ageDays + 1, species.incubationDays);
-  const stageCaption = t('candling.stageCaption', {
-    stage: t(candlingStageLabelKey(stage.id)),
-    day: incubationDay,
-    total: species.incubationDays,
-  });
+  const incubationDay = Math.min(snapshot.ageDays, species.incubationDays);
+  const day = t('metric.dayOf', { day: incubationDay, total: species.incubationDays });
 
   return (
     <View style={[styles.flex, { paddingTop: insets.top }]}>
@@ -125,16 +130,26 @@ export default function CandlingScreen() {
           <Text style={styles.backLabel}>{t('nav.nest')}</Text>
         </Pressable>
 
-        <View style={styles.headerCopy}>
-          <Text style={styles.nickname} numberOfLines={1}>
-            {pet.nickname}
-          </Text>
-          <Text style={styles.milestone} numberOfLines={2}>
-            {milestoneTitle}
-          </Text>
+        <View style={styles.switch} accessibilityRole="tablist">
+          {(['dream', 'light'] as const).map((mode) => {
+            const selected = dream === (mode === 'dream');
+            return (
+              <Pressable
+                key={mode}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                style={[styles.option, selected && styles.selected]}
+                onPress={() => {
+                  setHolding(false);
+                  setDream(mode === 'dream');
+                }}>
+                <Text maxFontSizeMultiplier={1.15} style={[styles.mode, selected && { color: CHAMBER }]}>
+                  {t(`candling.${mode}`)}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
-
-        <HeartbeatBadge bpm={bpm} active={candlingActive} label={heartLabel} />
         <SettingsButton tint={GOLD} />
       </View>
 
@@ -144,41 +159,142 @@ export default function CandlingScreen() {
         </View>
       ) : null}
 
-      <CandlingVisualizer snapshot={snapshot} species={species} bpm={candlingActive ? bpm : 0} />
-
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, Spacing.three) }]}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) }]}
+        contentInsetAdjustmentBehavior="never"
+        showsVerticalScrollIndicator={false}>
+        <View style={styles.identity}>
+          <View style={styles.headerCopy}>
+            <Text style={styles.nickname} numberOfLines={1}>
+              {pet.nickname}
+            </Text>
+            <Text style={styles.milestone}>{day}</Text>
+          </View>
+          <HeartbeatBadge bpm={bpm} active={candlingActive} label={heartLabel} />
+        </View>
         {wishGranted ? (
-          <Animated.Text
-            entering={FadeInDown.delay(500).duration(320)}
-            accessibilityLiveRegion="polite"
-            style={styles.wish}>
+          <Text accessibilityLiveRegion="polite" style={styles.wish}>
             {t('candling.wishGranted')}
-          </Animated.Text>
+          </Text>
         ) : null}
-        <Text style={styles.stageCaption}>{stageCaption}</Text>
-        <Text style={styles.labKicker}>{t('candling.labNote')}</Text>
-        <Text style={styles.labBody}>{summary}</Text>
-        <Text style={styles.hint}>{t('candling.alwaysOnHint')}</Text>
-      </View>
+        {dream ? (
+          <DreamVisit
+            key={pet.id}
+            pet={pet}
+            species={species}
+            stage={stage}
+            performCare={performCare}
+            enabled={!isClockTampered}
+            onHold={setHolding}
+          />
+        ) : (
+          <>
+            <View style={[styles.scene, { minHeight: Math.max(250, height * 0.42) }]}>
+              <CandlingVisualizer
+                snapshot={snapshot}
+                species={species}
+                bpm={candlingActive ? bpm : 0}
+                onHold={setHolding}
+              />
+            </View>
+            <Text style={styles.prompt}>{t('candling.touch')}</Text>
+            <View style={styles.footer}>
+              <Text style={styles.labKicker}>{t(candlingStageLabelKey(stage.id))}</Text>
+              <Text style={styles.stageCaption}>{milestoneTitle}</Text>
+              <Text style={styles.labBody}>{summary}</Text>
+            </View>
+          </>
+        )}
+        {candlingActive ? <Text style={styles.hint}>{t('candling.feel')}</Text> : null}
+      </ScrollView>
     </View>
   );
 }
 
-function HeartbeatBadge({
-  bpm,
-  active,
-  label,
+function DreamVisit({
+  pet,
+  species,
+  stage,
+  performCare,
+  enabled,
+  onHold,
 }: {
-  bpm: number;
-  active: boolean;
-  label: string;
+  pet: PetInstance;
+  species: SpeciesConfig;
+  stage: CandlingStageDescriptor;
+  performCare: ActivePetView['performCare'];
+  enabled: boolean;
+  onHold: (value: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const { play } = useSoundEffects();
+  const { lullabyTaps, onEggTap, notice } = useNestCare({ pet, species, performCare, enabled, songResponseMs: 2600 });
+  const awake = lullabyTaps === LULLABY_TAPS;
+  const { hearts } = careLogOf(pet);
+  const { earned, next } = bondFromHearts(hearts);
+  const sing = () => {
+    if (!enabled) return;
+    play(blipEffect(lullabyTaps));
+    void triggerImpact(stage.id === 'prehatch' ? ImpactFeedbackStyle.Medium : ImpactFeedbackStyle.Light);
+    onEggTap();
+  };
+
+  return (
+    <>
+      <View style={styles.scene}>
+        <DreamEgg
+          species={species}
+          nickname={pet.nickname}
+          stage={stage}
+          hearts={hearts}
+          taps={lullabyTaps}
+          celebrating={awake}
+          onTap={sing}
+          onHold={onHold}
+        />
+      </View>
+      <View style={styles.song}>
+        <Text style={styles.prompt} numberOfLines={2} accessibilityLiveRegion="polite">
+          {notice?.tone === 'great'
+            ? notice.text
+            : awake
+              ? t('candling.awake', { name: pet.nickname })
+              : t('candling.sing')}
+        </Text>
+        {Array.from({ length: LULLABY_TAPS }, (_, i) => (
+          <Text
+            key={i}
+            accessible={false}
+            style={[styles.note, { color: i < lullabyTaps || awake ? GOLD : '#73908E' }]}>
+            ♪
+          </Text>
+        ))}
+      </View>
+      <View style={styles.footer}>
+        <Text style={styles.labKicker}>{t('candling.peekNote', { stage: t(`candling.dream.${stage.id}`) })}</Text>
+        <Text style={styles.stageCaption}>
+          {t(`temperament.${resolveTemperament(pet.care)}`)} · {species.commonName}
+        </Text>
+        <View style={styles.bond}>
+          <Text style={styles.labBody}>
+            {t('candling.constellation')} · {earned}/{BOND_STARS.length}
+          </Text>
+          <Text style={styles.wish}>{next ? t('candling.nextStar', { hearts, next }) : t('candling.fullSky')}</Text>
+        </View>
+        {next ? <Text style={styles.milestone}>{t('candling.earn')}</Text> : null}
+      </View>
+    </>
+  );
+}
+
+function HeartbeatBadge({ bpm, active, label }: { bpm: number; active: boolean; label: string }) {
+  const { t } = useTranslation();
+  const reduceMotion = useReduceMotion();
   const pulse = useSharedValue(1);
   const intervalMs = useMemo(() => heartbeatIntervalMs(bpm), [bpm]);
 
   useEffect(() => {
-    if (!active || intervalMs == null) {
+    if (!active || reduceMotion || intervalMs == null) {
       cancelAnimation(pulse);
       pulse.value = 1;
       return;
@@ -198,7 +314,7 @@ function HeartbeatBadge({
     return () => {
       cancelAnimation(pulse);
     };
-  }, [active, intervalMs, pulse]);
+  }, [active, intervalMs, pulse, reduceMotion]);
 
   const dotStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pulse.value }],
@@ -225,11 +341,23 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
     paddingBottom: Spacing.two,
   },
+  content: { flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, gap: 10 },
+  identity: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 6 },
+  switch: { flexDirection: 'row', backgroundColor: CHAMBER_PANEL, padding: 3, borderRadius: 24 },
+  option: { minHeight: 40, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center' },
+  selected: { backgroundColor: GOLD },
+  mode: { fontWeight: '700', fontSize: 14, color: MUTED },
+  scene: { flex: 1, minHeight: 272, borderRadius: 32, overflow: 'hidden' },
+  song: { flexDirection: 'row', alignItems: 'center', gap: 5, justifyContent: 'center' },
+  prompt: { color: GOLD, fontWeight: '700', fontSize: 15, textAlign: 'center', flexShrink: 1 },
+  note: { fontSize: 21, fontWeight: '700' },
+  bond: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6, paddingTop: 4 },
   backButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -254,7 +382,8 @@ const styles = StyleSheet.create({
   },
   nickname: {
     color: PAPER,
-    fontSize: 18,
+    fontFamily: Fonts?.rounded,
+    fontSize: 26,
     fontWeight: '700',
   },
   milestone: {
@@ -267,13 +396,13 @@ const styles = StyleSheet.create({
     minWidth: 86,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#3A322B',
+    borderColor: '#39555B',
     paddingHorizontal: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#14100C',
+    backgroundColor: CHAMBER_PANEL,
   },
   bpmDot: {
     width: 8,
@@ -309,23 +438,24 @@ const styles = StyleSheet.create({
   },
   footer: {
     backgroundColor: CHAMBER_PANEL,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#2A2420',
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.three,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#36524F',
+    padding: Spacing.three,
     gap: Spacing.two,
   },
   wish: {
+    textAlign: 'center',
     color: '#F2A7B4',
     fontSize: 14,
     fontWeight: '800',
     letterSpacing: 0.2,
   },
   stageCaption: {
-    color: GOLD,
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 0.3,
+    color: PAPER,
+    fontSize: 21,
+    fontFamily: Fonts?.serif,
+    fontWeight: '600',
   },
   labKicker: {
     color: GOLD,
@@ -341,6 +471,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   hint: {
+    textAlign: 'center',
     color: MUTED,
     fontSize: 12,
     lineHeight: 17,

@@ -10,11 +10,17 @@ export const FREE_JOURNAL_EXPORTS = 1;
 
 export const FREE_STARTER_IDS = [
   'silkie_chicken',
-  'leopard_gecko',
+  'japanese_quail',
+  'snowy_owl',
+  'mallard',
   'american_robin',
   'emu',
+  'leopard_gecko',
+  'bearded_dragon',
   'ball_python',
+  'corn_snake',
   'green_sea_turtle',
+  'painted_turtle',
 ] as const satisfies readonly SpeciesId[];
 
 export interface SpeciesProduct {

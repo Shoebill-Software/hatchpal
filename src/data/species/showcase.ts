@@ -45,6 +45,66 @@ function dossier(
 }
 
 export const speciesShowcase: Record<SpeciesId, SpeciesShowcase> = {
+  japanese_quail: dossier('japanese_quail', {
+    habitat: 'East Asian meadows and grain fields',
+    temperament: 'Quick & Skittish',
+    difficultyTag: 'gentle',
+    funFacts: [
+      'A hen tends to lay the same style of spots each time. One bird may make fine freckles while another makes great dark islands.',
+      'Given a choice of nest sites, hens with heavily marked eggs often pick darker ground that matches their blotches.',
+      'Wild Japanese quail migrate at night, even though they spend most of the day on foot.',
+    ],
+  }),
+  snowy_owl: dossier('snowy_owl', {
+    habitat: 'Open Arctic tundra',
+    temperament: 'Watchful & Bold',
+    difficultyTag: 'intermediate',
+    funFacts: [
+      'Thick feathers cover even the toes, leaving little more than the black tips of the talons in view.',
+      'During the Arctic summer the sun may never set. A snowy owl can hunt in full daylight.',
+      'The number of eggs in a clutch often rises and falls with the local supply of lemmings.',
+    ],
+  }),
+  mallard: dossier('mallard', {
+    habitat: 'Reed beds and shallow northern wetlands',
+    temperament: 'Sociable & Inquisitive',
+    difficultyTag: 'gentle',
+    funFacts: [
+      'The familiar loud quack comes from the hen. A drake gives a much softer, raspy call.',
+      'Both sexes flash a blue-violet patch called a speculum when they spread their wings.',
+      'Tiny combs along the edges of the bill strain food from mouthfuls of muddy water.',
+    ],
+  }),
+  corn_snake: dossier('corn_snake', {
+    habitat: 'Pine woods and farms of the southeastern US',
+    temperament: 'Secretive & Curious',
+    difficultyTag: 'intermediate',
+    funFacts: [
+      'Turn a corn snake pattern upside down and the red saddles give way to a black-and-white checkerboard on the belly.',
+      'A transparent scale covers each eye. Both eye covers come away with the old skin when the snake sheds.',
+      'A startled corn snake may vibrate its tail in dry leaves. The leaves make the buzz; the snake has no rattle.',
+    ],
+  }),
+  bearded_dragon: dossier('bearded_dragon', {
+    habitat: 'Dry scrub and open woodland of inland Australia',
+    temperament: 'Alert & Expressive',
+    difficultyTag: 'patience_master',
+    funFacts: [
+      'A slow circle of one front foot is a social signal. A smaller dragon may wave when a larger one approaches.',
+      'The beard is a pouch of spiny skin that can expand and turn almost black during a display.',
+      'A light-sensitive spot on the crown, the parietal eye, detects changes in brightness.',
+    ],
+  }),
+  painted_turtle: dossier('painted_turtle', {
+    habitat: 'North American ponds and slow rivers',
+    temperament: 'Sun-loving & Wary',
+    difficultyTag: 'patience_master',
+    funFacts: [
+      'During courtship a male can flutter his long front claws beside a female’s cheeks.',
+      'A painted turtle’s ribs form part of its shell. The shoulder blades sit inside the rib cage.',
+      'In a cold pond with little oxygen, minerals in the shell help buffer acid that builds up over winter.',
+    ],
+  }),
   silkie_chicken: dossier('silkie_chicken', {
     habitat: 'Garden coops of East Asia',
     temperament: 'Docile & Affectionate',

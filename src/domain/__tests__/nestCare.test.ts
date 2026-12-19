@@ -16,6 +16,7 @@ import {
   activeWish,
   applyCareEvent,
   baseSpritzPct,
+  bondFromHearts,
   broodCeiling,
   broodStep,
   classifyBrood,
@@ -52,6 +53,21 @@ function egg(overrides: Partial<PetInstance> = {}): PetInstance {
     ...overrides,
   };
 }
+
+describe('bond stars', () => {
+  it('lights a star for the first wish, but never twice for the same window', () => {
+    const first = applyCareEvent(egg(), species, { kind: 'lullaby' }, BASE);
+    const again = applyCareEvent(first.pet, species, { kind: 'lullaby' }, BASE + 1000);
+    expect(bondFromHearts(again.pet.care!.hearts)).toEqual({ earned: 1, next: 3 });
+  });
+
+  it.each([[0, 0, 1], [3, 2, 7], [13, 3, 14], [14, 4, 21], [21, 5, null], [55, 5, null]])(
+    'rebuilds the constellation from %i saved hearts',
+    (hearts, earned, next) => {
+      expect(bondFromHearts(hearts!)).toEqual({ earned, next });
+    }
+  );
+});
 
 describe('brooding', () => {
   it('heats fast when cold and slows to a steady approach near the target', () => {

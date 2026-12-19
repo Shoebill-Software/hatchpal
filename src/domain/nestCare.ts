@@ -46,6 +46,14 @@ export const WISH_WINDOW_MS = 6 * 60 * 60 * 1000;
 export const LULLABY_TAPS = 3;
 /** Taps must land within this span to count as one lullaby. */
 export const LULLABY_SPAN_MS = 2400;
+/** A constellation built from granted wishes. Older saves earn their stars retroactively. */
+export const BOND_STARS = [1, 3, 7, 14, 21] as const;
+
+export function bondFromHearts(hearts: number) {
+  const earned = BOND_STARS.filter((goal) => hearts >= goal).length;
+  return { earned, next: BOND_STARS[earned] ?? null };
+}
+
 /** How long after the last spritz the mist is judged. */
 export const MIST_SETTLE_MS = 1300;
 

@@ -18,9 +18,9 @@ import type { CandlingShellPalette, EggLayout, VesselTree } from '@/components/c
 import type { CandlingAnatomy, CandlingMark } from '@/components/candling/candlingAnatomy';
 import { clamp01, type CandlingStageDescriptor } from '@/components/candling/candlingStages';
 
-const CHAMBER = '#070504';
+const CHAMBER = '#102429';
 const SPILL = '#FF9440';
-const VESSEL = '#86140A';
+const VESSEL = '#8B0000';
 const VESSEL_HALO = '#D2502C';
 const HEART = '#5C0604';
 const TISSUE = '#B4481E';

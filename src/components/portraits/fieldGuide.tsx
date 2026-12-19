@@ -1,5 +1,6 @@
 import { Circle, Ellipse, G, Path } from 'react-native-svg';
 
+import { originalPlates } from '@/components/silhouettes/originalPlates';
 import type { SpeciesId } from '@/domain/types';
 
 const INK = '#2A2118';
@@ -27,12 +28,18 @@ export function FieldGuideFigure({ speciesId, baby }: { speciesId: SpeciesId; ba
   switch (speciesId) {
     case 'silkie_chicken':
       return baby ? <SilkieChick /> : <SilkieHen />;
+    case 'japanese_quail':
+      return baby ? <QuailChick /> : <JapaneseQuail />;
     case 'peregrine_falcon':
       return baby ? <FalconChick /> : <Peregrine />;
     case 'barn_owl':
       return baby ? <OwlChick /> : <BarnOwl />;
+    case 'snowy_owl':
+      return baby ? <SnowyOwlet /> : <SnowyOwl />;
     case 'mandarin_duck':
       return baby ? <Duckling /> : <MandarinDrake />;
+    case 'mallard':
+      return baby ? <MallardDuckling /> : <MallardDrake />;
     case 'american_robin':
       return baby ? <RobinNestling /> : <Robin />;
     case 'emperor_penguin':
@@ -43,12 +50,18 @@ export function FieldGuideFigure({ speciesId, baby }: { speciesId: SpeciesId; ba
       return baby ? <EmuChick /> : <Emu />;
     case 'leopard_gecko':
       return baby ? <GeckoHatchling /> : <LeopardGecko />;
+    case 'bearded_dragon':
+      return baby ? <DragonHatchling /> : <BeardedDragon />;
     case 'veiled_chameleon':
       return baby ? <ChameleonHatchling /> : <VeiledChameleon />;
     case 'ball_python':
       return baby ? <PythonHatchling /> : <BallPython />;
+    case 'corn_snake':
+      return baby ? <CornHatchling /> : <CornSnake />;
     case 'green_sea_turtle':
       return baby ? <TurtleHatchling /> : <GreenTurtle />;
+    case 'painted_turtle':
+      return baby ? <PaintedHatchling /> : <PaintedTurtle />;
     case 'saltwater_crocodile':
       return baby ? <CrocHatchling /> : <SaltwaterCrocodile />;
     case 'platypus':
@@ -61,6 +74,194 @@ export function FieldGuideFigure({ speciesId, baby }: { speciesId: SpeciesId; ba
 function assertSpecies(speciesId: never): null {
   void speciesId;
   return null;
+}
+
+function QuailChick() {
+  return (
+    <G>
+      <Path d="M92 184 L87 208 L77 210 M116 184 L122 206 L110 211" fill="none" {...edge('#BA7949', 3)} />
+      <Ellipse cx="107" cy="166" rx="37" ry="29" fill="#FAD98D" {...edge('#895536')} />
+      <Path d="M87 142 Q119 126 142 158 Q121 151 90 155 Z M98 161 Q124 152 142 169 Q117 165 98 161" fill="#65412A" />
+      <Path d="M96 169 Q118 165 131 177 Q111 186 96 169" fill="#C58542" />
+      <Circle cx="77" cy="135" r="24" fill="#FFDE8F" {...edge('#865332')} />
+      <Path d="M55 126 Q71 95 99 125 L92 124 L104 139 Q80 117 55 126 M53 135 Q75 126 100 141 L94 147 Q78 134 53 135" fill="#533122" />
+      <Path d="M55 133 L41 141 L57 143 Z" fill="#A06B48" />
+      <ProfileEye x={66} y={133} r={4.5} />
+    </G>
+  );
+}
+
+function JapaneseQuail() {
+  return (
+    <G transform="translate(30 104)">
+      <Path d={originalPlates.japanese_quail.d} fill="#BA774B" {...edge('#65402D')} />
+      <Path d="M24 47 Q44 56 67 47 L113 75 Q72 106 33 74 Q25 64 24 47" fill="#EBC68D" />
+      <Path d="M20 30 Q38 48 59 30 Q76 40 67 64 Q25 71 24 45 Z" fill="#A6512F" />
+      <Path d="M14 21 Q29 -13 61 20 Q41 10 14 21 M16 24 Q37 19 56 31 Q32 30 16 24" fill="#593526" />
+      <Path d="M17 19 Q36 6 56 18 L49 19 Q38 14 17 23" fill="#FFF0B9" />
+      <Path d="M2 28 L16 20 L18 31 Z" fill="#564640" />
+      <Path d="M56 43 Q87 9 127 65 Q65 86 56 43" fill="#805033" {...edge('#64402A')} />
+      <Path d="M61 44 L89 58 L66 41 M74 36 L104 53 L81 36 M93 39 L118 59 L101 42 M76 61 L108 65 L83 59" fill="#FFE3A4" />
+      <ProfileEye x={30} y={22} r={3.8} />
+    </G>
+  );
+}
+
+function SnowyOwlet() {
+  return (
+    <G>
+      <Ellipse cx="100" cy="202" rx="32" ry="9" fill="#8991A2" />
+      <Path d="M65 186 Q48 171 66 151 Q50 130 70 113 Q87 96 99 106 Q123 95 136 118 Q153 138 135 153 Q149 163 138 184 L142 193 L130 190 Q98 222 67 194 L57 197 Z" fill="#DCE5F0" {...edge('#96A3BA')} />
+      <Ellipse cx="100" cy="171" rx="26" ry="30" fill="#F6F9FB" />
+      <Path d="M63 135 Q59 107 91 109 L97 103 L102 108 Q130 101 137 128 Q141 153 106 158 L100 164 L95 157 Q65 155 63 135" fill="#FFFFFF" />
+      <Path d="M76 136 Q83 142 91 135 M109 135 Q117 142 124 136" fill="none" {...edge('#54596A', 2.6)} />
+      <Path d="M94 143 Q100 135 106 143 L99 153 Z" fill="#343743" />
+    </G>
+  );
+}
+
+function SnowyOwl() {
+  return (
+    <G transform="translate(48 64)">
+      <Path d={originalPlates.snowy_owl.d} fill="#E1EAF5" {...edge('#8493AF')} />
+      <Ellipse cx="52" cy="88" rx="31" ry="49" fill="#FDFEFF" />
+      <Ellipse cx="52" cy="37" rx="39" ry="34" fill="#F8FBFF" {...edge('#C2D2DE')} />
+      {[32, 72].map((x) => (
+        <G key={x}>
+          <Circle cx={x} cy={36} r={16} fill="#E5ECF1" />
+          <Circle cx={x} cy={36} r={10} fill="#FFD143" {...edge('#625440', 1.4)} />
+          <Circle cx={x} cy={36} r={5.6} fill="#141F30" />
+          <Circle cx={x - 2} cy={33} r={2} fill="#FFFFFF" />
+        </G>
+      ))}
+      <Path d="M19 24 Q37 14 50 34 L45 35 Q36 25 19 24 M85 24 Q67 14 54 34 L59 35 Q68 25 85 24" fill="#FFFFFF" />
+      <Path d="M46 44 Q52 37 58 44 L52 57 Z" fill="#253045" />
+      <Path d="M13 68 L26 75 M10 80 L23 87 M9 93 L22 100 M13 108 L23 114 M91 68 L78 75 M94 80 L81 87 M95 93 L82 100 M91 108 L81 114" fill="none" {...edge('#55627A', 4)} />
+      <Path d="M32 80 Q38 85 43 81 M61 81 Q66 85 72 80 M44 96 Q52 100 60 96 M34 109 L42 112 M70 109 L62 112" fill="none" {...edge('#8996AA', 3)} />
+    </G>
+  );
+}
+
+function MallardDuckling() {
+  return (
+    <G>
+      <Path d="M79 159 Q102 145 128 166 Q147 172 155 155 Q153 205 104 210 Q41 211 64 169 Z" fill="#FFE08B" {...edge('#A36B32')} />
+      <Path d="M86 158 Q104 146 131 166 Q149 170 155 155 Q149 197 104 197 Q132 181 86 158" fill="#684032" />
+      <Ellipse cx="115" cy="179" rx="14" ry="8" fill="#FCDA75" />
+      <Circle cx="74" cy="138" r="29" fill="#FFDE6E" {...edge('#9D6738')} />
+      <Path d="M46 130 Q62 93 94 116 Q107 129 101 149 Q81 119 46 130 M48 137 Q70 132 101 142 L98 150 Q68 139 48 140" fill="#563529" />
+      <Path d="M48 139 Q40 148 26 147 Q23 156 53 153 Z" fill="#745343" {...edge('#493224')} />
+      <ProfileEye x={63} y={137} r={4.5} />
+    </G>
+  );
+}
+
+function MallardDrake() {
+  return (
+    <G transform="translate(10 104)">
+      <Path d={originalPlates.mallard.d} fill="#C1C2B9" {...edge('#465453')} />
+      <Path d="M125 68 Q162 72 164 59 L178 57 L165 69 L170 70 L151 87 L122 85 Z" fill="#233441" />
+      <Path d="M152 59 C182 59 161 34 155 50" fill="none" {...edge('#233441', 4)} />
+      <Path d="M32 61 L37 47 L81 47 Q53 63 64 103 Q12 103 32 61" fill="#91462B" />
+      <Path d="M26 20 C31 -2 66 -5 75 18 C80 30 69 42 83 47 Q59 61 38 48 L37 38 L28 35 Z" fill="#086150" />
+      <Path d="M39 50 Q58 61 80 49" {...edge('#FFFDF3', 4)} fill="none" />
+      <Path d="M3 32 Q11 30 26 20 L32 35 Q-2 43 3 32" fill="#F8BD37" />
+      <Path d="M70 64 Q89 40 152 72 Q111 94 70 64" fill="#827D6D" />
+      <Path d="M98 66 L140 68 L129 78 L93 75 Z" fill="#4359B5" {...edge('#FFFFFF', 2.5)} />
+      <ProfileEye x={45} y={23} r={4} />
+    </G>
+  );
+}
+
+function CornHatchling() {
+  const coil = 'M48 199 Q18 167 88 159 Q146 153 148 179 Q149 210 76 201 C41 197 45 169 81 171 Q124 175 117 151 Q113 134 85 142';
+  return (
+    <G>
+      <Path d={coil} fill="none" {...edge('#5C3631', 17)} />
+      <Path d={coil} fill="none" {...edge('#DBB6A2', 15)} />
+      <Path d={coil} fill="none" strokeDasharray="6 16" {...edge('#963E31', 9)} />
+      <Path d="M62 148 L47 151 L40 149 M47 151 L42 155" {...edge('#CE5264', 1.6)} fill="none" />
+      <Path d="M58 144 Q84 118 96 142 Q90 155 63 152 Z" fill="#E8BC95" {...edge('#72392A')} />
+      <Path d="M67 137 Q81 125 93 140 L81 135 Z" fill="#A44637" />
+      <ProfileEye x={73} y={143} r={3.4} />
+    </G>
+  );
+}
+
+function CornSnake() {
+  return (
+    <G transform="translate(10 99)">
+      <Path d={originalPlates.corn_snake.d} fill="#F3974E" {...edge('#733025')} />
+      <Path d="M15 23 Q36 23 49 18 Q34 32 15 23 M23 14 L44 8 L37 15 Z" fill="#FFDFAB" />
+      <Path d="M32 13 L52 6 L46 12 L51 15 Z" fill="#AD3324" />
+      {[
+        [65, 12], [79, 25], [68, 41], [50, 53], [42, 71], [58, 83],
+        [81, 81], [103, 75], [126, 69], [147, 74], [149, 90], [127, 98], [104, 103], [81, 105],
+      ].map(([x, y]) => (
+        <Ellipse key={`${x}-${y}`} cx={x} cy={y} rx={5.5} ry={5} fill="#C84329" {...edge('#68352B', 2)} />
+      ))}
+      <ProfileEye x={28} y={17} r={3} />
+    </G>
+  );
+}
+
+function DragonHatchling() {
+  return (
+    <G>
+      <Path d="M107 177 C166 200 183 161 158 151 Q143 144 135 158 Q155 146 155 162 Q158 178 118 164 Z" fill="#F2BC72" {...edge('#99543A')} />
+      <Path d="M134 167 L138 182 M147 166 L155 177 M156 158 L165 154" fill="none" {...edge('#9D5836', 4)} />
+      <Path d="M68 146 Q118 138 130 176 L111 184 Q70 195 59 158 Z" fill="#EBAF62" {...edge('#8F5536')} />
+      <Path d="M89 149 L83 158 L94 155 M103 152 L98 162 L112 159 M117 160 L113 169 L124 168" fill="#AD5C39" />
+      <Path d="M78 170 L73 198 L60 206 M73 198 L71 209 M106 170 L125 188 L121 206 M121 206 L133 208" fill="none" {...edge('#BD753F', 6)} />
+      <Path d="M28 142 L45 130 L62 123 L78 128 L84 124 L83 136 L90 136 L83 149 L85 156 L74 154 L71 163 L63 156 Q34 156 28 142 Z" fill="#F8CA81" {...edge('#995439')} />
+      <Path d="M32 146 Q61 150 75 144" fill="none" {...edge('#995439', 1.5)} />
+      <ProfileEye x={55} y={137} r={4.8} />
+    </G>
+  );
+}
+
+function BeardedDragon() {
+  return (
+    <G transform="translate(3 125) scale(.97)">
+      <Path d={originalPlates.bearded_dragon.d} fill="#DF9246" {...edge('#7C482E')} />
+      <Path d="M3 25 Q25 35 50 22 L56 44 L47 55 L39 58 L40 52 L31 54 L33 48 L24 50 L25 43 L16 44 L17 38 Q4 34 3 25" fill="#714432" />
+      <Path d="M12 19 L39 3 L38 13 L49 12 L41 18 L48 19 L18 26 Z" fill="#FBC364" />
+      <Path d="M7 28 Q34 35 48 24 M21 35 L26 40 M30 34 L35 43 M40 31 L44 43" fill="none" {...edge('#FAB971', 2)} />
+      <Path d="M61 30 L71 39 L78 29 L82 40 L95 33 L99 44 L111 41 L118 51 L63 45 Z" fill="#B76135" />
+      <Path d="M53 48 L66 55 L66 50 L78 57 L78 52 L92 60 L92 55 L111 62 L106 53 L118 56" fill="#FFD384" />
+      <Path d="M58 53 Q74 46 68 62 L61 79 M117 63 Q116 49 103 55 L116 71 L130 77" fill="none" {...edge('#BA6B36', 7)} />
+      <Path d="M136 57 L132 69 M150 62 L148 72 M164 63 L165 71 M179 60 L180 65" fill="none" {...edge('#A55632', 4)} />
+      <ProfileEye x={24} y={18} r={4} />
+    </G>
+  );
+}
+
+function PaintedHatchling() {
+  return (
+    <G transform="translate(100 161) rotate(-24)">
+      <Path d="M-21 -24 Q-60 -44 -49 -14 L-40 -15 L-43 -9 L-20 -5 M21 -24 Q60 -44 49 -14 L40 -15 L43 -9 L20 -5 M-22 16 Q-59 38 -29 40 L-23 34 L-22 39 L-11 29 M22 16 Q59 38 29 40 L23 34 L22 39 L11 29 M-5 35 L0 49 L5 35" fill="#44644B" {...edge('#244431')} />
+      <Ellipse cy={-39} rx={15} ry={19} fill="#375344" />
+      <Path d="M-6 -55 L-5 -38 M6 -55 L5 -38 M-39 -26 L-23 -15 M39 -26 L23 -15" fill="none" {...edge('#FADA63', 3)} />
+      <ProfileEye x={-10} y={-45} r={2.6} />
+      <ProfileEye x={10} y={-45} r={2.6} />
+      <Circle r={35} fill="#688B49" {...edge('#F46838', 4)} />
+      <Path d="M0 -35 L0 -22 L-14 -11 L-14 11 L0 21 L14 11 L14 -11 L0 -22 M-14 -11 L-31 -17 M14 -11 L31 -17 M-14 11 L-31 17 M14 11 L31 17 M0 21 L0 35" fill="none" {...edge('#334D39', 2.5)} />
+    </G>
+  );
+}
+
+function PaintedTurtle() {
+  return (
+    <G transform="translate(19 126)">
+      <Path d={originalPlates.painted_turtle.d} fill="#364E42" {...edge('#20382F')} />
+      <Path d="M42 39 C57 -4 110 -9 134 26 L147 46 Q105 71 41 50 Z" fill="#244037" {...edge('#182E2D')} />
+      <Path d="M50 24 L66 27 L85 14 L104 22 L119 15 M66 27 L63 48 M104 22 L111 50 M85 14 L82 4 M120 15 L130 37 L142 40" fill="none" {...edge('#607455', 2.5)} />
+      <Path d="M43 46 Q94 65 144 46" fill="none" {...edge('#FF5C39', 6)} strokeDasharray="9 7" />
+      <Path d="M4 32 Q24 33 39 42 M20 26 L41 37 M46 73 L56 62 M122 68 L133 76" fill="none" {...edge('#FED85D', 3.5)} />
+      <Path d="M24 40 L40 49 M38 78 L46 69 M130 63 L135 73" fill="none" {...edge('#FB5932', 3)} />
+      <ProfileEye x={14} y={28} r={3.3} />
+    </G>
+  );
 }
 
 function SilkieChick() {

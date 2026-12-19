@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PixelRatio, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { Canvas, Fill, Group, Image, useTexture } from '@shopify/react-native-skia';
+import { Canvas, Fill, Group, Image, Mask, Path, RadialGradient, useTexture } from '@shopify/react-native-skia';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 import {
   Easing,
   cancelAnimation,
@@ -11,7 +13,7 @@ import {
   withTiming,
 } from 'react-native-reanimated';
 
-import { candlingShellPalette, createPipStar, layoutEgg, type EggLayout } from '@/components/candlingGeometry';
+import { candlingShellPalette, createPipStar, layoutEgg } from '@/components/candlingGeometry';
 import { buildCandlingAnatomy } from '@/components/candling/candlingAnatomy';
 import { CandlingBackdrop, CandlingSubject } from '@/components/candling/CandlingScene';
 import { resolveCandlingStageFromMilestones } from '@/components/candling/candlingStages';
@@ -19,7 +21,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTranslation } from '@/i18n';
 import type { PetSnapshot, SpeciesConfig } from '@/domain/types';
 
-const CHAMBER = '#070504';
+const CHAMBER = '#102429';
 const EGG_TAPER = 0.75;
 
 export interface CandlingVisualizerProps {
@@ -27,6 +29,7 @@ export interface CandlingVisualizerProps {
   species: SpeciesConfig;
   /** Embryonic heart rate. Drives the visible pulse during the vascular window. */
   bpm?: number;
+  onHold: (active: boolean) => void;
 }
 
 /**
@@ -34,19 +37,14 @@ export interface CandlingVisualizerProps {
  * branching vascular field spreads across the yolk, then a species-specific
  * embryo darkens and curls toward the air cell at the blunt pole.
  */
-export function CandlingVisualizer({ snapshot, species, bpm = 0 }: CandlingVisualizerProps) {
+export function CandlingVisualizer({ snapshot, species, bpm = 0, onHold }: CandlingVisualizerProps) {
   const { t } = useTranslation();
   const reduceMotion = useReduceMotion();
-  const [layout, setLayout] = useState<EggLayout | null>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const palette = useMemo(() => candlingShellPalette(species.id), [species.id]);
   const stage = useMemo(
-    () =>
-      resolveCandlingStageFromMilestones(
-        snapshot.incubationProgress,
-        species.incubationDays,
-        species.milestones,
-      ),
-    [snapshot.incubationProgress, species.incubationDays, species.milestones],
+    () => resolveCandlingStageFromMilestones(snapshot.incubationProgress, species.incubationDays, species.milestones),
+    [snapshot.incubationProgress, species.incubationDays, species.milestones]
   );
   const eggAspect = species.egg.widthMm / Math.max(species.egg.lengthMm, 1);
   const eggShape = species.egg.shape;
@@ -58,6 +56,22 @@ export function CandlingVisualizer({ snapshot, species, bpm = 0 }: CandlingVisua
   const drift = useSharedValue(0);
   const flutter = useSharedValue(0);
   const pulse = useSharedValue(0);
+  const lamp = useSharedValue({ x: 0, y: 0 });
+  const focus = useSharedValue(0);
+  const scan = Gesture.Pan()
+    .minDistance(0)
+    .onBegin(({ x, y }) => {
+      lamp.value = { x, y };
+      focus.value = withTiming(1, { duration: 160 });
+      scheduleOnRN(onHold, true);
+    })
+    .onUpdate(({ x, y }) => {
+      lamp.value = { x, y };
+    })
+    .onFinalize(() => {
+      focus.value = withTiming(0, { duration: 220 });
+      scheduleOnRN(onHold, false);
+    });
 
   useEffect(() => {
     if (reduceMotion) {
@@ -68,10 +82,10 @@ export function CandlingVisualizer({ snapshot, species, bpm = 0 }: CandlingVisua
     drift.value = withRepeat(
       withSequence(
         withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.sin) }),
-        withTiming(-1, { duration: 2800, easing: Easing.inOut(Easing.sin) }),
+        withTiming(-1, { duration: 2800, easing: Easing.inOut(Easing.sin) })
       ),
       -1,
-      true,
+      true
     );
     return () => {
       cancelAnimation(drift);
@@ -88,41 +102,31 @@ export function CandlingVisualizer({ snapshot, species, bpm = 0 }: CandlingVisua
     flutter.value = withRepeat(
       withSequence(
         withTiming(1, { duration: 420, easing: Easing.inOut(Easing.sin) }),
-        withTiming(-1, { duration: 560, easing: Easing.inOut(Easing.sin) }),
+        withTiming(-1, { duration: 560, easing: Easing.inOut(Easing.sin) })
       ),
       -1,
-      true,
+      true
     );
     return () => {
       cancelAnimation(flutter);
     };
   }, [flutter, reduceMotion, stage.movement]);
 
-  const fitEgg = (width: number, height: number) =>
-    layoutEgg(width, height, 18, { aspect: eggAspect, shape: eggShape, taper: EGG_TAPER });
+  const layout = useMemo(
+    () =>
+      size.width > 36 && size.height > 36
+        ? layoutEgg(size.width, size.height, 18, { aspect: eggAspect, shape: eggShape, taper: EGG_TAPER })
+        : null,
+    [size, eggAspect, eggShape]
+  );
 
   const handleLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
     if (width <= 0 || height <= 0) {
       return;
     }
-    const next = fitEgg(width, height);
-    setLayout((current) => (sameEgg(current, next) ? current : next));
+    setSize((current) => (current.width === width && current.height === height ? current : { width, height }));
   };
-
-  useEffect(() => {
-    setLayout((current) => {
-      if (!current) {
-        return current;
-      }
-      const next = layoutEgg(current.canvasWidth, current.canvasHeight, 18, {
-        aspect: eggAspect,
-        shape: eggShape,
-        taper: EGG_TAPER,
-      });
-      return sameEgg(current, next) ? current : next;
-    });
-  }, [eggAspect, eggShape]);
 
   const anatomy = useMemo(() => {
     if (!layout) {
@@ -132,7 +136,7 @@ export function CandlingVisualizer({ snapshot, species, bpm = 0 }: CandlingVisua
       layout,
       stage,
       { id: species.id, shape: species.egg.shape, speckle: species.egg.speckle },
-      { beakInAirCell },
+      { beakInAirCell }
     );
   }, [beakInAirCell, layout, species.egg.shape, species.egg.speckle, species.id, stage]);
 
@@ -151,10 +155,10 @@ export function CandlingVisualizer({ snapshot, species, bpm = 0 }: CandlingVisua
       withSequence(
         withTiming(1, { duration: attack, easing: Easing.out(Easing.quad) }),
         withTiming(0, { duration: release, easing: Easing.in(Easing.quad) }),
-        withTiming(0, { duration: rest }),
+        withTiming(0, { duration: rest })
       ),
       -1,
-      false,
+      false
     );
     return () => {
       cancelAnimation(pulse);
@@ -187,7 +191,7 @@ export function CandlingVisualizer({ snapshot, species, bpm = 0 }: CandlingVisua
       layout.cy,
       layout.rx,
       layout.ry,
-      snapshot.currentMilestone.stage === 'external_pip' || snapshot.isReadyToHatch,
+      snapshot.currentMilestone.stage === 'external_pip' || snapshot.isReadyToHatch
     );
   }, [layout, snapshot.currentMilestone.stage, snapshot.isPipped, snapshot.isReadyToHatch]);
 
@@ -200,7 +204,7 @@ export function CandlingVisualizer({ snapshot, species, bpm = 0 }: CandlingVisua
       width: Math.max(1, Math.ceil(canvasWidth * pixelRatio)),
       height: Math.max(1, Math.ceil(canvasHeight * pixelRatio)),
     }),
-    [canvasHeight, canvasWidth, pixelRatio],
+    [canvasHeight, canvasWidth, pixelRatio]
   );
   const backdrop = useTexture(
     layout && anatomy ? (
@@ -211,50 +215,67 @@ export function CandlingVisualizer({ snapshot, species, bpm = 0 }: CandlingVisua
       <Fill color={CHAMBER} />
     ),
     textureSize,
-    [anatomy, palette, pixelRatio, textureSize],
+    [anatomy, palette, pixelRatio, textureSize]
   );
 
   return (
-    <View
-      collapsable={false}
-      onLayout={handleLayout}
-      style={styles.stage}
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={t('candling.chamberLabel')}
-      accessibilityHint={t('candling.chamberActive')}>
-      <Canvas style={styles.canvas}>
-        {layout && anatomy ? (
-          <Group>
-            <Image image={backdrop} x={0} y={0} width={layout.canvasWidth} height={layout.canvasHeight} fit="fill" />
-            <CandlingSubject
-              layout={layout}
-              anatomy={anatomy}
-              stage={stage}
-              palette={palette}
-              crack={crack}
-              motion={{
-                yolk: yolkTransform,
-                embryo: embryoTransform,
-                breath: breathTransform,
-                heartCore,
-                heartGlow,
-              }}
-            />
-          </Group>
-        ) : null}
-      </Canvas>
-    </View>
-  );
-}
-
-function sameEgg(current: EggLayout | null, next: EggLayout): boolean {
-  return (
-    current != null &&
-    current.canvasWidth === next.canvasWidth &&
-    current.canvasHeight === next.canvasHeight &&
-    current.shape === next.shape &&
-    current.path === next.path
+    <GestureDetector gesture={scan}>
+      <View
+        collapsable={false}
+        onLayout={handleLayout}
+        style={styles.stage}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={t('candling.chamberLabel')}
+        accessibilityHint={t('candling.chamberActive')}>
+        <Canvas style={styles.canvas}>
+          {layout && anatomy ? (
+            <Group>
+              <Image
+                image={backdrop}
+                x={0}
+                y={0}
+                width={layout.canvasWidth}
+                height={layout.canvasHeight}
+                fit="fill"
+              />
+              <CandlingSubject
+                layout={layout}
+                anatomy={anatomy}
+                stage={stage}
+                palette={palette}
+                crack={crack}
+                motion={{
+                  yolk: yolkTransform,
+                  embryo: embryoTransform,
+                  breath: breathTransform,
+                  heartCore,
+                  heartGlow,
+                }}
+              />
+              <Group opacity={focus}>
+                <Mask
+                  mask={
+                    <Fill>
+                      <RadialGradient
+                        c={lamp}
+                        r={layout.rx * 1.15}
+                        colors={['transparent', '#000000']}
+                        positions={[0.25, 1]}
+                      />
+                    </Fill>
+                  }>
+                  <Path path={layout.path} color={palette.body} opacity={0.65 + stage.crowding * 0.2} />
+                </Mask>
+                <Path path={layout.path} blendMode="screen">
+                  <RadialGradient c={lamp} r={layout.rx * 0.72} colors={['rgba(255,220,130,0.26)', 'transparent']} />
+                </Path>
+              </Group>
+            </Group>
+          ) : null}
+        </Canvas>
+      </View>
+    </GestureDetector>
   );
 }
 

@@ -1,6 +1,8 @@
 import type { SpeciesId } from '@/domain/types';
 
-/** Filled plate per species. Paths are in viewBox space, from the PhyloPic SVGs in assets/silhouettes. */
+import { originalPlates } from './silhouettes/originalPlates';
+
+/** Filled plate per species. Paths use the viewBox of the SVGs in assets/silhouettes. */
 export interface SilhouetteArt {
   viewBoxWidth: number;
   viewBoxHeight: number;
@@ -8,6 +10,7 @@ export interface SilhouetteArt {
 }
 
 export const SILHOUETTE_ART: Record<SpeciesId, SilhouetteArt> = {
+  ...originalPlates,
   silkie_chicken: {
     viewBoxWidth: 1319,
     viewBoxHeight: 1536,

@@ -5,9 +5,10 @@ import { silkieChickenConfig } from '@/data/species/chicken';
 import { leopardGeckoConfig } from '@/data/species/gecko';
 import { speciesMatchingFilter } from '@/data/species/roster';
 import { greenSeaTurtleConfig } from '@/data/species/turtle';
+import { createPetInstance } from '@/domain/petIntegrity';
 import type { DevelopmentStage, SpeciesId } from '@/domain/types';
 import { DIFFICULTY_TAGS, SPECIES_IDS } from '@/domain/types';
-import { calculateCurrentWeightGrams } from '@/domain/timeEngine';
+import { calculateCurrentWeightGrams, MS_PER_DAY, resolvePetSnapshot } from '@/domain/timeEngine';
 
 function expectMilestonesOrdered(milestones: { day: number }[]): void {
   expect(milestones.length).toBeGreaterThanOrEqual(6);
@@ -96,17 +97,23 @@ describe('Species data registry', () => {
 
     const incubationDays: Record<SpeciesId, number> = {
       silkie_chicken: 21,
+      japanese_quail: 17,
       peregrine_falcon: 33,
       barn_owl: 32,
+      snowy_owl: 32,
       mandarin_duck: 28,
+      mallard: 28,
       emperor_penguin: 64,
       common_ostrich: 42,
       emu: 56,
       american_robin: 14,
       leopard_gecko: 50,
+      bearded_dragon: 70,
       veiled_chameleon: 180,
       ball_python: 55,
+      corn_snake: 60,
       green_sea_turtle: 60,
+      painted_turtle: 72,
       saltwater_crocodile: 85,
       platypus: 10,
     };
@@ -118,8 +125,28 @@ describe('Species data registry', () => {
     }
   });
 
-  it('requires cleavage, a vascular network, internal pip, and emergence on every species', () => {
-    const required: DevelopmentStage[] = ['cleavage', 'vascular', 'internal_pip', 'hatchling'];
+  it.each(SPECIES_IDS)('starts %s at its climate targets and reaches hatch and adult size', (speciesId) => {
+    const config = getSpeciesConfig(speciesId);
+    const nowEpoch = 1_700_000_000_000;
+    const egg = createPetInstance({ id: 'test', speciesId, nickname: 'Pip', nowEpoch });
+    expect(egg.speciesId).toBe(speciesId);
+    expect(egg.currentTemperatureCelsius).toBe(config.temperatureTargetCelsius);
+    expect(egg.currentHumidityPct).toBe(config.humidityTargetPct);
+
+    const hatch = nowEpoch + config.incubationDays * MS_PER_DAY;
+    const tended = { ...egg, lastWarmedEpoch: hatch, lastMistedEpoch: hatch, lastInteractedEpoch: hatch };
+    expect(resolvePetSnapshot(tended, config, hatch).isReadyToHatch).toBe(true);
+
+    const pet = { ...tended, isHatched: true, hatchedAtEpoch: hatch };
+    expect(resolvePetSnapshot(pet, config, hatch).currentWeightGrams).toBe(config.hatchWeightGrams);
+    const adult = resolvePetSnapshot(pet, config, hatch + config.adultMaturationDays * MS_PER_DAY);
+    expect(adult.lifeStage).toBe('adult');
+    expect(adult.currentWeightGrams).toBe(config.adultWeightGrams);
+    expect(config.growth.adultMeasureCm).toBeGreaterThan(config.growth.hatchlingMeasureCm);
+  });
+
+  it('requires cleavage, a vascular network, both pip stages, and emergence on every species', () => {
+    const required: DevelopmentStage[] = ['cleavage', 'vascular', 'internal_pip', 'external_pip', 'hatchling'];
     for (const config of Object.values(SPECIES_REGISTRY)) {
       const stages = new Set(config.milestones.map((milestone) => milestone.stage));
       for (const stage of required) {

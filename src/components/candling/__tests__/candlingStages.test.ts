@@ -1,4 +1,4 @@
-import { getSpeciesConfig } from '@/data/species';
+import { getSpeciesConfig, listSpeciesConfigs } from '@/data/species';
 import {
   candlingStageIdForDevelopment,
   candlingStageLabelKey,
@@ -139,15 +139,7 @@ describe('Milestone-driven candling stages', () => {
   });
 
   it('keeps every roster species finite across incubation', () => {
-    const roster = [
-      'silkie_chicken',
-      'ball_python',
-      'green_sea_turtle',
-      'platypus',
-      'emu',
-    ] as const;
-    for (const id of roster) {
-      const species = getSpeciesConfig(id);
+    for (const species of listSpeciesConfigs()) {
       for (const progress of [0, 0.15, 0.4, 0.7, 0.95, 1]) {
         const stage = resolveCandlingStageFromMilestones(
           progress,

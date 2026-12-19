@@ -1,4 +1,5 @@
-import Svg, { Ellipse, Path } from 'react-native-svg';
+import { useId } from 'react';
+import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import type { EggShape, SpeciesConfig, SpeckleStyle } from '@/domain/types';
 
@@ -54,13 +55,22 @@ export interface SpeciesEggArtProps {
 export function SpeciesEggArt({ species, width, height }: SpeciesEggArtProps) {
   const { nest, shape, speckle } = species.egg;
   const marks = speckle === 'none' ? [] : SPECKLES[speckle];
+  const id = `shell${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
   return (
     <Svg width={width} height={height} viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}>
+      <Defs>
+        <RadialGradient id={id} cx="34%" cy="32%" r="73%">
+          <Stop offset="0%" stopColor={nest.highlight} />
+          <Stop offset="50%" stopColor={nest.body} />
+          <Stop offset="91%" stopColor={nest.stroke} />
+          <Stop offset="100%" stopColor={nest.body} />
+        </RadialGradient>
+      </Defs>
       <Ellipse cx="60" cy="150" rx="34" ry="6" fill={nest.castShadow} opacity={0.22} />
-      <Path d={SHAPE_PATH[shape]} fill={nest.body} stroke={nest.stroke} strokeWidth={1.6} />
+      <Path d={SHAPE_PATH[shape]} fill={`url(#${id})`} stroke={nest.stroke} strokeWidth={1.3} />
       <Path
-        d="M46 36 C38 62 38 96 50 122"
+        d="M46 40 Q39 48 37 59 M35 68 v1"
         stroke={nest.highlight}
         strokeWidth={7}
         strokeLinecap="round"

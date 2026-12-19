@@ -4,7 +4,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { HATCHERY_PALETTE } from '@/components/adoptionAtmosphere';
+import { NestPalette } from '@/constants/nest';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsMenuProvider } from '@/components/SettingsMenu';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -17,8 +17,8 @@ SplashScreen.setOptions({
   fade: true,
 });
 
-const OBSIDIAN = '#0E0E10';
-const PAPER = '#F3EDE3';
+const OBSIDIAN = NestPalette.dark.background;
+const PAPER = NestPalette.light.background;
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -39,7 +39,6 @@ function RootNavigator() {
   const dark = colorScheme === 'dark';
   const ready = useLaunchStoresReady();
   const canvas = dark ? OBSIDIAN : PAPER;
-  const field = HATCHERY_PALETTE[dark ? 'dark' : 'light'].ground;
 
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(canvas).catch(() => undefined);
@@ -81,7 +80,7 @@ function RootNavigator() {
             headerShown: false,
             title: t('nav.candling'),
             animation: 'fade',
-            contentStyle: { backgroundColor: '#070504' },
+            contentStyle: { backgroundColor: '#102429' },
           }}
         />
         <Stack.Screen
@@ -93,7 +92,7 @@ function RootNavigator() {
             animation: 'fade',
             animationDuration: 560,
             gestureEnabled: true,
-            contentStyle: { backgroundColor: field },
+            contentStyle: { backgroundColor: canvas },
           }}
         />
         <Stack.Screen
@@ -104,7 +103,7 @@ function RootNavigator() {
             animation: 'fade',
             animationDuration: 520,
             gestureEnabled: true,
-            contentStyle: { backgroundColor: field },
+            contentStyle: { backgroundColor: canvas },
           }}
         />
       </Stack>

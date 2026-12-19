@@ -1,5 +1,5 @@
 {
-  "summary": "Adult plates are scientific silhouettes from PhyloPic. CC0 and Public Domain Mark images have no attribution requirement. The python image is CC BY 4.0 and must stay credited. Hatchlings reuse the adult plate, drawn smaller. The egg carousel shows only that adult plate.",
+  "summary": "Adult plates combine original HatchPal drawings with scientific silhouettes from PhyloPic. CC0 and Public Domain Mark images have no attribution requirement. The python image is CC BY 4.0 and must stay credited. The original SVGs mirror the paths in src/components/silhouettes/originalPlates.ts.",
   "images": [
     {
       "speciesId": "silkie_chicken",
@@ -224,6 +224,48 @@
       "sourceUrl": "https://www.phylopic.org/images/3ca524e8-74c5-45ad-a267-9f599ab7d751",
       "uuid": "3ca524e8-74c5-45ad-a267-9f599ab7d751",
       "note": "Swimming adult. Hatchlings reuse this plate at a smaller size."
+    },
+    {
+      "speciesId": "japanese_quail",
+      "file": "japanese_quail.svg",
+      "stages": ["juvenile", "adult"],
+      "taxon": "Coturnix japonica",
+      "source": "HatchPal original"
+    },
+    {
+      "speciesId": "snowy_owl",
+      "file": "snowy_owl.svg",
+      "stages": ["juvenile", "adult"],
+      "taxon": "Bubo scandiacus",
+      "source": "HatchPal original"
+    },
+    {
+      "speciesId": "mallard",
+      "file": "mallard.svg",
+      "stages": ["juvenile", "adult"],
+      "taxon": "Anas platyrhynchos",
+      "source": "HatchPal original"
+    },
+    {
+      "speciesId": "corn_snake",
+      "file": "corn_snake.svg",
+      "stages": ["juvenile", "adult"],
+      "taxon": "Pantherophis guttatus",
+      "source": "HatchPal original"
+    },
+    {
+      "speciesId": "bearded_dragon",
+      "file": "bearded_dragon.svg",
+      "stages": ["juvenile", "adult"],
+      "taxon": "Pogona vitticeps",
+      "source": "HatchPal original"
+    },
+    {
+      "speciesId": "painted_turtle",
+      "file": "painted_turtle.svg",
+      "stages": ["juvenile", "adult"],
+      "taxon": "Chrysemys picta",
+      "source": "HatchPal original"
     }
   ]
 }

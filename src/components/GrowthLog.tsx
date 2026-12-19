@@ -35,20 +35,23 @@ export function GrowthLog({
 
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={[styles.heading, { color: palette.textMuted }]}>
+      <Text accessibilityRole="header" style={[styles.heading, { color: palette.text }]}>
         {t('journal.growthTitle')}
       </Text>
       <View style={[styles.panel, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+        <View style={[styles.recorded, { backgroundColor: hexToRgba(palette.action, 0.07) }]}>
+          <Text style={[styles.metricLabel, { color: palette.action }]}>{t('journal.recordedNow')}</Text>
+          <Text style={[styles.recordedValue, { color: palette.text }]}>{recorded}</Text>
+        </View>
         <View style={styles.metrics}>
           <Metric label={t('journal.hatchWeight')} value={massLabel(species.hatchWeightGrams, t)} />
-          <Metric label={t('journal.recordedNow')} value={recorded} />
           <Metric label={t('journal.adultPlateau')} value={massLabel(species.adultWeightGrams, t)} />
         </View>
 
         <View style={[styles.rule, { backgroundColor: palette.border }]} />
         {isHatched && samples.length > 0 ? (
           <>
-            <Text style={[styles.panelTitle, { color: palette.textMuted }]}>{t('journal.weightLog')}</Text>
+            <Text accessibilityRole="header" style={[styles.panelTitle, { color: palette.text }]}>{t('journal.weightLog')}</Text>
             <WeightCurve samples={samples} />
             <View style={styles.marks}>
               {marks.map((mark, index) => (
@@ -106,6 +109,7 @@ function WeightCurve({ samples }: { samples: readonly WeightSample[] }) {
 
   return (
     <View
+      accessible
       accessibilityRole="image"
       accessibilityLabel={label}
       onLayout={(event) => {
@@ -116,7 +120,13 @@ function WeightCurve({ samples }: { samples: readonly WeightSample[] }) {
       }}>
       {width > 0 ? (
         <Svg width={width} height={height}>
-          <WeightPath samples={samples} width={width} height={height} color={palette.progressFill} />
+          <Path
+            d={`M12 16H${width - 12} M12 ${height / 2}H${width - 12} M12 ${height - 16}H${width - 12}`}
+            fill="none"
+            stroke={palette.border}
+            strokeDasharray="3 5"
+          />
+          <WeightPath samples={samples} width={width} height={height} color={palette.action} />
         </Svg>
       ) : (
         <View style={{ height }} />
@@ -159,16 +169,17 @@ function WeightPath({
 
   return (
     <>
-      {fill ? <Path d={fill} fill={hexToRgba(color, 0.18)} /> : null}
+      {fill ? <Path d={fill} fill={hexToRgba(color, 0.1)} /> : null}
       {line ? <Path d={line} stroke={color} strokeWidth={2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" /> : null}
+      {lastPoint ? <Circle cx={lastPoint.x} cy={lastPoint.y} r={10} fill={color} opacity={0.18} /> : null}
       {points.map((point, index) => (
-        <Circle key={`${point.x}-${index}`} cx={point.x} cy={point.y} r={3.2} fill={color} />
+        <Circle key={index} cx={point.x} cy={point.y} r={point === lastPoint ? 5 : 3} fill={color} />
       ))}
     </>
   );
 }
 
-function curvePath(points: ReadonlyArray<{ x: number; y: number }>): string {
+function curvePath(points: readonly { x: number; y: number }[]): string {
   const first = points[0];
   if (!first) {
     return '';
@@ -211,20 +222,35 @@ function markDetail(mark: WeightMark, t: TranslateFn): string {
 
 const styles = StyleSheet.create({
   section: {
-    gap: Spacing.two,
+    gap: 12,
   },
   heading: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    paddingHorizontal: 4,
+    fontFamily: Fonts?.serif,
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: '600',
   },
   panel: {
     borderWidth: 1,
     borderRadius: 22,
     padding: Spacing.three,
     gap: Spacing.three,
+  },
+  recorded: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: Spacing.two,
+    rowGap: Spacing.one,
+    padding: 12,
+    borderRadius: 14,
+  },
+  recordedValue: {
+    fontFamily: Fonts?.serif,
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: '600',
   },
   metrics: {
     flexDirection: 'row',
@@ -237,10 +263,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   metricLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: '600',
   },
   metricValue: {
     fontSize: 18,
@@ -251,16 +276,17 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
   },
   panelTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.1,
-    textTransform: 'uppercase',
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '600',
+    fontFamily: Fonts?.serif,
   },
   marks: {
     marginHorizontal: -Spacing.three,
   },
   markRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.two,
@@ -268,26 +294,27 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   markCopy: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 150,
     gap: 2,
   },
   markTitle: {
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '600',
   },
   markMeta: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 18,
   },
   markMass: {
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 17,
+    lineHeight: 22,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   note: {
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 21,
     fontStyle: 'italic',
   },

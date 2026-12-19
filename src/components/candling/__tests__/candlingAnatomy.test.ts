@@ -5,24 +5,7 @@ import {
   resolveCandlingStageFromMilestones,
 } from '@/components/candling/candlingStages';
 import { getSpeciesConfig } from '@/data/species';
-import type { SpeciesId } from '@/domain/types';
-
-const SPECIES: SpeciesId[] = [
-  'silkie_chicken',
-  'peregrine_falcon',
-  'barn_owl',
-  'mandarin_duck',
-  'american_robin',
-  'emperor_penguin',
-  'common_ostrich',
-  'emu',
-  'leopard_gecko',
-  'veiled_chameleon',
-  'ball_python',
-  'green_sea_turtle',
-  'saltwater_crocodile',
-  'platypus',
-];
+import { SPECIES_IDS } from '@/domain/types';
 
 function chickenLayout() {
   return layoutEgg(400, 680, 24, { aspect: 39 / 52, shape: 'oval' });
@@ -31,11 +14,17 @@ function chickenLayout() {
 describe('Candling anatomy', () => {
   it('gives each egg a body plan you could tell apart under a lamp', () => {
     expect(candlingBodyPlan('silkie_chicken')).toBe('avian');
+    expect(candlingBodyPlan('japanese_quail')).toBe('avian');
+    expect(candlingBodyPlan('snowy_owl')).toBe('avian');
+    expect(candlingBodyPlan('mallard')).toBe('avian');
     expect(candlingBodyPlan('emperor_penguin')).toBe('avian');
     expect(candlingBodyPlan('ball_python')).toBe('serpent');
+    expect(candlingBodyPlan('corn_snake')).toBe('serpent');
     expect(candlingBodyPlan('leopard_gecko')).toBe('lizard');
+    expect(candlingBodyPlan('bearded_dragon')).toBe('lizard');
     expect(candlingBodyPlan('veiled_chameleon')).toBe('chameleon');
     expect(candlingBodyPlan('green_sea_turtle')).toBe('turtle');
+    expect(candlingBodyPlan('painted_turtle')).toBe('turtle');
     expect(candlingBodyPlan('saltwater_crocodile')).toBe('crocodilian');
     expect(candlingBodyPlan('platypus')).toBe('monotreme');
   });
@@ -111,13 +100,14 @@ describe('Candling anatomy', () => {
   });
 
   it('builds a finite silhouette for every species across incubation', () => {
-    const layout = chickenLayout();
-    for (const id of SPECIES) {
+    for (const id of SPECIES_IDS) {
+      const { shape, speckle, widthMm, lengthMm } = getSpeciesConfig(id).egg;
+      const layout = layoutEgg(400, 680, 24, { aspect: widthMm / lengthMm, shape });
       for (const progress of [0, 0.3, 0.55, 0.92]) {
         const anatomy = buildCandlingAnatomy(
           layout,
           resolveCandlingStage(progress),
-          { id, shape: 'oval', speckle: 'fine' },
+          { id, shape, speckle },
           { beakInAirCell: progress > 0.85 },
         );
         expect(Number.isFinite(anatomy.metrics.headRadius)).toBe(true);

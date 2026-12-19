@@ -67,12 +67,15 @@ export function useNestCare({
   species,
   performCare,
   enabled = true,
+  songResponseMs = 700,
 }: {
   pet: PetInstance;
   species: SpeciesConfig;
   performCare: (event: CareEvent) => CareResult | null;
   /** False once the nest is hatched or the embryo is unviable, including before the status flag is saved. */
   enabled?: boolean;
+  /** How long the completed three-note pose stays visible. */
+  songResponseMs?: number;
 }): NestCareApi {
   const { t } = useTranslation();
   const { play, loop, stop } = useSoundEffects();
@@ -344,7 +347,7 @@ export function useNestCare({
     tapTimer.current = setTimeout(() => {
       tapTimer.current = null;
       setLullabyTaps(0);
-    }, 700);
+    }, songResponseMs);
     const heartsBefore = careLogOf(petRef.current).hearts;
     const result = performCare({ kind: 'lullaby' });
     if (!result) {
@@ -358,7 +361,7 @@ export function useNestCare({
       setCheerPulse((pulse) => pulse + 1);
       announce(t('care.lullaby'), 'good');
     }
-  }, [announce, careOpen, celebrateWish, performCare, signalTutorial, t]);
+  }, [announce, careOpen, celebrateWish, performCare, signalTutorial, songResponseMs, t]);
 
   return {
     notice,

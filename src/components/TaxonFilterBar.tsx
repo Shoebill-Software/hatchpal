@@ -41,14 +41,14 @@ export function TaxonFilterBar({ value, onChange }: TaxonFilterBarProps) {
             style={({ pressed }) => [
               styles.hit,
               {
-                backgroundColor: selected ? `rgba(${palette.veil}, 0.08)` : 'transparent',
+                backgroundColor: selected ? palette.amber : 'transparent',
                 borderColor: `rgba(${palette.veil}, ${selected ? 0.28 : 0.12})`,
                 opacity: pressed ? 0.7 : 1,
               },
             ]}>
             <Text
               maxFontSizeMultiplier={1.15}
-              style={[styles.label, { color: selected ? palette.ink : palette.quiet }]}>
+              style={[styles.label, { color: selected ? palette.amberInk : palette.quiet }]}>
               {t(FILTER_LABEL[filter])}
             </Text>
           </Pressable>
@@ -64,13 +64,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 8,
-    paddingHorizontal: 12,
+    gap: 5,
+    paddingHorizontal: 8,
     paddingBottom: 4,
   },
   hit: {
-    minHeight: 32,
-    paddingHorizontal: 12,
+    minHeight: 40,
+    paddingHorizontal: 10,
     paddingVertical: 6,
     alignItems: 'center',
     justifyContent: 'center',
@@ -78,9 +78,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   label: {
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

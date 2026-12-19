@@ -316,7 +316,15 @@ export function EggContainer({
             }}
             style={[styles.eggHit, eggStyle, { width: eggWidth, height: eggHeight }]}>
             <Svg width={eggWidth} height={eggHeight} viewBox={`0 0 ${EGG_VIEWBOX.width} ${EGG_VIEWBOX.height}`}>
-              <Path d={EGG_OUTLINE} fill={shell.body} stroke={shell.stroke} strokeWidth="1.4" />
+              <Defs>
+                <RadialGradient id="shellLight" cx="35%" cy="27%" r="76%">
+                  <Stop offset="0%" stopColor={shell.highlight} />
+                  <Stop offset="47%" stopColor={shell.body} />
+                  <Stop offset="93%" stopColor={shell.stroke} />
+                  <Stop offset="100%" stopColor={shell.body} />
+                </RadialGradient>
+              </Defs>
+              <Path d={EGG_OUTLINE} fill="url(#shellLight)" stroke={shell.stroke} strokeWidth="1.4" />
               {chalky ? <Path d={EGG_OUTLINE} fill="#E4DCCF" opacity={temper === 'on_strike' ? 0.34 : 0.2} /> : null}
               {coolWash ? <Path d={EGG_OUTLINE} fill="#8FB4C8" opacity={0.16} /> : null}
               {warmWash ? <Path d={EGG_OUTLINE} fill="#F0B56A" opacity={0.14} /> : null}
@@ -328,17 +336,20 @@ export function EggContainer({
                 />
               ) : null}
               <Path
-                d="M78 46 C66 78 64 112 78 138"
+                d="M69 62 Q61 74 59 89 M56 101 L56 103"
                 stroke={shell.highlight}
                 strokeWidth="8"
                 strokeLinecap="round"
                 opacity={inSweetSpot ? 0.42 : 0.28}
                 fill="none"
               />
-              <Ellipse cx="74" cy="86" rx="5" ry="3.4" fill={shell.speckle} opacity={0.35} />
-              <Ellipse cx="118" cy="102" rx="4.2" ry="2.8" fill={shell.speckle} opacity={0.28} />
-              <Ellipse cx="92" cy="128" rx="3.4" ry="2.4" fill={shell.speckle} opacity={0.22} />
-              <Ellipse cx="124" cy="148" rx="3.8" ry="2.6" fill={shell.speckle} opacity={0.3} />
+              {species.egg.speckle !== 'none' && Array.from({ length: 44 }, (_, i) => {
+                const radius = Math.sqrt((i + 1) / 44);
+                const size = (1 + (i * 11) % 5) * (species.egg.speckle === 'mottled' ? 1.5 : 0.52);
+                return <Ellipse key={i} cx={98 + 50 * Math.sin(i * 2.4) * radius}
+                  cy={119 + 78 * Math.cos(i * 2.4) * radius} rx={size} ry={size * 0.8}
+                  fill={shell.speckle} opacity={0.22 + (i % 4) * 0.1} />;
+              })}
               <Path
                 d="M108 46 L116 64 L110 82 L122 98"
                 stroke={shell.crack}

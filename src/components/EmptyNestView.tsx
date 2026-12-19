@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { WaitingCradle } from '@/components/WaitingCradle';
+import { Dreamling } from '@/components/Dreamling';
 import { useNestPalette } from '@/constants/nest';
 import { Fonts, Spacing } from '@/constants/theme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -50,13 +51,13 @@ export function EmptyNestView() {
       </View>
 
       <View style={styles.copy}>
-        <Text maxFontSizeMultiplier={1.15} style={[styles.eyebrow, { color: palette.action }]}>
-          {t('nest.emptyEyebrow')}
-        </Text>
+        <View style={styles.friends} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Dreamling speciesId="painted_turtle" size={50} awake />
+          <Dreamling speciesId="silkie_chicken" size={64} awake />
+          <Dreamling speciesId="emperor_penguin" size={50} awake />
+        </View>
         <Text
           numberOfLines={2}
-          adjustsFontSizeToFit
-          minimumFontScale={0.78}
           maxFontSizeMultiplier={1.15}
           style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
           {t('nest.emptyTitle')}
@@ -93,7 +94,7 @@ const styles = StyleSheet.create({
     width: '100%',
     minHeight: 0,
     alignItems: 'center',
-    justifyContent: 'flex-start',
+    justifyContent: 'center',
     paddingHorizontal: Spacing.four,
     paddingBottom: Spacing.two,
   },
@@ -124,18 +125,12 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingTop: Spacing.two,
   },
-  eyebrow: {
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 3.4,
-    textTransform: 'uppercase',
-    textAlign: 'center',
-  },
+  friends: { flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
   title: {
-    fontSize: 32,
-    lineHeight: 38,
-    fontWeight: '500',
-    letterSpacing: 0.2,
+    fontSize: 29,
+    lineHeight: 36,
+    fontWeight: '600',
+    letterSpacing: -0.6,
     textAlign: 'center',
   },
   body: {
@@ -148,7 +143,7 @@ const styles = StyleSheet.create({
   },
   cta: {
     minHeight: 52,
-    minWidth: 196,
+    width: '100%',
     paddingHorizontal: 28,
     borderRadius: 999,
     alignItems: 'center',

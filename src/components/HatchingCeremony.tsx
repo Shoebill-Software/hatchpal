@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Ellipse, Path } from 'react-native-svg';
 
@@ -24,7 +18,7 @@ import {
 import { useTranslation } from '@/i18n';
 import type { SoundEffectId } from '@/services/soundCues';
 
-import { HatchlingFigure } from './HatchlingFigure';
+import { Dreamling } from './Dreamling';
 
 /** Rhythmic assists required before the shell cap releases. */
 export const HATCH_BREAKTHROUGH_TAPS = 6;
@@ -45,7 +39,11 @@ export interface HatchingCeremonyProps {
   onComplete: (name: string) => void;
 }
 
-export function HatchingCeremony({ visible, nickname, speciesId, onComplete }: HatchingCeremonyProps) {
+export function HatchingCeremony(props: HatchingCeremonyProps) {
+  return props.visible ? <Breakthrough {...props} /> : null;
+}
+
+function Breakthrough({ nickname, speciesId, onComplete }: HatchingCeremonyProps) {
   const insets = useSafeAreaInsets();
   const palette = useNestPalette();
   const { t } = useTranslation();
@@ -62,16 +60,6 @@ export function HatchingCeremony({ visible, nickname, speciesId, onComplete }: H
   const shell = shellColors(speciesId);
 
   useEffect(() => {
-    if (!visible) {
-      tapsRef.current = 0;
-      setTaps((current) => (current === 0 ? current : 0));
-      setName(nickname);
-      capY.value = 0;
-      capRotate.value = 0;
-      creatureScale.value = 0.35;
-      creatureOpacity.value = 0;
-      return;
-    }
     if (taps < HATCH_BREAKTHROUGH_TAPS) {
       return;
     }
@@ -79,7 +67,7 @@ export function HatchingCeremony({ visible, nickname, speciesId, onComplete }: H
     capRotate.value = withTiming(-24, { duration: 560, easing: Easing.out(Easing.cubic) });
     creatureOpacity.value = withTiming(1, { duration: 320 });
     creatureScale.value = withSpring(1, { damping: 12, stiffness: 150 });
-  }, [capRotate, capY, creatureOpacity, creatureScale, taps, visible]);
+  }, [capRotate, capY, creatureOpacity, creatureScale, taps]);
 
   const capStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: capY.value }, { rotate: `${capRotate.value}deg` }],
@@ -107,14 +95,12 @@ export function HatchingCeremony({ visible, nickname, speciesId, onComplete }: H
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="fade"
-      transparent
-      statusBarTranslucent
-      onRequestClose={() => undefined}>
-      <View
-        style={[
+    <Modal visible animationType="fade" transparent statusBarTranslucent onRequestClose={() => undefined}>
+      <ScrollView
+        style={{ backgroundColor: palette.background }}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
           styles.backdrop,
           {
             backgroundColor: palette.background,
@@ -122,11 +108,18 @@ export function HatchingCeremony({ visible, nickname, speciesId, onComplete }: H
             paddingBottom: insets.bottom + Spacing.four,
           },
         ]}>
-        <Text style={[styles.kicker, { color: palette.textMuted }]}>{t('hatch.help')}</Text>
-        <Text style={[styles.title, { color: palette.text }]}>{t('hatch.cracking')}</Text>
-        <Text style={[styles.progress, { color: palette.textMuted }]}>
-          {t('hatch.tapProgress', { current: Math.min(taps, HATCH_BREAKTHROUGH_TAPS), total: HATCH_BREAKTHROUGH_TAPS })}
-        </Text>
+        {emerged ? null : (
+          <>
+            <Text style={[styles.kicker, { color: palette.textMuted }]}>{t('hatch.help')}</Text>
+            <Text style={[styles.title, { color: palette.text }]}>{t('hatch.cracking')}</Text>
+            <Text style={[styles.progress, { color: palette.textMuted }]}>
+              {t('hatch.tapProgress', {
+                current: Math.min(taps, HATCH_BREAKTHROUGH_TAPS),
+                total: HATCH_BREAKTHROUGH_TAPS,
+              })}
+            </Text>
+          </>
+        )}
 
         <View style={styles.stage}>
           <Svg width={220} height={278} viewBox="0 0 196 248">
@@ -148,13 +141,7 @@ export function HatchingCeremony({ visible, nickname, speciesId, onComplete }: H
           </Svg>
 
           <Animated.View style={[styles.creatureSlot, creatureStyle]} pointerEvents="none">
-            <HatchlingFigure
-              speciesId={speciesId}
-              maturationProgress={0}
-              width={168}
-              height={184}
-              resting={false}
-            />
+            <Dreamling speciesId={speciesId} size={192} awake />
           </Animated.View>
 
           <Animated.View style={[styles.capSlot, capStyle]} pointerEvents="none">
@@ -234,15 +221,13 @@ export function HatchingCeremony({ visible, nickname, speciesId, onComplete }: H
                 styles.complete,
                 { backgroundColor: palette.action, opacity: pressed ? 0.88 : 1 },
               ]}>
-              <Text style={[styles.completeLabel, { color: palette.actionText }]}>
-                {t('hatch.placeInSanctuary')}
-              </Text>
+              <Text style={[styles.completeLabel, { color: palette.actionText }]}>{t('hatch.placeInSanctuary')}</Text>
             </Pressable>
           </View>
         ) : (
           <Text style={[styles.assist, { color: palette.text }]}>{t('hatch.tapToAssist')}</Text>
         )}
-      </View>
+      </ScrollView>
     </Modal>
   );
 }
@@ -270,7 +255,8 @@ function shellColors(speciesId: SpeciesId): {
 
 const styles = StyleSheet.create({
   backdrop: {
-    flex: 1,
+    flexGrow: 1,
+    justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: Spacing.four,
     gap: Spacing.two,
@@ -300,7 +286,7 @@ const styles = StyleSheet.create({
   },
   creatureSlot: {
     position: 'absolute',
-    top: 78,
+    top: 64,
     alignItems: 'center',
   },
   capSlot: {

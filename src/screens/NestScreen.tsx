@@ -1,16 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useRouter, useIsFocused } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  cancelAnimation,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
-import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -25,48 +17,53 @@ import { NestPresence } from '@/components/NestPresence';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsButton, useSettings } from '@/components/SettingsMenu';
 import { SpotlightOverlay } from '@/components/tutorial/SpotlightOverlay';
-import { TutorialAnchor, TutorialAnchorProvider, useTutorialAnchor, useTutorialRemeasure } from '@/components/tutorial/TutorialAnchor';
+import { TutorialAnchor, TutorialAnchorProvider, useTutorialRemeasure } from '@/components/tutorial/TutorialAnchor';
 import { shouldStartWelcome } from '@/components/tutorial/cradleWelcome';
 import { useNestTutorialTrigger } from '@/components/tutorial/useNestTutorialTrigger';
 import { WelcomeIntro, type WelcomeMode } from '@/components/tutorial/WelcomeIntro';
-import { NEST_ANCHOR, type TutorialTargetId } from '@/constants/tutorial';
+import { NEST_ANCHOR } from '@/constants/tutorial';
 import { useNestPalette } from '@/constants/nest';
 import { adjacentCradle, chooseCradleSlot, cradleAllowance, cradleOffer } from '@/domain/cradleCapacity';
 import { priceStringFor, SANCTUARY_PASS_PRODUCT_ID } from '@/domain/entitlements';
 import { getSpeciesConfig } from '@/data/species';
-import {
-  keeperMilestones,
-  newlyUnlockedMilestones,
-  toHatchCredits,
-} from '@/domain/keeperRewards';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { keeperMilestones, newlyUnlockedMilestones, toHatchCredits } from '@/domain/keeperRewards';
+import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { caredHeartRate, displayedVitality, readClimate } from '@/domain/climateEngine';
-import { activeWish, careLogOf, prefersDryNest, resolveTemperament } from '@/domain/nestCare';
+import {
+  activeWish,
+  careLogOf,
+  prefersDryNest,
+  resolveTemperament,
+  wishWindowEndsAt,
+  wishWindowIndex,
+} from '@/domain/nestCare';
 import { weatherAt } from '@/domain/nestWeather';
 import { resolveHatchEpoch } from '@/domain/timeEngine';
 import type { PetInstance, PetSnapshot, SpeciesConfig } from '@/domain/types';
 import { useActivePet, type ActivePetView } from '@/hooks/useActivePet';
 import { usePreferencesHydrated } from '@/hooks/useLaunchStoresReady';
 import { useNestCare } from '@/hooks/useNestCare';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useNestPipAudio } from '@/hooks/useSoundEffects';
 import { formatCompactDate, useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n/en';
-import { ImpactFeedbackStyle, NotificationFeedbackType, triggerImpact, triggerNotification } from '@/services/hapticFeedback';
+import {
+  ImpactFeedbackStyle,
+  NotificationFeedbackType,
+  triggerImpact,
+  triggerNotification,
+} from '@/services/hapticFeedback';
 import { isPurchaseCancelled } from '@/services/purchaseErrors';
 import { useCollectionStore } from '@/store/useCollectionStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { usePurchasesStore } from '@/store/usePurchasesStore';
 
-const HEART = '#C45B5B';
 /** Clears the floating iOS tab bar, including the labels under the care buttons. */
-const TAB_CLEARANCE = Platform.select({ ios: 136, android: 108, default: 108 }) ?? 108;
+const TAB_CLEARANCE = Platform.select({ ios: 106, android: 96, default: 94 });
 /** Lets the settings sheet or a route transition finish before Pip appears. */
 const WELCOME_DELAY_MS = 700;
 /** Specimen chrome subtracted from the stage so the shell, wish, and hint share one screen. */
 const SPECIMEN_GAP = 8;
-const HINT_BLOCK = 20;
 const WELL_EXTRA = 8;
 
 export default function NestScreen() {
@@ -101,7 +98,11 @@ export default function NestScreen() {
   const gate = { occupied: cradles.length, allowance: maxCradles, isPro };
   const offer = cradleOffer(gate);
   const addHintKey: TranslationKey =
-    offer === 'earn' ? 'nest.addCradleHintEarn' : offer === 'pass' ? 'nest.addCradleHintPass' : 'nest.addCradleHintPro';
+    offer === 'earn'
+      ? 'nest.addCradleHintEarn'
+      : offer === 'pass'
+        ? 'nest.addCradleHintPass'
+        : 'nest.addCradleHintPro';
   const addOffer =
     offer === 'hidden'
       ? null
@@ -121,7 +122,13 @@ export default function NestScreen() {
   const skipAllTutorials = usePreferencesStore((state) => state.skipAllTutorials);
   const [welcomeArmed, setWelcomeArmed] = useState(false);
   const welcomeBlocked =
-    !hasHydrated || !preferencesReady || !nestFocused || settingsVisible || changeEggVisible || passInvite || ceremony;
+    !hasHydrated ||
+    !preferencesReady ||
+    !nestFocused ||
+    settingsVisible ||
+    changeEggVisible ||
+    passInvite ||
+    ceremony;
   const welcomeEligible = shouldStartWelcome({
     hasSeenWelcome,
     hasPet: pet != null,
@@ -196,97 +203,98 @@ export default function NestScreen() {
   return (
     <TutorialAnchorProvider>
       <View style={[styles.flex, { backgroundColor: palette.background }]}>
-      <NestStatusBar />
-      {hasHydrated ? (
-        <SafeAreaView style={styles.flex} edges={['top', 'left', 'right']}>
-          <View style={[styles.flex, styles.frame, { paddingBottom: TAB_CLEARANCE }]}>
-            <NestTopBar
-              title={pet?.nickname ?? t('common.hatchpal')}
-              accessory={
-                showCreature && pet
-                  ? {
-                      label: pet.isHatched ? t('nest.changeCompanion') : t('nest.changeEgg'),
-                      onPress: () => setChangeEggVisible(true),
-                    }
-                  : undefined
-              }
-            />
-            {pet ? (
-              <CradlePager
-                occupied={cradles.length}
-                activeIndex={activePetIndex}
-                onSelect={openCradle}
-                addOffer={addOffer}
+        <NestStatusBar />
+        {hasHydrated ? (
+          <SafeAreaView style={styles.flex} edges={['top', 'left', 'right']}>
+            <View style={[styles.flex, styles.frame, { paddingBottom: TAB_CLEARANCE }]}>
+              <NestTopBar
+                title={pet?.nickname ?? t('common.hatchpal')}
+                subtitle={species?.commonName}
+                accessory={
+                  showCreature && pet
+                    ? {
+                        label: pet.isHatched ? t('nest.changeCompanion') : t('nest.changeEgg'),
+                        onPress: () => setChangeEggVisible(true),
+                      }
+                    : undefined
+                }
               />
-            ) : null}
-            <NestPresence
-              token={showCreature && pet ? pet.id : 'empty'}
-              empty={<EmptyNestView />}
-              occupied={
-                pet && species && snapshot ? (
-                  <OccupiedNest
-                    pet={pet}
-                    species={species}
-                    snapshot={snapshot}
-                    isClockTampered={isClockTampered}
-                    nowEpoch={nowEpoch}
-                    performCare={performCare}
-                    markHatched={markHatched}
-                    onStepCradle={cradles.length > 0 ? stepCradle : undefined}
-                    abandonActivePet={abandonActivePet}
-                    archiveSpecimen={archiveSpecimen}
-                  />
-                ) : (
-                  <View style={styles.flex} />
-                )
-              }
-            />
-          </View>
-        </SafeAreaView>
-      ) : (
-        <View style={styles.flex} />
-      )}
-      <SpotlightOverlay nickname={pet?.nickname ?? ''} canMist={species != null && !prefersDryNest(species)} />
-      <WelcomeIntro
-        visible={welcomeVisible}
-        mode={welcomeMode}
-        nickname={pet?.nickname}
-        onFinish={completeWelcome}
-        onSkip={skipAllTutorials}
-      />
-      <ChangeEggDialog
-        visible={changeEggVisible}
-        onKeepCurrent={() => setChangeEggVisible(false)}
-        onConfirm={confirmChangeEgg}
-      />
-      <Modal visible={passInvite} transparent animationType="fade" onRequestClose={() => setPassInvite(false)}>
-        <View style={styles.inviteBackdrop}>
-          <View style={[styles.inviteCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-            <Text style={[styles.inviteTitle, { color: palette.text }]}>
-              {t(hatchCount > 0 ? 'nest.passTitleThird' : 'nest.passTitle')}
-            </Text>
-            <Text style={[styles.inviteBody, { color: palette.textMuted }]}>
-              {t(hatchCount > 0 ? 'nest.passBodyThird' : 'nest.passBody')}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              disabled={buyingPass}
-              onPress={buyPass}
-              style={({ pressed }) => [
-                styles.inviteBuy,
-                { backgroundColor: palette.action, opacity: buyingPass ? 0.6 : pressed ? 0.88 : 1 },
-              ]}>
-              <Text style={[styles.inviteBuyLabel, { color: palette.actionText }]}>
-                {t('showcase.getPass', { price: passPrice })}
+              {pet ? (
+                <CradlePager
+                  occupied={cradles.length}
+                  activeIndex={activePetIndex}
+                  onSelect={openCradle}
+                  addOffer={addOffer}
+                />
+              ) : null}
+              <NestPresence
+                token={showCreature && pet ? pet.id : 'empty'}
+                empty={<EmptyNestView />}
+                occupied={
+                  pet && species && snapshot ? (
+                    <OccupiedNest
+                      pet={pet}
+                      species={species}
+                      snapshot={snapshot}
+                      isClockTampered={isClockTampered}
+                      nowEpoch={nowEpoch}
+                      performCare={performCare}
+                      markHatched={markHatched}
+                      onStepCradle={cradles.length > 0 ? stepCradle : undefined}
+                      abandonActivePet={abandonActivePet}
+                      archiveSpecimen={archiveSpecimen}
+                    />
+                  ) : (
+                    <View style={styles.flex} />
+                  )
+                }
+              />
+            </View>
+          </SafeAreaView>
+        ) : (
+          <View style={styles.flex} />
+        )}
+        <SpotlightOverlay nickname={pet?.nickname ?? ''} canMist={species != null && !prefersDryNest(species)} />
+        <WelcomeIntro
+          visible={welcomeVisible}
+          mode={welcomeMode}
+          nickname={pet?.nickname}
+          onFinish={completeWelcome}
+          onSkip={skipAllTutorials}
+        />
+        <ChangeEggDialog
+          visible={changeEggVisible}
+          onKeepCurrent={() => setChangeEggVisible(false)}
+          onConfirm={confirmChangeEgg}
+        />
+        <Modal visible={passInvite} transparent animationType="fade" onRequestClose={() => setPassInvite(false)}>
+          <View style={styles.inviteBackdrop}>
+            <View style={[styles.inviteCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+              <Text style={[styles.inviteTitle, { color: palette.text }]}>
+                {t(hatchCount > 0 ? 'nest.passTitleThird' : 'nest.passTitle')}
               </Text>
-              <Text style={[styles.inviteHint, { color: palette.actionText }]}>{t('showcase.passSubtitle')}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setPassInvite(false)} style={styles.inviteLater}>
-              <Text style={[styles.inviteLaterLabel, { color: palette.action }]}>{t('nest.passLater')}</Text>
-            </Pressable>
+              <Text style={[styles.inviteBody, { color: palette.textMuted }]}>
+                {t(hatchCount > 0 ? 'nest.passBodyThird' : 'nest.passBody')}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                disabled={buyingPass}
+                onPress={buyPass}
+                style={({ pressed }) => [
+                  styles.inviteBuy,
+                  { backgroundColor: palette.action, opacity: buyingPass ? 0.6 : pressed ? 0.88 : 1 },
+                ]}>
+                <Text style={[styles.inviteBuyLabel, { color: palette.actionText }]}>
+                  {t('showcase.getPass', { price: passPrice })}
+                </Text>
+                <Text style={[styles.inviteHint, { color: palette.actionText }]}>{t('showcase.passSubtitle')}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setPassInvite(false)} style={styles.inviteLater}>
+                <Text style={[styles.inviteLaterLabel, { color: palette.action }]}>{t('nest.passLater')}</Text>
+              </Pressable>
+            </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
       </View>
     </TutorialAnchorProvider>
   );
@@ -326,11 +334,12 @@ function OccupiedNest({
   });
   const [stageBox, setStageBox] = useState({ width: 0, height: 0 });
   const remeasure = useTutorialRemeasure();
-  const stepRef = useRef(onStepCradle);
-  stepRef.current = onStepCradle;
-  const glide = useCallback((direction: -1 | 1) => {
-    stepRef.current?.(direction);
-  }, []);
+  const glide = useCallback(
+    (direction: -1 | 1) => {
+      onStepCradle?.(direction);
+    },
+    [onStepCradle]
+  );
 
   useEffect(() => {
     remeasure();
@@ -343,20 +352,16 @@ function OccupiedNest({
 
   const hatched = pet.isHatched;
   const incubationDay = Math.min(snapshot.ageDays, species.incubationDays);
-  const progressPct = Math.round(snapshot.progress * 100);
+  const progressPct = Math.floor(snapshot.incubationProgress * 100);
   const climate = readClimate(pet, species, nowEpoch);
   const heartRate = caredHeartRate(snapshot.currentHeartRate, displayedVitality(climate));
   const heartDetected = heartRate > 0;
   const hatchLabel = formatCompactDate(resolveHatchEpoch(pet, species));
-  const dayValue = t('metric.spanOf', {
+  const dayValue = t('metric.dayOf', {
     day: Math.floor(incubationDay),
     total: species.incubationDays,
   });
   const heartValue = heartDetected ? `${heartRate} ${t('common.bpm')}` : t('metric.none');
-  const climateValue = t('metric.climatePair', {
-    temp: climate.temperatureCelsius.toFixed(1),
-    humidity: Math.round(climate.humidityPct),
-  });
 
   const placeInSanctuary = (name: string) => {
     const taxonOf = (speciesId: typeof species.id) => getSpeciesConfig(speciesId).taxon;
@@ -420,9 +425,7 @@ function OccupiedNest({
             styles.somberButton,
             { backgroundColor: palette.action, opacity: pressed ? 0.86 : 1 },
           ]}>
-          <Text style={[styles.somberButtonLabel, { color: palette.actionText }]}>
-            {t('nest.placeHatched')}
-          </Text>
+          <Text style={[styles.somberButtonLabel, { color: palette.actionText }]}>{t('nest.placeHatched')}</Text>
         </Pressable>
       </View>
     );
@@ -444,23 +447,6 @@ function OccupiedNest({
       }
     });
 
-  const leftTop: Reading = {
-    label: t('nest.dayLabel'),
-    value: dayValue,
-    accessibilityLabel: `${t('nest.dayLabel')}, ${dayValue}. ${t('nest.incubationA11y', { percent: progressPct })}`,
-  };
-  const leftBottom: Reading = { label: t('nest.hatchLabel'), value: hatchLabel };
-  const rightTop: Reading = {
-    label: t('nest.heartLabel'),
-    value: heartValue,
-    dot: heartDetected ? { color: HEART, pulse: true } : undefined,
-  };
-  const rightBottom: Reading = {
-    label: t('nest.climateLabel'),
-    value: climateValue,
-    dot: { color: climate.inSweetSpot ? palette.optimal : palette.warning, pulse: false },
-  };
-
   return (
     <View style={styles.flex}>
       {isClockTampered ? (
@@ -469,84 +455,102 @@ function OccupiedNest({
         </Text>
       ) : null}
 
-      <NestAlmanac weather={weatherAt(pet, nowEpoch)} hearts={careLogOf(pet).hearts} heartPulse={care.heartPulse} />
+      <View style={styles.journey}>
+        <View style={styles.progressLabels}>
+          <Text style={[styles.day, { color: palette.text }]}>{dayValue}</Text>
+          <Text style={[styles.hatchDate, { color: palette.textMuted }]}>
+            {t('nest.hatchOn', { date: hatchLabel })}
+          </Text>
+        </View>
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={t('nest.incubationA11y', { percent: progressPct })}
+          accessibilityValue={{ min: 0, max: 100, now: progressPct }}
+          style={[styles.track, { backgroundColor: palette.progressTrack }]}>
+          <View
+            style={[
+              styles.fill,
+              { backgroundColor: palette.progressFill, width: `${snapshot.incubationProgress * 100}%` },
+            ]}
+          />
+          {species.milestones.slice(1, -1).map(({ day }) => (
+            <View
+              key={day}
+              style={[
+                styles.tick,
+                { left: `${(day / species.incubationDays) * 100}%`, backgroundColor: palette.background },
+              ]}
+            />
+          ))}
+        </View>
+      </View>
+      <NestAlmanac
+        weather={weatherAt(pet, nowEpoch)}
+        hearts={careLogOf(pet).hearts}
+        heartPulse={care.heartPulse}
+        heartValue={heartValue}
+      />
 
       <GestureDetector gesture={cradlePan}>
-      <View style={styles.stage} onLayout={onStageLayout}>
-            <View style={styles.specimen}>
-              <WishBubble
-                wish={wish}
-                species={species}
-                nowEpoch={nowEpoch}
-                lullabyTaps={care.lullabyTaps}
-                cradleId={pet.id}
-              />
-              <View
-                style={[
-                  styles.eggWell,
-                  { height: Math.round(EGG_FRAME.height * eggScale + WELL_EXTRA) },
-                ]}>
-                <View pointerEvents="none" style={styles.haloLayer}>
-                  <NestHalo
-                    color={species.growth.glow}
-                    sweet={climate.inSweetSpot}
-                    scale={eggScale}
-                  />
-                </View>
-                <TutorialAnchor targetId={NEST_ANCHOR.egg}>
-                  <EggContainer
-                    key={pet.id}
-                    snapshot={snapshot}
-                    species={species}
-                    vitalityScore={displayedVitality(climate)}
-                    inSweetSpot={climate.inSweetSpot}
-                    temper={climate.temper}
-                    temperatureStatus={climate.temperatureStatus}
-                    humidityStatus={climate.humidityStatus}
-                    heartRate={heartRate}
-                    warmPulse={care.warmPulse}
-                    mistPulse={care.mistPulse}
-                    cheerPulse={care.cheerPulse}
-                    brooding={care.brooding}
-                    onTap={care.onEggTap}
-                    fitScale={eggScale}
-                    accessibilityLabel={eggLabel(
-                      t('egg.a11y', { name: species.commonName, status: holdHint }),
-                      describeClimate(climate, species, t)
-                    )}
-                    accessibilityHint={t('nest.eggGestureHint')}
-                    candleLabel={t('nest.candleEgg')}
-                    onCandle={() => router.push('/candling')}
-                  />
-                </TutorialAnchor>
-                <HeartBurst pulse={care.heartPulse} />
-                <View pointerEvents="box-none" style={styles.sideLabels}>
-                  <TelemetryColumn align="end" top={leftTop} bottom={leftBottom} />
-                  <TelemetryColumn
-                    align="start"
-                    top={rightTop}
-                    bottom={rightBottom}
-                    topTarget={NEST_ANCHOR.telemetryHeart}
-                  />
-                </View>
+        <View style={styles.stage} onLayout={onStageLayout}>
+          <View style={styles.specimen}>
+            <WishBubble
+              wish={wish}
+              species={species}
+              nowEpoch={nowEpoch}
+              lullabyTaps={care.lullabyTaps}
+              cradleId={pet.id}
+              nextCheck={wishWindowEndsAt(pet, wishWindowIndex(pet, nowEpoch))}
+            />
+            <View style={[styles.eggWell, { height: Math.round(EGG_FRAME.height * eggScale + WELL_EXTRA) }]}>
+              <View pointerEvents="none" style={styles.haloLayer}>
+                <NestHalo color={species.growth.glow} sweet={climate.inSweetSpot} scale={eggScale} />
               </View>
-              <Text maxFontSizeMultiplier={1.2} style={[styles.hint, { color: palette.textMuted }]}>
-                {holdHint}
-              </Text>
+              <TutorialAnchor targetId={NEST_ANCHOR.egg}>
+                <EggContainer
+                  key={pet.id}
+                  snapshot={snapshot}
+                  species={species}
+                  vitalityScore={displayedVitality(climate)}
+                  inSweetSpot={climate.inSweetSpot}
+                  temper={climate.temper}
+                  temperatureStatus={climate.temperatureStatus}
+                  humidityStatus={climate.humidityStatus}
+                  heartRate={heartRate}
+                  warmPulse={care.warmPulse}
+                  mistPulse={care.mistPulse}
+                  cheerPulse={care.cheerPulse}
+                  brooding={care.brooding}
+                  onTap={care.onEggTap}
+                  fitScale={eggScale}
+                  accessibilityLabel={eggLabel(
+                    t('egg.a11y', { name: species.commonName, status: holdHint }),
+                    describeClimate(climate, species, t)
+                  )}
+                  accessibilityHint={t('nest.eggGestureHint')}
+                  candleLabel={t('nest.candleEgg')}
+                  onCandle={() => router.push('/candling')}
+                />
+              </TutorialAnchor>
+              <HeartBurst pulse={care.heartPulse} />
             </View>
           </View>
+        </View>
       </GestureDetector>
-          <View style={styles.dock}>
-            <ClimateControls
-              species={species}
-              climate={climate}
-              notice={care.notice}
-              soaking={care.soaking}
-              onBroodStart={care.onBroodStart}
-              onBroodEnd={care.onBroodEnd}
-              onBroodTooShort={care.onBroodTooShort}
-              onSpritz={care.onSpritz}
-            />
+      <View style={styles.dock}>
+        <ClimateControls
+          key={pet.id}
+          species={species}
+          climate={climate}
+          notice={care.notice}
+          soaking={care.soaking}
+          onBroodStart={care.onBroodStart}
+          onBroodEnd={care.onBroodEnd}
+          onBroodTooShort={care.onBroodTooShort}
+          onSpritz={care.onSpritz}
+          onPeek={() => router.push('/candling')}
+        />
       </View>
 
       <HatchingCeremony
@@ -562,32 +566,29 @@ function OccupiedNest({
   );
 }
 
-interface Reading {
-  label: string;
-  value: string;
-  accessibilityLabel?: string;
-  dot?: { color: string; pulse: boolean };
-}
-
 function NestTopBar({
   title,
+  subtitle,
   accessory,
 }: {
   title: string;
+  subtitle?: string;
   accessory?: { label: string; onPress: () => void };
 }) {
   const palette = useNestPalette();
 
   return (
     <View style={styles.topBar}>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.7}
-        maxFontSizeMultiplier={1.2}
-        style={[styles.wordmark, { color: palette.text }]}>
-        {title}
-      </Text>
+      <View style={styles.flex}>
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.wordmark, { color: palette.text }]}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text numberOfLines={1} style={[styles.hatchDate, { color: palette.textMuted }]}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
       {accessory ? (
         <Pressable
           accessibilityRole="button"
@@ -595,7 +596,10 @@ function NestTopBar({
           onPress={accessory.onPress}
           hitSlop={8}
           style={({ pressed }) => [styles.changeHit, { opacity: pressed ? 0.6 : 1 }]}>
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.changeLabel, { color: palette.textMuted }]}>
+          <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.2}
+            style={[styles.changeLabel, { color: palette.textMuted }]}>
             {accessory.label}
           </Text>
         </Pressable>
@@ -603,90 +607,6 @@ function NestTopBar({
       <SettingsButton />
     </View>
   );
-}
-
-function TelemetryColumn({
-  align,
-  top,
-  bottom,
-  topTarget,
-}: {
-  align: 'start' | 'end';
-  top: Reading;
-  bottom: Reading;
-  topTarget?: TutorialTargetId;
-}) {
-  return (
-    <View style={[styles.flank, align === 'end' ? styles.flankEnd : styles.flankStart]}>
-      <ReadingBlock align={align} reading={top} targetId={topTarget} />
-      <ReadingBlock align={align} reading={bottom} />
-    </View>
-  );
-}
-
-function ReadingBlock({
-  align,
-  reading,
-  targetId,
-}: {
-  align: 'start' | 'end';
-  reading: Reading;
-  targetId?: TutorialTargetId;
-}) {
-  const palette = useNestPalette();
-  const ended = align === 'end';
-  const anchor = useTutorialAnchor(targetId ?? null);
-
-  return (
-    <View
-      ref={anchor.ref}
-      collapsable={false}
-      onLayout={anchor.onLayout}
-      accessible
-      accessibilityLabel={reading.accessibilityLabel ?? `${reading.label}, ${reading.value}`}
-      style={styles.reading}>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.72}
-        maxFontSizeMultiplier={1.15}
-        style={[styles.readingLabel, ended ? styles.alignEnd : styles.alignStart, { color: palette.textMuted }]}>
-        {reading.label}
-      </Text>
-      <View style={[styles.valueRow, ended ? styles.flankEnd : styles.flankStart]}>
-        {reading.dot ? <PulseDot color={reading.dot.color} pulse={reading.dot.pulse} /> : null}
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.7}
-          maxFontSizeMultiplier={1.15}
-          style={[styles.readingValue, ended ? styles.alignEnd : styles.alignStart, { color: palette.text }]}>
-          {reading.value}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-function PulseDot({ color, pulse }: { color: string; pulse: boolean }) {
-  const reduceMotion = useReduceMotion();
-  const opacity = useSharedValue(1);
-
-  useEffect(() => {
-    if (!pulse || reduceMotion) {
-      cancelAnimation(opacity);
-      opacity.value = 1;
-      return;
-    }
-    opacity.value = withRepeat(withSequence(withTiming(0.35, { duration: 700 }), withTiming(1, { duration: 700 })), -1, false);
-    return () => {
-      cancelAnimation(opacity);
-    };
-  }, [opacity, pulse, reduceMotion]);
-
-  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
-
-  return <Animated.View style={[styles.dot, { backgroundColor: color }, style]} />;
 }
 
 function NestHalo({ color, sweet, scale }: { color: string; sweet: boolean; scale: number }) {
@@ -708,6 +628,37 @@ function NestHalo({ color, sweet, scale }: { color: string; sweet: boolean; scal
         </RadialGradient>
       </Defs>
       <Ellipse cx={size / 2} cy={size * 0.54} rx={size * 0.46} ry={size * 0.42} fill={`url(#${id})`} />
+      <G scale={size / 332}>
+        <Ellipse cx={166} cy={258} rx={102} ry={19} fill="#382821" opacity={0.18} />
+        <Path d="M60 234 Q148 202 272 234 Q258 272 166 271 Q82 271 60 234" fill="#925A35" />
+        <Path
+          d="M58 233 Q138 262 275 230 M77 245 Q162 277 257 243 M82 237 Q176 212 244 238"
+          stroke="#D79D54"
+          strokeWidth={6}
+          strokeLinecap="round"
+          fill="none"
+        />
+        {['translate(0 0)', 'translate(332 0) scale(-1 1)'].map((side) => (
+          <G key={side} transform={side}>
+            <Path d="M103 243 Q66 208 78 158 Q115 183 103 243Z" fill="#599471" />
+            <Path d="M93 244 Q45 237 31 196 Q69 194 93 244Z" fill="#85B879" />
+            <Path d="M109 245 Q63 259 39 237 Q81 219 109 245Z" fill="#427A5C" />
+            <Path
+              d="M90 240 Q66 216 46 207 M100 232 L84 178 M92 244 L54 239"
+              stroke="#D4DC8F"
+              strokeWidth={2}
+              strokeLinecap="round"
+              fill="none"
+            />
+            <Circle cx={68} cy={229} r={6} fill="#F79C6D" />
+            <Circle cx={76} cy={218} r={4} fill="#FFE392" />
+            <Path
+              d="M52 126 Q53 136 61 137 Q53 138 52 148 Q51 138 43 137 Q51 136 52 126 M86 80 l3 5 -3 5 -3 -5Z"
+              fill="#E2A752"
+            />
+          </G>
+        ))}
+      </G>
     </Svg>
   );
 }
@@ -716,14 +667,11 @@ function eggLabel(base: string, aside: string | null): string {
   return aside ? `${base}. ${aside}` : base;
 }
 
-function fitToStage(
-  box: { width: number; height: number },
-  frame: { width: number; height: number }
-): number {
+function fitToStage(box: { width: number; height: number }, frame: { width: number; height: number }): number {
   if (box.width < 1 || box.height < 1) {
     return 1;
   }
-  const reserved = WISH_SLOT_HEIGHT + SPECIMEN_GAP * 2 + HINT_BLOCK + WELL_EXTRA;
+  const reserved = WISH_SLOT_HEIGHT + SPECIMEN_GAP + WELL_EXTRA;
   const widthScale = (box.width - 16) / frame.width;
   const heightScale = (box.height - reserved) / frame.height;
   return Math.max(MIN_EGG_SCALE, Math.min(1, widthScale, heightScale));
@@ -748,11 +696,10 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   wordmark: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '500',
-    letterSpacing: 2.8,
-    textTransform: 'uppercase',
+    fontFamily: Fonts?.rounded,
+    fontSize: 27,
+    fontWeight: '800',
+    letterSpacing: -0.6,
   },
   changeHit: {
     maxWidth: 108,
@@ -798,71 +745,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sideLabels: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.three,
-  },
-  flank: {
-    width: 100,
-    justifyContent: 'center',
-    gap: 22,
-  },
-  flankEnd: {
-    alignItems: 'flex-end',
-  },
-  flankStart: {
-    alignItems: 'flex-start',
-  },
-  reading: {
-    maxWidth: '100%',
-    gap: 3,
-  },
-  readingLabel: {
-    fontSize: 9,
-    fontWeight: '500',
-    letterSpacing: 1.5,
-    textTransform: 'uppercase',
-  },
-  readingValue: {
-    flexShrink: 1,
-    fontSize: 14,
-    fontWeight: '400',
-    letterSpacing: 0.15,
-  },
-  valueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    maxWidth: '100%',
-  },
-  alignEnd: {
-    textAlign: 'right',
-  },
-  alignStart: {
-    textAlign: 'left',
-  },
-  dot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-  },
+  journey: { marginHorizontal: 20, gap: 9, marginBottom: 14, marginTop: 4 },
+  progressLabels: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  day: { fontSize: 15, fontWeight: '700' },
+  hatchDate: { fontSize: 13, fontWeight: '500' },
+  track: { height: 8, borderRadius: 5, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 5 },
+  tick: { position: 'absolute', width: 2, height: '100%' },
   dock: {
     alignItems: 'center',
     paddingTop: 2,
     paddingBottom: 10,
-  },
-  hint: {
-    fontSize: 12,
-    fontWeight: '400',
-    letterSpacing: 0.3,
-    textAlign: 'center',
   },
   somberCenter: {
     justifyContent: 'center',

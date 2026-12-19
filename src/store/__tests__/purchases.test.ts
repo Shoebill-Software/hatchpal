@@ -51,11 +51,17 @@ describe('Purchases and entitlements', () => {
     expect(store.getState().isSpeciesAvailable('platypus')).toBe(false);
     expect(store.getState().unlockedSpeciesIds).toEqual([
       'silkie_chicken',
+      'japanese_quail',
+      'snowy_owl',
+      'mallard',
       'american_robin',
       'emu',
       'leopard_gecko',
+      'bearded_dragon',
       'ball_python',
+      'corn_snake',
       'green_sea_turtle',
+      'painted_turtle',
     ]);
   });
 

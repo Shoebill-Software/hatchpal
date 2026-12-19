@@ -8,6 +8,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 
 import { hexToRgba, useNestPalette, type NestPaletteTokens } from '@/constants/nest';
 import { Fonts, Spacing } from '@/constants/theme';
@@ -45,7 +46,7 @@ export function MilestoneTimeline({ milestones, closed = false, onSelect }: Mile
     <View style={styles.chapters}>
       {chapters.map((chapter) => (
         <View key={chapter.id} style={styles.chapter}>
-          <Text accessibilityRole="header" style={[styles.heading, { color: palette.textMuted }]}>
+          <Text accessibilityRole="header" style={[styles.heading, { color: palette.text }]}>
             {chapter.title}
           </Text>
           <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
@@ -60,7 +61,7 @@ export function MilestoneTimeline({ milestones, closed = false, onSelect }: Mile
                 reduceMotion={reduceMotion}
                 onPress={() => {
                   if (entry.status === 'upcoming') {
-                    setHintId(entry.id);
+                    setHintId((current) => current === entry.id ? null : entry.id);
                     void triggerImpact(ImpactFeedbackStyle.Light);
                     return;
                   }
@@ -105,85 +106,64 @@ function TimelineEntry({
       ? t('journal.expectedOn', { date })
       : t('journal.unlockedOn', { date });
   const statusLabel = unreached ? t('journal.notReached') : t(statusKey(entry.status));
-  const meta = entry.status === 'active' ? `${statusLabel} · ${dateText}` : dateText || statusLabel;
-  const line = hexToRgba(palette.text, 0.18);
+  const meta = `${dayText} · ${dateText || statusLabel}`;
+  const line = openable ? hexToRgba(palette.action, 0.42) : palette.border;
   const lineTop = index === 0 ? DOT_CENTER : 0;
   const lineHeight = last ? (index === 0 ? 0 : DOT_CENTER) : undefined;
 
   return (
-    <View
-      style={[
-        styles.entry,
-        !last ? { borderBottomColor: palette.border, borderBottomWidth: StyleSheet.hairlineWidth } : null,
-        entry.status === 'active' ? { backgroundColor: hexToRgba(palette.action, 0.07) } : null,
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[dayText, entry.title, statusLabel, dateText].filter(Boolean).join('. ')}
+      accessibilityHint={openable ? undefined : tooltipFor(entry, t, closed)}
+      accessibilityState={openable ? { selected: entry.status === 'active' } : { expanded: hinted }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.hit,
+        entry.status === 'active' && { backgroundColor: hexToRgba(palette.action, 0.07) },
+        pressed && { backgroundColor: hexToRgba(palette.action, 0.13) },
       ]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={[dayText, entry.title, statusLabel, dateText].filter((part) => part.length > 0).join('. ')}
-        accessibilityHint={openable ? undefined : tooltipFor(entry, t, closed)}
-        accessibilityState={{ selected: entry.status === 'active' }}
-        onPress={onPress}
-        style={({ pressed }) => [styles.hit, { opacity: pressed ? 0.72 : 1 }]}>
+      <View style={styles.rail}>
         <View
           style={[
-            styles.accent,
-            { backgroundColor: entry.status === 'active' ? palette.action : 'transparent' },
+            styles.line,
+            { backgroundColor: line, top: lineTop, height: lineHeight, bottom: last ? undefined : 0 },
           ]}
         />
-        <View style={styles.hitBody}>
-          <View style={styles.dayCol}>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.65}
-              maxFontSizeMultiplier={1.3}
-              style={[
-                styles.dayNum,
-                {
-                  color: entry.status === 'upcoming' ? palette.textMuted : palette.text,
-                  fontFamily: Fonts?.serif,
-                },
-              ]}>
-              {formatBiologicalDay(entry.postHatchDay ?? entry.day)}
-            </Text>
-          </View>
-          <View style={styles.rail}>
-            <View
-              style={[
-                styles.line,
-                {
-                  backgroundColor: line,
-                  top: lineTop,
-                  height: lineHeight,
-                  bottom: last ? undefined : 0,
-                },
-              ]}
-            />
-            <View style={styles.dotWrap}>
-              {entry.status === 'active' ? (
-                <PulsingHalo color={palette.action} reduceMotion={reduceMotion} />
-              ) : null}
-              <View style={[styles.dot, dotStyle(entry.status, palette)]} />
-            </View>
-          </View>
-          <View style={styles.copy}>
-            <Text style={[styles.entryTitle, { color: palette.text, fontFamily: Fonts?.serif }]}>{entry.title}</Text>
-            <Text style={[styles.meta, { color: palette.textMuted }]}>{meta}</Text>
-          </View>
+        <View style={styles.dotWrap}>
+          {entry.status === 'active' ? (
+            <PulsingHalo color={palette.progressFill} reduceMotion={reduceMotion} />
+          ) : null}
+          <View style={[styles.dot, dotStyle(entry.status, palette)]} />
         </View>
-      </Pressable>
-      {hinted ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[styles.hint, { color: palette.textMuted, fontFamily: Fonts?.serif }]}>
-          {tooltipFor(entry, t, closed)}
-        </Text>
-      ) : null}
-    </View>
+      </View>
+      <View style={styles.copy}>
+        {entry.status === 'active' ? (
+          <Text style={[styles.status, { color: palette.action }]}>{statusLabel}</Text>
+        ) : null}
+        <Text style={[styles.entryTitle, { color: palette.text }]}>{entry.title}</Text>
+        <Text style={[styles.meta, { color: palette.textMuted }]}>{meta}</Text>
+        {!openable && hinted ? (
+          <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: palette.secondaryAction }]}>
+            {tooltipFor(entry, t, closed)}
+          </Text>
+        ) : null}
+      </View>
+      <Svg width={16} height={16} style={styles.arrow} viewBox="0 0 16 16">
+        <Path
+          d={openable ? 'M6 3L11 8L6 13' : hinted ? 'M3 10L8 5L13 10' : 'M3 6L8 11L13 6'}
+          stroke={openable ? palette.action : palette.textMuted}
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      </Svg>
+    </Pressable>
   );
 }
 
-const DOT_CENTER = 18;
+const DOT_CENTER = 25;
 
 function PulsingHalo({ color, reduceMotion }: { color: string; reduceMotion: boolean }) {
   const opacity = useSharedValue(reduceMotion ? 1 : 0.35);
@@ -219,12 +199,12 @@ function dotStyle(status: JournalMilestoneStatus, palette: NestPaletteTokens) {
     return { backgroundColor: palette.optimal, borderWidth: 0 };
   }
   if (status === 'active') {
-    return { width: 9, height: 9, borderRadius: 5, backgroundColor: palette.action, borderWidth: 0 };
+    return { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.progressFill, borderWidth: 0 };
   }
   return {
     backgroundColor: palette.surface,
     borderWidth: 1.5,
-    borderColor: palette.border,
+    borderColor: palette.textMuted,
   };
 }
 
@@ -264,50 +244,24 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
   },
   chapter: {
-    gap: Spacing.two,
+    gap: 12,
   },
   heading: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    paddingHorizontal: 4,
+    fontFamily: Fonts?.serif,
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: '600',
   },
   card: {
     borderWidth: 1,
     borderRadius: 22,
     overflow: 'hidden',
   },
-  entry: {
-    backgroundColor: 'transparent',
-  },
   hit: {
     flexDirection: 'row',
-    alignItems: 'stretch',
-    minHeight: 64,
-  },
-  accent: {
-    width: 3,
-  },
-  hitBody: {
-    flex: 1,
-    flexDirection: 'row',
     gap: 10,
-    paddingRight: Spacing.three,
-    paddingBottom: 12,
-  },
-  dayCol: {
-    width: 58,
-    alignItems: 'flex-end',
-    paddingTop: 8,
-  },
-  dayNum: {
-    width: '100%',
-    textAlign: 'right',
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
+    paddingHorizontal: Spacing.three,
+    minHeight: 68,
   },
   rail: {
     width: 18,
@@ -319,7 +273,7 @@ const styles = StyleSheet.create({
     left: 8.25,
   },
   dotWrap: {
-    marginTop: 9,
+    marginTop: DOT_CENTER - 9,
     width: 18,
     height: 18,
     alignItems: 'center',
@@ -340,23 +294,32 @@ const styles = StyleSheet.create({
   },
   copy: {
     flex: 1,
-    paddingTop: 7,
-    gap: 2,
+    paddingVertical: 13,
+    gap: 3,
+  },
+  status: {
+    fontSize: 13,
+    lineHeight: 20,
+    fontWeight: '700',
   },
   entryTitle: {
-    fontSize: 16,
-    lineHeight: 21,
+    fontFamily: Fonts?.serif,
+    fontSize: 18,
+    lineHeight: 23,
     fontWeight: '600',
   },
   meta: {
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   hint: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontFamily: Fonts?.serif,
+    fontSize: 15,
+    lineHeight: 21,
     fontStyle: 'italic',
-    paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.three,
+    marginTop: Spacing.one,
+  },
+  arrow: {
+    marginTop: DOT_CENTER - 8,
   },
 });

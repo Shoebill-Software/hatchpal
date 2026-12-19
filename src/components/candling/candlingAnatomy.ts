@@ -252,12 +252,15 @@ function visualGrowth(stage: CandlingStageDescriptor): number {
 export function candlingBodyPlan(speciesId: SpeciesId): CandlingBodyPlan {
   switch (speciesId) {
     case 'ball_python':
+    case 'corn_snake':
       return 'serpent';
     case 'leopard_gecko':
+    case 'bearded_dragon':
       return 'lizard';
     case 'veiled_chameleon':
       return 'chameleon';
     case 'green_sea_turtle':
+    case 'painted_turtle':
       return 'turtle';
     case 'saltwater_crocodile':
       return 'crocodilian';
@@ -364,10 +367,14 @@ export function buildCandlingAnatomy(
 
 function accentFor(id: SpeciesId): Accent {
   switch (id) {
+    case 'japanese_quail':
+      return { head: 1.06, wing: 0.82, wingWidth: 0.9, leg: 1.08, beak: 0.65, hook: 0, broad: false, flipper: false };
     case 'peregrine_falcon':
     case 'barn_owl':
+    case 'snowy_owl':
       return { head: 1.16, wing: 0.9, wingWidth: 0.95, leg: 0.85, beak: 0.72, hook: 1, broad: false, flipper: false };
     case 'mandarin_duck':
+    case 'mallard':
       return { head: 1.04, wing: 1, wingWidth: 1.08, leg: 0.9, beak: 1.2, hook: 0, broad: true, flipper: false };
     case 'emperor_penguin':
       return { head: 1.1, wing: 0.8, wingWidth: 1.65, leg: 0.62, beak: 0.78, hook: 0, broad: false, flipper: true };

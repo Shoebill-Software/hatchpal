@@ -1,4 +1,5 @@
 import type { SpeciesId } from '@/domain/types';
+import { NestPalette } from '@/constants/nest';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export interface HatcheryPalette {
@@ -17,23 +18,23 @@ export interface HatcheryPalette {
 export const HATCHERY_PALETTE: Record<'light' | 'dark', HatcheryPalette> = {
   dark: {
     scheme: 'dark',
-    ground: '#0C0A09',
-    ink: '#F6F0E6',
-    muted: '#C4B6A6',
-    quiet: '#9A8E82',
-    amber: '#E7A15A',
-    amberInk: '#1A1410',
+    ground: NestPalette.dark.background,
+    ink: NestPalette.dark.text,
+    muted: NestPalette.dark.textMuted,
+    quiet: '#ABC0B1',
+    amber: NestPalette.dark.action,
+    amberInk: NestPalette.dark.actionText,
     veil: '246, 240, 230',
   },
   light: {
     scheme: 'light',
-    ground: '#F4EEE4',
-    ink: '#2A2119',
-    muted: '#5E5246',
-    quiet: '#857869',
-    amber: '#7A3E1D',
-    amberInk: '#FFF8F0',
-    veil: '42, 33, 25',
+    ground: NestPalette.light.background,
+    ink: NestPalette.light.text,
+    muted: NestPalette.light.textMuted,
+    quiet: '#586756',
+    amber: NestPalette.light.action,
+    amberInk: NestPalette.light.actionText,
+    veil: '32, 62, 54',
   },
 };
 
@@ -51,6 +52,12 @@ export interface AdoptionAtmosphere {
 }
 
 export const ADOPTION_ATMOSPHERE: Record<SpeciesId, AdoptionAtmosphere> = {
+  japanese_quail: { high: '#FBEBC1', mid: '#C99A53', low: '#634027', rim: '#FFF3CB' },
+  snowy_owl: { high: '#DFE9FF', mid: '#889DCC', low: '#2A355D', rim: '#F7FCFF' },
+  mallard: { high: '#DBF1DD', mid: '#5DAD95', low: '#174544', rim: '#ECFFE5' },
+  corn_snake: { high: '#FFE0BB', mid: '#CE6947', low: '#612E26', rim: '#FFEFD8' },
+  bearded_dragon: { high: '#FBE9C8', mid: '#E3A065', low: '#824531', rim: '#FFF4DB' },
+  painted_turtle: { high: '#E5F0C7', mid: '#819F59', low: '#244534', rim: '#F5FFD6' },
   silkie_chicken: { high: '#F8E7C4', mid: '#E7C56A', low: '#8A6230', rim: '#FFF1C8' },
   peregrine_falcon: { high: '#E7D7C0', mid: '#C4A574', low: '#5C4630', rim: '#F6E6C8' },
   barn_owl: { high: '#D5E6D4', mid: '#3E6A48', low: '#163024', rim: '#E7F3DE' },

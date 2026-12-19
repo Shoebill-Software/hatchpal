@@ -12,6 +12,7 @@ import Animated, {
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { TutorialAnchor } from '@/components/tutorial/TutorialAnchor';
+import { Dreamling } from '@/components/Dreamling';
 import { hexToRgba, useNestPalette } from '@/constants/nest';
 import { NEST_ANCHOR } from '@/constants/tutorial';
 import {
@@ -87,6 +88,7 @@ export interface ClimateControlsProps {
   /** A press too short to brood. The parent should stop anything it started. */
   onBroodTooShort: () => void;
   onSpritz: () => void;
+  onPeek: () => void;
 }
 
 export function describeClimate(
@@ -166,6 +168,7 @@ export function ClimateControls({
   onBroodEnd,
   onBroodTooShort,
   onSpritz,
+  onPeek,
 }: ClimateControlsProps) {
   const palette = useNestPalette();
   const { t } = useTranslation();
@@ -176,8 +179,6 @@ export function ClimateControls({
 
   const [liveCelsius, setLiveCelsius] = useState<number | null>(null);
   const hold = useRef<BroodHold | null>(null);
-  const climateRef = useRef(climate);
-  climateRef.current = climate;
   const tempUnit = useSharedValue(toUnit(climate.temperatureCelsius, tempScale));
   const mistUnit = useSharedValue(toUnit(climate.humidityPct, mistScale));
   const shownHumidity = useSoakedValue(climate.humidityPct, reduceMotion ? 0 : SOAK_MS);
@@ -208,16 +209,9 @@ export function ClimateControls({
 
   useEffect(() => stopFrames, [stopFrames]);
 
-  useEffect(() => {
-    setLiveCelsius(null);
-    return () => {
-      stopFrames();
-      hold.current = null;
-    };
-  }, [species.id, stopFrames]);
-
   const tick = useCallback(
-    (now: number) => {
+    function heat() {
+      const now = Date.now();
       const current = hold.current;
       if (!current) {
         return;
@@ -237,9 +231,9 @@ export function ClimateControls({
       }
       current.inPerfect = inPerfect;
       current.current = next;
-      tempUnit.value = toUnit(next, tempScale);
+      tempUnit.set(toUnit(next, tempScale));
       setLiveCelsius((shown) => (shown != null && Math.abs(shown - next) < 0.05 ? shown : next));
-      current.frame = requestAnimationFrame(tick);
+      current.frame = requestAnimationFrame(heat);
     },
     [species, target, tempScale, tempUnit]
   );
@@ -247,7 +241,7 @@ export function ClimateControls({
   const beginBrood = () => {
     stopFrames();
     const now = Date.now();
-    const start = climateRef.current.temperatureCelsius;
+    const start = climate.temperatureCelsius;
     hold.current = {
       start,
       current: start,
@@ -260,7 +254,7 @@ export function ClimateControls({
     setLiveCelsius(start);
     void triggerImpact(ImpactFeedbackStyle.Light);
     onBroodStart();
-    hold.current.frame = requestAnimationFrame(() => tick(Date.now()));
+    hold.current.frame = requestAnimationFrame(tick);
   };
 
   const endBrood = () => {
@@ -293,7 +287,7 @@ export function ClimateControls({
 
   return (
     <View style={styles.stack}>
-      <View style={styles.row}>
+      <View style={[styles.row, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         <TutorialAnchor targetId={NEST_ANCHOR.warmControl} style={styles.anchor}>
           <Pressable
             accessibilityRole="button"
@@ -306,7 +300,7 @@ export function ClimateControls({
             accessibilityActions={[{ name: 'activate', label: t('care.broodAction') }]}
             onAccessibilityAction={(event) => {
               if (event.nativeEvent.actionName === 'activate') {
-                onBroodEnd(climateRef.current.temperatureCelsius, target);
+                onBroodEnd(climate.temperatureCelsius, target);
               }
             }}
             onPressIn={beginBrood}
@@ -325,7 +319,7 @@ export function ClimateControls({
               tint={EMBER}
               sweet={warmthSweet}
               active={brooding}>
-              <SunGlyph color={brooding ? EMBER : palette.text} />
+              <SunGlyph color={EMBER} />
             </CareDial>
             <Readout
               sweet={warmthSweet}
@@ -336,6 +330,13 @@ export function ClimateControls({
           </Pressable>
         </TutorialAnchor>
 
+        <Pressable accessibilityRole="button" accessibilityHint={t('nest.candleHint')}
+          onPress={onPeek} style={({ pressed }) => [styles.peek, { backgroundColor: palette.action, opacity: pressed ? 0.78 : 1 }]}>
+          <Dreamling speciesId={species.id} size={70} awake />
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={[styles.peekLabel, { color: palette.actionText }]}>
+            {t('nest.candleEgg')}
+          </Text>
+        </Pressable>
         <TutorialAnchor targetId={NEST_ANCHOR.mistControl} style={styles.anchor}>
           <Pressable
             accessibilityRole="button"
@@ -363,7 +364,7 @@ export function ClimateControls({
               tint={DEW}
               sweet={mistSweet}
               active={soaking}>
-              <DropGlyph color={soaking ? DEW : palette.text} />
+              <DropGlyph color={DEW} />
             </CareDial>
             <Readout sweet={mistSweet} value={`${Math.round(shownHumidity)}%`} color={palette.textMuted} />
             <Caption
@@ -504,7 +505,7 @@ function CareDial({
           styles.glyph,
           {
             borderColor: active ? tint : palette.border,
-            backgroundColor: active ? hexToRgba(tint, 0.16) : 'transparent',
+            backgroundColor: hexToRgba(tint, active ? 0.24 : 0.1),
           },
         ]}>
         {children}
@@ -519,8 +520,6 @@ function Readout({ sweet, value, color }: { sweet: boolean; value: string; color
       <View style={[styles.dot, { backgroundColor: sweet ? SWEET : ATTENTION }]} />
       <Text
         numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.8}
         maxFontSizeMultiplier={1.2}
         style={[styles.value, { color }]}>
         {value}
@@ -535,7 +534,7 @@ function Caption({ text, highlight }: { text: string; highlight: boolean }) {
     <Text
       numberOfLines={1}
       maxFontSizeMultiplier={1.15}
-      style={[styles.caption, { color: highlight ? palette.text : palette.textMuted, opacity: highlight ? 1 : 0.8 }]}>
+      style={[styles.caption, { color: highlight ? palette.text : palette.textMuted }]}>
       {text}
     </Text>
   );
@@ -576,21 +575,28 @@ function DropGlyph({ color }: { color: string }) {
 const styles = StyleSheet.create({
   stack: {
     alignItems: 'center',
+    width: '100%',
+    maxWidth: 470,
+    paddingHorizontal: 12,
     gap: 6,
   },
   row: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-    gap: 40,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'space-evenly',
+    borderWidth: 1,
+    borderRadius: 30,
+    paddingVertical: 10,
   },
+  peek: { alignItems: 'center', justifyContent: 'center', minHeight: 106, width: '31%', borderRadius: 24, gap: 2 },
+  peekLabel: { fontSize: 13, fontWeight: '800' },
   anchor: {
-    alignSelf: 'flex-start',
+    width: '34%',
   },
   control: {
     alignItems: 'center',
     gap: 3,
-    minWidth: 92,
   },
   controlDisabled: {
     opacity: 0.45,
@@ -620,16 +626,14 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   value: {
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 14,
+    fontWeight: '700',
     letterSpacing: 0.2,
     fontVariant: ['tabular-nums'],
   },
   caption: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
   },
   lineSlot: {
     minHeight: 32,

@@ -3,10 +3,11 @@ import { SymbolView } from 'expo-symbols';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MilestoneDiagram } from '@/components/MilestoneDiagram';
-import { useNestPalette } from '@/constants/nest';
-import { Fonts, Spacing } from '@/constants/theme';
+import { hexToRgba, useNestPalette } from '@/constants/nest';
+import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import type { JournalMilestone } from '@/domain/milestones';
 import type { AudioMilestoneTrigger, CandlingFeatures, DevelopmentStage, SpeciesId } from '@/domain/types';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { formatBiologicalDay, formatWholePercent, useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n/en';
@@ -26,6 +27,7 @@ export function MilestoneDetailModal({ milestone, speciesId, visible, onClose }:
   const { height } = useWindowDimensions();
   const { t } = useTranslation();
   const { play } = useSoundEffects();
+  const reduceMotion = useReduceMotion();
 
   const soundId = milestone ? soundForTrigger(milestone.audioTrigger) : null;
   const dayText =
@@ -36,49 +38,61 @@ export function MilestoneDetailModal({ milestone, speciesId, visible, onClose }:
         : t('journal.postHatchDay', { day: formatBiologicalDay(milestone.postHatchDay) });
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduceMotion ? 'none' : 'slide'}
+      onRequestClose={onClose}
+      statusBarTranslucent>
       <View style={styles.backdrop}>
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('journal.close')}
+          accessible={false}
           onPress={onClose}
           style={styles.dismiss}
         />
         <View
           accessibilityViewIsModal
+          onAccessibilityEscape={onClose}
           style={[
             styles.sheet,
             {
               backgroundColor: palette.surface,
-              maxHeight: height * 0.92,
+              maxHeight: height - insets.top - Spacing.three,
               paddingBottom: insets.bottom + Spacing.three,
             },
           ]}>
-          <View style={[styles.handle, { backgroundColor: palette.border }]} />
+          <View style={[styles.headerRow, { borderBottomColor: palette.border }]}>
+            <Text style={[styles.kicker, { color: palette.action }]}>{dayText}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('journal.close')}
+              onPress={onClose}
+              style={({ pressed }) => [
+                styles.closeHit,
+                { backgroundColor: hexToRgba(palette.action, pressed ? 0.16 : 0.07) },
+              ]}>
+              <SymbolView
+                name={{ ios: 'xmark', android: 'close', web: 'close' }}
+                size={18}
+                tintColor={palette.action}
+                fallback={<Text style={[styles.close, { color: palette.action }]}>×</Text>}
+              />
+            </Pressable>
+          </View>
           {milestone ? (
             <ScrollView
               style={styles.scroll}
               contentContainerStyle={styles.content}
               showsVerticalScrollIndicator={false}
               bounces>
-              <View style={styles.headerRow}>
-                <Text style={[styles.kicker, { color: palette.textMuted }]}>
-                  {dayText}
-                  <Text style={{ color: palette.action }}>{`  ·  ${t(phaseKey(milestone.stage))}`}</Text>
+              <View style={styles.titleBlock}>
+                <Text style={[styles.kicker, { color: palette.secondaryAction }]}>
+                  {t(phaseKey(milestone.stage))}
                 </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('journal.close')}
-                  hitSlop={8}
-                  onPress={onClose}
-                  style={({ pressed }) => [{ opacity: pressed ? 0.6 : 1 }]}>
-                  <Text style={[styles.close, { color: palette.action }]}>{t('journal.close')}</Text>
-                </Pressable>
+                <Text accessibilityRole="header" style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
+                  {milestone.title}
+                </Text>
               </View>
-
-              <Text accessibilityRole="header" style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
-                {milestone.title}
-              </Text>
 
               <View style={[styles.figure, { backgroundColor: palette.background, borderColor: palette.border }]}>
                 <MilestoneDiagram
@@ -90,7 +104,7 @@ export function MilestoneDetailModal({ milestone, speciesId, visible, onClose }:
                 <Text style={[styles.caption, { color: palette.textMuted }]}>{t('journal.diagram')}</Text>
               </View>
 
-              <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>
+              <Text accessibilityRole="header" style={[styles.sectionLabel, { color: palette.text }]}>
                 {t('journal.scientificObservation')}
               </Text>
               <Text selectable style={[styles.body, { color: palette.text, fontFamily: Fonts?.serif }]}>
@@ -138,7 +152,7 @@ function CandlingReadout({ candling }: { candling: CandlingFeatures }) {
   const palette = useNestPalette();
   const { t } = useTranslation();
 
-  const rows: ReadonlyArray<{ label: string; value: string }> = [
+  const rows: readonly { label: string; value: string }[] = [
     {
       label: t('journal.vessels'),
       value: candling.bloodVesselsVisible ? t('journal.vesselsYes') : t('journal.vesselsNo'),
@@ -163,7 +177,7 @@ function CandlingReadout({ candling }: { candling: CandlingFeatures }) {
 
   return (
     <View style={styles.readout}>
-      <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>{t('journal.candlingReadout')}</Text>
+      <Text accessibilityRole="header" style={[styles.sectionLabel, { color: palette.text }]}>{t('journal.candlingReadout')}</Text>
       <View style={[styles.ledger, { backgroundColor: palette.background, borderColor: palette.border }]}>
         {rows.map((row, index) => (
           <View
@@ -231,54 +245,60 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(22, 16, 12, 0.46)',
+    backgroundColor: 'rgba(8, 22, 17, 0.54)',
   },
   dismiss: {
-    flex: 1,
+    ...StyleSheet.absoluteFill,
   },
   sheet: {
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingTop: Spacing.two,
     width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
   },
   scroll: {
     flexGrow: 0,
     flexShrink: 1,
   },
-  handle: {
-    alignSelf: 'center',
-    width: 42,
-    height: 4,
-    borderRadius: 2,
-    marginBottom: Spacing.three,
-  },
   content: {
-    paddingHorizontal: Spacing.four,
-    paddingBottom: Spacing.three,
+    padding: 20,
     gap: Spacing.three,
   },
   headerRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.three,
+    paddingLeft: 20,
+    paddingRight: Spacing.three,
+    paddingBottom: Spacing.two,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   kicker: {
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
+    flexShrink: 1,
+    fontSize: 15,
+    lineHeight: 21,
     fontWeight: '600',
   },
+  closeHit: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   close: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 24,
+  },
+  titleBlock: {
+    gap: Spacing.one,
   },
   title: {
     fontSize: 28,
     lineHeight: 34,
     fontWeight: '600',
-    marginTop: -4,
   },
   figure: {
     borderWidth: 1,
@@ -290,16 +310,15 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   caption: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.1,
-    textTransform: 'uppercase',
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
   },
   sectionLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+    fontFamily: Fonts?.serif,
+    fontSize: 21,
+    lineHeight: 28,
+    fontWeight: '600',
   },
   body: {
     fontSize: 17,
@@ -318,25 +337,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: 12,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: Spacing.three,
+    columnGap: Spacing.two,
+    rowGap: Spacing.one,
   },
   readoutLabel: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '600',
-    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+    flexGrow: 1,
+    flexBasis: 124,
   },
   readoutValue: {
     fontSize: 15,
     lineHeight: 20,
     fontWeight: '600',
-    textAlign: 'right',
     flexShrink: 1,
   },
   soundButton: {
     minHeight: 52,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
     borderRadius: 999,
     flexDirection: 'row',
     alignItems: 'center',
@@ -348,6 +370,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   soundLabel: {
+    flexShrink: 1,
+    textAlign: 'center',
     fontSize: 16,
     fontWeight: '600',
   },

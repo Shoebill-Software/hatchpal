@@ -10,16 +10,14 @@ import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
 import { ADOPTION_ATMOSPHERE, useHatcheryPalette } from '@/components/adoptionAtmosphere';
 import { EggLockBadge } from '@/components/EggCarousel';
-import { SpeciesEggArt } from '@/components/SpeciesEggArt';
+import { Dreamling } from '@/components/Dreamling';
 import type { SpeciesConfig, SpeciesId } from '@/domain/types';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTranslation } from '@/i18n';
 import { ImpactFeedbackStyle, triggerImpact } from '@/services/hapticFeedback';
 
 const STRIDE = 76;
-const RAIL_HEIGHT = 104;
-const EGG_WIDTH = 46;
-const EGG_HEIGHT = 60;
+const RAIL_HEIGHT = 88;
 
 export interface ClutchRailProps {
   species: readonly SpeciesConfig[];
@@ -94,7 +92,7 @@ function ClutchEgg({
   const glowId = `clutch-${species.id}-${dark ? 'd' : 'l'}`;
   const scale = useSharedValue(selected ? 1.14 : 0.92);
   const lift = useSharedValue(selected ? -8 : 2);
-  const opacity = useSharedValue(selected ? 1 : 0.62);
+  const opacity = useSharedValue(selected ? 1 : 0.82);
   const glow = useSharedValue(selected ? 1 : 0);
 
   useEffect(() => {
@@ -102,7 +100,7 @@ function ClutchEgg({
     const easing = Easing.out(Easing.cubic);
     scale.value = withTiming(selected ? 1.14 : 0.92, { duration, easing });
     lift.value = withTiming(selected ? -8 : 2, { duration, easing });
-    opacity.value = withTiming(selected ? 1 : 0.62, { duration, easing });
+    opacity.value = withTiming(selected ? 1 : 0.82, { duration, easing });
     glow.value = withTiming(selected ? 1 : 0, { duration, easing });
   }, [glow, lift, opacity, reduceMotion, scale, selected]);
 
@@ -140,7 +138,7 @@ function ClutchEgg({
         </Svg>
       </Animated.View>
       <Animated.View pointerEvents="none" style={eggStyle}>
-        <SpeciesEggArt species={species} width={EGG_WIDTH} height={EGG_HEIGHT} />
+        <Dreamling speciesId={species.id} size={64} awake={selected} />
       </Animated.View>
       {locked ? (
         <View pointerEvents="none" style={styles.lock}>
@@ -174,6 +172,7 @@ const styles = StyleSheet.create({
   },
   lock: {
     position: 'absolute',
-    top: 4,
+    top: 8,
+    right: 2,
   },
 });
