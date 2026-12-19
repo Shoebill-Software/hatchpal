@@ -18,7 +18,7 @@ import {
 import { useTranslation } from '@/i18n';
 import type { SoundEffectId } from '@/services/soundCues';
 
-import { Dreamling } from './Dreamling';
+import { SpeciesPortrait } from './portraits/SpeciesPortrait';
 
 /** Rhythmic assists required before the shell cap releases. */
 export const HATCH_BREAKTHROUGH_TAPS = 6;
@@ -141,7 +141,11 @@ function Breakthrough({ nickname, speciesId, onComplete }: HatchingCeremonyProps
           </Svg>
 
           <Animated.View style={[styles.creatureSlot, creatureStyle]} pointerEvents="none">
-            <Dreamling speciesId={speciesId} size={192} awake />
+            <SpeciesPortrait
+              illustration={getSpeciesConfig(speciesId).showcase.babyIllustration}
+              width={172}
+              height={196}
+            />
           </Animated.View>
 
           <Animated.View style={[styles.capSlot, capStyle]} pointerEvents="none">

@@ -4,12 +4,15 @@ import {
   Circle,
   Fill,
   Group,
+  LinearGradient,
   Oval,
   Paint,
   Path,
   RadialGradient,
+  Rect,
   Shader,
   Skia,
+  vec,
   type AnimatedProp,
   type Transforms3d,
 } from '@shopify/react-native-skia';
@@ -20,6 +23,8 @@ import { clamp01, type CandlingStageDescriptor } from '@/components/candling/can
 
 const CHAMBER = '#102429';
 const SPILL = '#FF9440';
+const SPILL_ROSY = '#E86E68';
+const SPILL_JADE = '#56A87A';
 const VESSEL = '#8B0000';
 const VESSEL_HALO = '#D2502C';
 const HEART = '#5C0604';
@@ -35,6 +40,8 @@ type Rgb = readonly [number, number, number];
 /** Light through a clean white shell before the contents absorb any of it. */
 const HOT: Rgb = [1, 0.96, 0.86];
 const AMBER: Rgb = [1, 0.78, 0.5];
+const ROSY_HOT: Rgb = [1, 0.91, 0.89];
+const ROSY_GLOW: Rgb = [0.96, 0.58, 0.54];
 const LIMB: Rgb = [0.62, 0.34, 0.2];
 
 /**
@@ -159,11 +166,20 @@ export function CandlingScene(props: CandlingSubjectProps) {
 export function CandlingBackdrop({ layout, anatomy, palette }: CandlingBackdropProps) {
   const { cx, cy, rx, ry } = layout;
   const unit = Math.max(rx, 1);
-  const tint = shellTint(palette.body);
-  const hot = multiply(HOT, tint);
-  const amber = multiply(AMBER, tint);
+  const baseTint = anatomy.transmittedTint ?? shellTint(palette.body);
+  const baseHot = anatomy.rosyGlow > 0.3 ? mix(HOT, ROSY_HOT, anatomy.rosyGlow) : HOT;
+  const baseAmber = anatomy.rosyGlow > 0.3 ? mix(AMBER, ROSY_GLOW, anatomy.rosyGlow) : AMBER;
+  const hot = multiply(baseHot, baseTint);
+  const amber = multiply(baseAmber, baseTint);
   const vesselWidth = Math.max(0.7, unit * 0.0085);
   const airCenter = { x: cx, y: cy - ry + anatomy.airCell.depth * 0.55 };
+  const spillColor =
+    anatomy.transmittedTint && anatomy.transmittedTint[1] > anatomy.transmittedTint[0] * 1.25
+      ? SPILL_JADE
+      : anatomy.rosyGlow > 0.45
+        ? SPILL_ROSY
+        : SPILL;
+  const membraneClip = anatomy.hasAirCell ? anatomy.airCell.contents : layout.path;
 
   return (
     <Group>
@@ -175,11 +191,15 @@ export function CandlingBackdrop({ layout, anatomy, palette }: CandlingBackdropP
           r={rx * 1.9}
           transform={[{ scaleY: (ry * 1.55) / (rx * 1.9) }]}
           origin={{ x: cx, y: cy }}
-          colors={['rgba(255, 140, 60, 0.2)', 'rgba(255, 110, 40, 0.07)', 'rgba(255, 110, 40, 0)']}
+          colors={
+            anatomy.rosyGlow > 0.45
+              ? ['rgba(232, 110, 104, 0.22)', 'rgba(210, 82, 80, 0.08)', 'rgba(210, 82, 80, 0)']
+              : ['rgba(255, 140, 60, 0.2)', 'rgba(255, 110, 40, 0.07)', 'rgba(255, 110, 40, 0)']
+          }
           positions={[0.3, 0.62, 1]}
         />
       </Oval>
-      <Path path={layout.path} color={SPILL} opacity={0.42}>
+      <Path path={layout.path} color={spillColor} opacity={0.42}>
         <BlurMask blur={unit * 0.14} style="outer" />
       </Path>
 
@@ -208,22 +228,24 @@ export function CandlingBackdrop({ layout, anatomy, palette }: CandlingBackdropP
           )}
         </Fill>
 
-        <Group clip={anatomy.airCell.fill} blendMode="screen">
-          <Oval
-            x={cx - rx * 0.9}
-            y={cy - ry - anatomy.airCell.depth * 0.2}
-            width={rx * 1.8}
-            height={anatomy.airCell.depth * 1.5}>
-            <RadialGradient
-              c={airCenter}
-              r={rx * 0.9}
-              transform={[{ scaleY: (anatomy.airCell.depth * 0.75) / (rx * 0.9) }]}
-              origin={airCenter}
-              colors={['rgba(255, 246, 222, 0.42)', 'rgba(255, 236, 200, 0.16)', 'rgba(255, 236, 200, 0)']}
-              positions={[0, 0.55, 1]}
-            />
-          </Oval>
-        </Group>
+        {anatomy.hasAirCell ? (
+          <Group clip={anatomy.airCell.fill} blendMode="screen">
+            <Oval
+              x={cx - rx * 0.9}
+              y={cy - ry - anatomy.airCell.depth * 0.2}
+              width={rx * 1.8}
+              height={anatomy.airCell.depth * 1.5}>
+              <RadialGradient
+                c={airCenter}
+                r={rx * 0.9}
+                transform={[{ scaleY: (anatomy.airCell.depth * 0.75) / (rx * 0.9) }]}
+                origin={airCenter}
+                colors={['rgba(255, 246, 222, 0.42)', 'rgba(255, 236, 200, 0.16)', 'rgba(255, 236, 200, 0)']}
+                positions={[0, 0.55, 1]}
+              />
+            </Oval>
+          </Group>
+        ) : null}
 
         {anatomy.allantois ? (
           <Circle
@@ -241,8 +263,31 @@ export function CandlingBackdrop({ layout, anatomy, palette }: CandlingBackdropP
           </Circle>
         ) : null}
 
+        {anatomy.embryonicRing ? (
+          <Group blendMode="multiply" opacity={anatomy.embryonicRing.opacity}>
+            <Circle
+              cx={anatomy.embryonicRing.cx}
+              cy={anatomy.embryonicRing.cy}
+              r={anatomy.embryonicRing.r}
+              style="stroke"
+              strokeWidth={Math.max(2, unit * 0.036)}
+              color="#C42830"
+              opacity={0.72}>
+              <BlurMask blur={unit * 0.025} style="normal" />
+            </Circle>
+            <Circle
+              cx={anatomy.embryonicRing.cx}
+              cy={anatomy.embryonicRing.cy}
+              r={anatomy.embryonicRing.r * 0.24}
+              color="#9B1820"
+              opacity={0.78}>
+              <BlurMask blur={1.2} style="normal" />
+            </Circle>
+          </Group>
+        ) : null}
+
         {anatomy.membraneVessels ? (
-          <Group clip={anatomy.airCell.contents}>
+          <Group clip={membraneClip}>
             <VesselField
               tree={anatomy.membraneVessels}
               width={vesselWidth * 0.62}
@@ -254,6 +299,58 @@ export function CandlingBackdrop({ layout, anatomy, palette }: CandlingBackdropP
 
         {anatomy.vessels.opacity > 0.02 ? (
           <VesselField tree={anatomy.vessels} width={vesselWidth} opacity={anatomy.vessels.opacity} ring />
+        ) : null}
+
+        {/* Turtle eggs: top-down opaque white "chalking" expanding downward over incubation. */}
+        {anatomy.chalkAmount > 0.02 ? (
+          <Rect
+            x={cx - rx * 1.1}
+            y={cy - ry * 1.05}
+            width={rx * 2.2}
+            height={ry * 2.1}
+            opacity={0.45 + anatomy.chalkAmount * 0.3}>
+            <LinearGradient
+              start={vec(cx, cy - ry)}
+              end={vec(cx, cy + ry)}
+              colors={[
+                'rgba(255, 252, 244, 0.72)',
+                'rgba(250, 244, 232, 0.56)',
+                'rgba(244, 232, 214, 0.0)',
+              ]}
+              positions={[
+                0,
+                Math.max(0.08, Math.min(0.82, anatomy.chalkAmount * 0.72)),
+                Math.min(0.98, anatomy.chalkAmount * 0.72 + 0.2),
+              ]}
+            />
+          </Rect>
+        ) : null}
+
+        {/* Crocodilian eggs: chalky opaque white equatorial "banding" widening toward both poles. */}
+        {anatomy.bandAmount > 0.02 ? (
+          <Rect
+            x={cx - rx * 1.1}
+            y={cy - ry * 1.05}
+            width={rx * 2.2}
+            height={ry * 2.1}
+            opacity={0.48 + anatomy.bandAmount * 0.28}>
+            <LinearGradient
+              start={vec(cx, cy - ry)}
+              end={vec(cx, cy + ry)}
+              colors={[
+                'rgba(255, 248, 236, 0)',
+                'rgba(255, 250, 242, 0.64)',
+                'rgba(255, 250, 242, 0.64)',
+                'rgba(255, 248, 236, 0)',
+              ]}
+              positions={[
+                Math.max(0.02, 0.48 - anatomy.bandAmount * 0.42),
+                Math.max(0.08, 0.48 - anatomy.bandAmount * 0.26),
+                Math.min(0.92, 0.52 + anatomy.bandAmount * 0.26),
+                Math.min(0.98, 0.52 + anatomy.bandAmount * 0.42),
+              ]}
+            />
+          </Rect>
         ) : null}
 
         <Path
@@ -285,17 +382,24 @@ export function CandlingSubject({ layout, anatomy, stage, palette, crack, motion
   const crowdMid = hexOf(mix([0.8, 0.36, 0.18], interior, 0.2));
   const crowdCenter = { x: anatomy.mass.cx, y: anatomy.mass.cy };
   const crowdCore = 0.22 + crowding * 0.42;
+  const contentsPath = anatomy.hasAirCell ? anatomy.airCell.contents : layout.path;
+  const albumenColors =
+    anatomy.rosyGlow > 0.45
+      ? ['#FFE8E4', '#F8A69E', '#D45A58', '#8B2428']
+      : anatomy.transmittedTint && anatomy.transmittedTint[1] > anatomy.transmittedTint[0] * 1.25
+        ? ['#E2F6EA', '#8CC8A0', '#4A8C64', '#224E36']
+        : ['#FFF0D2', '#FFC074', '#E4782E', '#9E3612'];
 
   return (
     <Group clip={layout.path}>
       <Group transform={motion.breath}>
-        <Path path={anatomy.airCell.contents} blendMode="multiply">
+        <Path path={contentsPath} blendMode="multiply">
           <RadialGradient
             c={lamp}
             r={ry * 1.02}
             transform={[{ scaleX: rx / ry }]}
             origin={lamp}
-            colors={['#FFF0D2', '#FFC074', '#E4782E', '#9E3612']}
+            colors={albumenColors}
             positions={[0, 0.4, 0.76, 1]}
           />
         </Path>
@@ -368,11 +472,11 @@ export function CandlingSubject({ layout, anatomy, stage, palette, crack, motion
       {crowding > 0.02 ? (
         <Group transform={motion.breath}>
           <Path
-            path={anatomy.airCell.contents}
+            path={contentsPath}
             blendMode="multiply"
             color={hexOf(mix([1, 1, 1], [0.82, 0.46, 0.3], crowding * 0.5))}
           />
-          <Path path={anatomy.airCell.contents} blendMode="multiply" opacity={Math.min(1, 0.35 + crowding)}>
+          <Path path={contentsPath} blendMode="multiply" opacity={Math.min(1, 0.35 + crowding)}>
             <RadialGradient
               c={crowdCenter}
               r={ry * (0.86 + crowding * 0.24)}
@@ -440,30 +544,32 @@ export function CandlingSubject({ layout, anatomy, stage, palette, crack, motion
         ) : null}
       </Group>
 
-      <Group transform={motion.breath}>
-        <Group transform={[{ translateY: unit * 0.022 }]}>
+      {anatomy.hasAirCell ? (
+        <Group transform={motion.breath}>
+          <Group transform={[{ translateY: unit * 0.022 }]}>
+            <Path
+              path={anatomy.airCell.membrane}
+              style="stroke"
+              strokeWidth={unit * (0.05 + stage.airCell * 0.05)}
+              strokeCap="round"
+              color={MEMBRANE_SHADOW}
+              blendMode="multiply"
+              opacity={0.5}>
+              <BlurMask blur={unit * 0.025} style="normal" />
+            </Path>
+          </Group>
           <Path
             path={anatomy.airCell.membrane}
             style="stroke"
-            strokeWidth={unit * (0.05 + stage.airCell * 0.05)}
+            strokeWidth={1 + stage.airCell * 1.8}
             strokeCap="round"
-            color={MEMBRANE_SHADOW}
+            color={MEMBRANE}
             blendMode="multiply"
-            opacity={0.5}>
-            <BlurMask blur={unit * 0.025} style="normal" />
+            opacity={0.55 + stage.airCell * 0.4}>
+            <BlurMask blur={0.6} style="normal" />
           </Path>
         </Group>
-        <Path
-          path={anatomy.airCell.membrane}
-          style="stroke"
-          strokeWidth={1 + stage.airCell * 1.8}
-          strokeCap="round"
-          color={MEMBRANE}
-          blendMode="multiply"
-          opacity={0.55 + stage.airCell * 0.4}>
-          <BlurMask blur={0.6} style="normal" />
-        </Path>
-      </Group>
+      ) : null}
 
       {crack ? (
         <Group blendMode="screen">

@@ -4,9 +4,9 @@ import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Dreamling } from '@/components/Dreamling';
 import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
 import { NestStatusBar } from '@/components/NestStatusBar';
+import { SpeciesPortrait } from '@/components/portraits/SpeciesPortrait';
 import { SettingsCorner } from '@/components/SettingsMenu';
 import { SpeciesEggArt } from '@/components/SpeciesEggArt';
 import { hexToRgba, useNestPalette, type NestPaletteTokens } from '@/constants/nest';
@@ -324,7 +324,7 @@ function NestWell({
           !occupant.isHatched ? (
             <SpeciesEggArt species={species} width={46} height={60} />
           ) : baby ? (
-            <Dreamling speciesId={species.id} size={64} awake />
+            <SpeciesPortrait illustration={species.showcase.babyIllustration} width={60} height={68} />
           ) : (
             <FramedSilhouette
               speciesId={species.id}

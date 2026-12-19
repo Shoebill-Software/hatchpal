@@ -2,8 +2,8 @@ import { useCallback, useRef } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
+import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
 import { WaitingCradle } from '@/components/WaitingCradle';
-import { Dreamling } from '@/components/Dreamling';
 import { useNestPalette } from '@/constants/nest';
 import { Fonts, Spacing } from '@/constants/theme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -52,9 +52,33 @@ export function EmptyNestView() {
 
       <View style={styles.copy}>
         <View style={styles.friends} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Dreamling speciesId="painted_turtle" size={50} awake />
-          <Dreamling speciesId="silkie_chicken" size={64} awake />
-          <Dreamling speciesId="emperor_penguin" size={50} awake />
+          <GrowthSilhouette
+            speciesId="painted_turtle"
+            stage="adult"
+            {...fitSilhouette('painted_turtle', 44, 34)}
+            fill={palette.secondaryAction}
+            opacity={0.78}
+            align="ground"
+            filterSuffix="empty-turtle"
+          />
+          <GrowthSilhouette
+            speciesId="silkie_chicken"
+            stage="adult"
+            {...fitSilhouette('silkie_chicken', 46, 46)}
+            fill={palette.action}
+            opacity={0.88}
+            align="ground"
+            filterSuffix="empty-chicken"
+          />
+          <GrowthSilhouette
+            speciesId="emperor_penguin"
+            stage="adult"
+            {...fitSilhouette('emperor_penguin', 44, 44)}
+            fill={palette.textMuted}
+            opacity={0.78}
+            align="ground"
+            filterSuffix="empty-penguin"
+          />
         </View>
         <Text
           numberOfLines={2}
@@ -125,7 +149,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingTop: Spacing.two,
   },
-  friends: { flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
+  friends: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, marginBottom: 4 },
   title: {
     fontSize: 29,
     lineHeight: 36,

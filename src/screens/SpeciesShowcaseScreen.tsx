@@ -20,7 +20,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Ellipse, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { ADOPTION_ATMOSPHERE, useHatcheryPalette, type HatcheryPalette } from '@/components/adoptionAtmosphere';
-import { Dreamling } from '@/components/Dreamling';
 import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
 import { HatcheryWash } from '@/components/HatcheryStage';
 import { NestStatusBar } from '@/components/NestStatusBar';
@@ -598,7 +597,15 @@ function FormStage({
         importantForAccessibility={mode === 'adult' ? 'no-hide-descendants' : 'yes'}
         style={[styles.figureAnchor, babyShift]}>
         <Animated.View style={[styles.scaler, babyScaleStyle]}>
-          <Dreamling speciesId={species.id} size={babyDrawH} awake />
+          <GrowthSilhouette
+            speciesId={species.id}
+            stage="juvenile"
+            width={babyW}
+            height={babyDrawH}
+            fill={accent}
+            opacity={0.94}
+            filterSuffix={`showcase-baby-${palette.scheme}`}
+          />
         </Animated.View>
       </Animated.View>
       <Animated.View

@@ -1,5 +1,5 @@
 import { createEggPath, createPipStar, createVesselTree, layoutEgg } from '@/components/candlingGeometry';
-import { buildCandlingAnatomy, candlingBodyPlan } from '@/components/candling/candlingAnatomy';
+import { buildCandlingAnatomy, candlingBodyPlan, candlingShellMode } from '@/components/candling/candlingAnatomy';
 import {
   resolveCandlingStage,
   resolveCandlingStageFromMilestones,
@@ -216,6 +216,45 @@ describe('Candling anatomy', () => {
     expect(pip.vessels.opacity).toBeLessThan(0.2);
     expect(pip.beak).not.toBeNull();
     expect(pip.airCell.depth).toBeGreaterThan(vascular.airCell.depth);
+  });
+
+  it('matches real-life shell biology: air cells for birds, rosy leathery glow for snakes/lizards, chalking for turtles, banding for crocodiles', () => {
+    const layout = chickenLayout();
+    const early = resolveCandlingStage(0.18);
+    const mid = resolveCandlingStage(0.6);
+    const late = resolveCandlingStage(0.92);
+
+    const chicken = buildCandlingAnatomy(layout, late, { id: 'silkie_chicken', shape: 'oval', speckle: 'fine' }, { beakInAirCell: true });
+    expect(chicken.hasAirCell).toBe(true);
+    expect(chicken.shellMode).toBe('avian');
+    expect(chicken.drawdown).toBeGreaterThan(0.5);
+
+    const emu = buildCandlingAnatomy(layout, mid, { id: 'emu', shape: 'elliptical', speckle: 'pitted' });
+    expect(emu.hasAirCell).toBe(true);
+    expect(emu.transmittedTint).not.toBeNull();
+    expect(emu.transmittedTint![1]).toBeGreaterThan(emu.transmittedTint![0]);
+
+    const python = buildCandlingAnatomy(layout, early, { id: 'ball_python', shape: 'oval', speckle: 'fine' });
+    const corn = buildCandlingAnatomy(layout, mid, { id: 'corn_snake', shape: 'elongated', speckle: 'fine' });
+    expect(candlingShellMode('ball_python')).toBe('leathery');
+    expect(python.hasAirCell).toBe(false);
+    expect(python.rosyGlow).toBeGreaterThan(0.5);
+    expect(python.embryonicRing).not.toBeNull();
+    expect(corn.metrics.coilLength).toBeGreaterThan(0);
+
+    const turtle = buildCandlingAnatomy(layout, mid, { id: 'green_sea_turtle', shape: 'sphere', speckle: 'fine' });
+    expect(turtle.shellMode).toBe('chalking');
+    expect(turtle.hasAirCell).toBe(false);
+    expect(turtle.chalkAmount).toBeGreaterThan(0.4);
+
+    const croc = buildCandlingAnatomy(layout, mid, { id: 'saltwater_crocodile', shape: 'elongated', speckle: 'mottled' });
+    expect(croc.shellMode).toBe('banded');
+    expect(croc.hasAirCell).toBe(false);
+    expect(croc.bandAmount).toBeGreaterThan(0.4);
+
+    const platypus = buildCandlingAnatomy(layout, mid, { id: 'platypus', shape: 'sphere', speckle: 'none' });
+    expect(platypus.hasAirCell).toBe(false);
+    expect(platypus.beak).not.toBeNull();
   });
 });
 

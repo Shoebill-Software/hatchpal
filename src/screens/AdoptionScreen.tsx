@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ADOPTION_ATMOSPHERE, useHatcheryPalette } from '@/components/adoptionAtmosphere';
 import { ClutchRail } from '@/components/ClutchRail';
-import { Dreamling } from '@/components/Dreamling';
 import { EggLockBadge } from '@/components/EggCarousel';
+import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
 import { HatcheryStage, HatcheryWash } from '@/components/HatcheryStage';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsButton, SettingsSheetHost, useSettings } from '@/components/SettingsMenu';
@@ -288,7 +288,17 @@ export default function AdoptionScreen() {
                   styles.tile,
                   { opacity: pressed ? 0.7 : 1, backgroundColor: `rgba(${palette.veil},0.055)` },
                 ]}>
-                <Dreamling speciesId={item.id} size={88} awake />
+                <View style={styles.tileFigure}>
+                  <GrowthSilhouette
+                    speciesId={item.id}
+                    stage="adult"
+                    {...fitSilhouette(item.id, 84, 72)}
+                    fill={palette.scheme === 'dark' ? ADOPTION_ATMOSPHERE[item.id].rim : ADOPTION_ATMOSPHERE[item.id].low}
+                    opacity={0.94}
+                    align="center"
+                    filterSuffix={`browse-${item.id}`}
+                  />
+                </View>
                 {!isAvailable(item.id) ? (
                   <View style={styles.lock}>
                     <EggLockBadge size={18} />
@@ -548,6 +558,7 @@ const styles = StyleSheet.create({
   browseButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   browseLabel: { fontSize: 15, fontWeight: '700' },
   tile: { width: '47%', margin: '1.5%', padding: 10, borderRadius: 24, alignItems: 'center', gap: 4 },
+  tileFigure: { width: 88, height: 78, alignItems: 'center', justifyContent: 'center' },
   tileLabel: { fontSize: 15, textAlign: 'center', fontWeight: '700' },
   lock: { position: 'absolute', right: 10, top: 10 },
 });

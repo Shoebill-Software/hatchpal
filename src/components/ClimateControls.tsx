@@ -12,7 +12,6 @@ import Animated, {
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { TutorialAnchor } from '@/components/tutorial/TutorialAnchor';
-import { Dreamling } from '@/components/Dreamling';
 import { hexToRgba, useNestPalette } from '@/constants/nest';
 import { NEST_ANCHOR } from '@/constants/tutorial';
 import {
@@ -332,7 +331,7 @@ export function ClimateControls({
 
         <Pressable accessibilityRole="button" accessibilityHint={t('nest.candleHint')}
           onPress={onPeek} style={({ pressed }) => [styles.peek, { backgroundColor: palette.action, opacity: pressed ? 0.78 : 1 }]}>
-          <Dreamling speciesId={species.id} size={70} awake />
+          <CandleEggGlyph color={palette.actionText} />
           <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={[styles.peekLabel, { color: palette.actionText }]}>
             {t('nest.candleEgg')}
           </Text>
@@ -537,6 +536,37 @@ function Caption({ text, highlight }: { text: string; highlight: boolean }) {
       style={[styles.caption, { color: highlight ? palette.text : palette.textMuted }]}>
       {text}
     </Text>
+  );
+}
+
+function CandleEggGlyph({ color }: { color: string }) {
+  return (
+    <Svg width={44} height={44} viewBox="0 0 44 44" accessibilityElementsHidden>
+      <Circle cx={22} cy={23} r={17} fill={color} opacity={0.14} />
+      <Path
+        d="M22 7 C15 7 11.5 16.5 11.5 23.5 C11.5 31 15.8 36 22 36 C28.2 36 32.5 31 32.5 23.5 C32.5 16.5 29 7 22 7 Z"
+        fill={color}
+        opacity={0.22}
+        stroke={color}
+        strokeWidth={2}
+      />
+      <Path
+        d="M15.5 14 Q22 17 28.5 14"
+        fill="none"
+        stroke={color}
+        strokeWidth={1.3}
+        strokeLinecap="round"
+        opacity={0.75}
+      />
+      <Circle cx={22} cy={24.5} r={4.5} fill={color} opacity={0.85} />
+      <Path
+        d="M22 20 V17 M26 24.5 H29 M18 24.5 H15 M25 21.5 L27 19.5 M19 27.5 L17 29.5"
+        stroke={color}
+        strokeWidth={1.3}
+        strokeLinecap="round"
+        opacity={0.8}
+      />
+    </Svg>
   );
 }
 

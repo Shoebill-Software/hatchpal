@@ -3,10 +3,25 @@ import { clamp01, ramp, type CandlingStageDescriptor } from '@/components/candli
 import type { EggShape, SpeckleStyle, SpeciesId } from '@/domain/types';
 
 /**
- * Candling reads as a shadow play: transmitted light, a mobile yolk, red
- * vitelline vessels, and a dark body whose plan matches the animal in the shell.
- * Poses are normalized to the egg (y negative is the blunt pole) and morphed
- * with incubation so the silhouette grows instead of swapping drawings.
+ * Real-life transilluminated egg anatomy per species and developmental stage.
+ *
+ * Birds: hard calcareous shell with an expanding blunt-pole air cell that draws
+ * down steeply before internal pip, chalazae, vitelline spider, and species-
+ * tuned avian silhouettes (raptor hook, duck bill, penguin flippers, ratite
+ * neck & legs, emerald emu / turquoise robin transmitted light).
+ *
+ * Soft-shelled reptiles (snakes, lizards, chameleons) & platypus: NO avian air
+ * cell; luminous rosy-pink fertile glow, early embryonic "cherio" ring, full-
+ * egg crimson veining, and distinct species silhouettes (stout ball python vs
+ * slender corn snake coils, bearded dragon spikes, chameleon casque & spiral
+ * tail, platypus bill & forelimbs).
+ *
+ * Turtles: NO avian air cell; real-life top-down white "chalking" expanding
+ * downward as calcium mobilizes, rosy-amber lower glow, and long sea-turtle
+ * flippers vs balanced painted-turtle limbs.
+ *
+ * Crocodilians: NO avian air cell; hard porcelain shell with real-life opaque
+ * white equatorial "banding" that widens toward both poles over incubation.
  */
 
 export type CandlingBodyPlan =
@@ -17,6 +32,8 @@ export type CandlingBodyPlan =
   | 'turtle'
   | 'crocodilian'
   | 'monotreme';
+
+export type CandlingShellMode = 'avian' | 'leathery' | 'chalking' | 'banded';
 
 export interface CandlingSubject {
   id: SpeciesId;
@@ -62,6 +79,21 @@ export interface CandlingShellTexture {
 
 export interface CandlingAnatomy {
   bodyPlan: CandlingBodyPlan;
+  shellMode: CandlingShellMode;
+  /** True for avian eggs; false for reptiles & monotremes which lack an avian air cell. */
+  hasAirCell: boolean;
+  /** Rosy-pink fertile glow intensity in [0, 1] (prominent in soft-shelled reptile eggs). */
+  rosyGlow: number;
+  /** Optional RGB override tint for strongly colored shells (e.g. emerald emu, turquoise robin). */
+  transmittedTint: readonly [number, number, number] | null;
+  /** Top-down opaque white chalking coverage in [0, 1] for turtle eggs. */
+  chalkAmount: number;
+  /** Equatorial opaque white banding coverage in [0, 1] for crocodilian eggs. */
+  bandAmount: number;
+  /** Prehatch air-cell slope drawdown in [0, 1] for avian eggs. */
+  drawdown: number;
+  /** Early crimson embryonic ring ("cherio") seen in fertile reptile eggs. */
+  embryonicRing: (CandlingDisc & { opacity: number }) | null;
   yolk: CandlingOval;
   chalazae: { path: string; opacity: number } | null;
   germinalDisc: (CandlingDisc & { opacity: number }) | null;
@@ -107,6 +139,10 @@ type Accent = {
   hook: number;
   broad: boolean;
   flipper: boolean;
+  longNeck: boolean;
+  spiky: boolean;
+  seaFlipper: boolean;
+  stoutCoil: boolean;
 };
 
 const AVIAN_EARLY: readonly Sample[] = [
@@ -134,6 +170,16 @@ const AVIAN_LATE: readonly Sample[] = [
   { x: -0.06, y: 0.22, r: 0.22 },
   { x: 0.18, y: 0.32, r: 0.13 },
   { x: 0.16, y: 0.48, r: 0.05 },
+];
+
+/** Ratites (ostrich & emu) curl with a longer S-curved neck and compact head. */
+const RATITE_LATE: readonly Sample[] = [
+  { x: 0.16, y: -0.34, r: 0.13 },
+  { x: -0.06, y: -0.22, r: 0.075 },
+  { x: -0.26, y: -0.02, r: 0.17 },
+  { x: -0.08, y: 0.22, r: 0.23 },
+  { x: 0.18, y: 0.34, r: 0.14 },
+  { x: 0.16, y: 0.5, r: 0.05 },
 ];
 
 const LIZARD_EARLY: readonly Sample[] = [
@@ -271,6 +317,44 @@ export function candlingBodyPlan(speciesId: SpeciesId): CandlingBodyPlan {
   }
 }
 
+export function candlingShellMode(speciesId: SpeciesId): CandlingShellMode {
+  switch (speciesId) {
+    case 'ball_python':
+    case 'corn_snake':
+    case 'leopard_gecko':
+    case 'bearded_dragon':
+    case 'veiled_chameleon':
+    case 'platypus':
+      return 'leathery';
+    case 'green_sea_turtle':
+    case 'painted_turtle':
+      return 'chalking';
+    case 'saltwater_crocodile':
+      return 'banded';
+    default:
+      return 'avian';
+  }
+}
+
+function transmittedTintFor(speciesId: SpeciesId): readonly [number, number, number] | null {
+  switch (speciesId) {
+    case 'emu':
+      // Deep dark emerald-green pebbled shell transmits glowing jade-olive light.
+      return [0.36, 0.78, 0.56];
+    case 'american_robin':
+      // Thin robin's-egg blue shell transmits a luminous pale aqua-turquoise glow.
+      return [0.76, 0.94, 0.92];
+    case 'emperor_penguin':
+      // Thick pale greenish-white pear shell transmits a cool pale-jade cream glow.
+      return [0.92, 0.97, 0.92];
+    case 'mallard':
+      // Pale greenish-buff waxy duck shell.
+      return [0.95, 0.98, 0.88];
+    default:
+      return null;
+  }
+}
+
 export function buildCandlingAnatomy(
   layout: EggLayout,
   stage: CandlingStageDescriptor,
@@ -278,15 +362,46 @@ export function buildCandlingAnatomy(
   options?: { beakInAirCell?: boolean },
 ): CandlingAnatomy {
   const plan = candlingBodyPlan(subject.id);
+  const shellMode = candlingShellMode(subject.id);
+  const hasAirCell = shellMode === 'avian';
   const growth = visualGrowth(stage);
   const beakInAirCell = options?.beakInAirCell ?? false;
   const accent = accentFor(subject.id);
   const posed = poseBody(plan, layout, growth, accent, beakInAirCell);
 
   const yolk = yolkOval(layout, stage, posed.yolkAnchor);
-  const chalazaOpacity = clamp01(stage.yolk * (1 - ramp(growth, 0.25, 0.7)));
+  // Chalazae are an avian egg-white suspension feature.
+  const chalazaOpacity = hasAirCell ? clamp01(stage.yolk * (1 - ramp(growth, 0.25, 0.7))) : 0;
   const discOpacity = clamp01(1 - stage.vessels * 1.35) * clamp01(1 - growth * 4.2);
-  const allantoisOpacity = clamp01(stage.vessels * (1 - stage.crowding * 0.85)) * 0.72;
+  const allantoisOpacity = clamp01(stage.vessels * (1 - stage.crowding * 0.85)) * (hasAirCell ? 0.72 : 0.86);
+
+  // Soft-shelled reptile eggs (snakes, lizards, chameleons) show a classic rosy-pink glow
+  // and a bright crimson "cherio" ring in early fertility checks.
+  const rosyGlow =
+    shellMode === 'leathery'
+      ? plan === 'monotreme'
+        ? 0.42
+        : 0.68
+      : shellMode === 'chalking'
+        ? 0.34
+        : 0;
+
+  const ringOpacity =
+    shellMode === 'leathery' && plan !== 'monotreme'
+      ? clamp01(1 - ramp(growth, 0.16, 0.42)) * clamp01(0.45 + stage.vessels * 0.55)
+      : 0;
+
+  // Turtles develop top-down opaque white chalking as calcium mobilizes over incubation.
+  const chalkAmount =
+    shellMode === 'chalking' ? clamp01(0.14 + stage.progress * 0.68 + stage.embryo * 0.18) : 0;
+
+  // Crocodilian eggs form a distinct opaque white equatorial band that widens toward both poles.
+  const bandAmount =
+    shellMode === 'banded' ? clamp01(ramp(stage.progress, 0.04, 0.88) * 0.88 + stage.embryo * 0.12) : 0;
+
+  // Avian air cell slopes steeply downward ("drawdown") just before internal pip.
+  const drawdown = hasAirCell ? clamp01(ramp(stage.airCell, 0.48, 0.92) + (beakInAirCell ? 0.45 : 0)) : 0;
+
   const settle = ramp(growth, 0.3, 0.6);
   const vesselOrigin = {
     x: posed.headSample.x + (posed.yolkAnchor.x - posed.headSample.x) * settle,
@@ -294,13 +409,28 @@ export function buildCandlingAnatomy(
   };
   const vesselSpread = Math.max(layout.rx * 0.3, (yolk.width + yolk.height) * 0.24) * (0.78 + stage.vessels * 0.4);
   const seed = speciesSeed(subject.id);
-  // Chorioallantoic net tracks silhouette growth from milestone data, not a progress timer.
   const membraneAmount = ramp(stage.embryo, 0.06, 0.42);
 
-  const airCell = airCellArt(layout, stage.airCell);
+  const airCell = airCellArt(layout, stage.airCell, drawdown);
 
   return {
     bodyPlan: plan,
+    shellMode,
+    hasAirCell,
+    rosyGlow,
+    transmittedTint: transmittedTintFor(subject.id),
+    chalkAmount,
+    bandAmount,
+    drawdown,
+    embryonicRing:
+      ringOpacity > 0.06
+        ? {
+            cx: layout.cx + layout.rx * 0.04,
+            cy: layout.cy - layout.ry * 0.18,
+            r: layout.rx * (0.2 + stage.vessels * 0.12),
+            opacity: ringOpacity,
+          }
+        : null,
     yolk,
     chalazae:
       chalazaOpacity > 0.05
@@ -325,9 +455,11 @@ export function buildCandlingAnatomy(
           }
         : null,
     vessels: {
-      ...createVesselTree(vesselOrigin.x, vesselOrigin.y, vesselSpread, { seed, arms: 9, depth: 4 }),
-      // Milestone `vessels` already drops once the body covers the yolk sac; only a light
-      // late dim remains so the spider does not fight a nearly opaque silhouette.
+      ...createVesselTree(vesselOrigin.x, vesselOrigin.y, vesselSpread, {
+        seed,
+        arms: shellMode === 'leathery' ? 11 : 9,
+        depth: 4,
+      }),
       opacity: clamp01(stage.vessels * (1 - ramp(stage.embryo, 0.62, 0.95) * 0.35)),
     },
     membraneVessels:
@@ -366,25 +498,45 @@ export function buildCandlingAnatomy(
 }
 
 function accentFor(id: SpeciesId): Accent {
+  const base: Accent = {
+    head: 1,
+    wing: 1,
+    wingWidth: 1,
+    leg: 1.12,
+    beak: 0.84,
+    hook: 0,
+    broad: false,
+    flipper: false,
+    longNeck: false,
+    spiky: false,
+    seaFlipper: false,
+    stoutCoil: false,
+  };
   switch (id) {
     case 'japanese_quail':
-      return { head: 1.06, wing: 0.82, wingWidth: 0.9, leg: 1.08, beak: 0.65, hook: 0, broad: false, flipper: false };
+      return { ...base, head: 1.06, wing: 0.82, wingWidth: 0.9, leg: 1.08, beak: 0.65 };
     case 'peregrine_falcon':
     case 'barn_owl':
     case 'snowy_owl':
-      return { head: 1.16, wing: 0.9, wingWidth: 0.95, leg: 0.85, beak: 0.72, hook: 1, broad: false, flipper: false };
+      return { ...base, head: 1.18, wing: 0.9, wingWidth: 0.95, leg: 0.85, beak: 0.74, hook: 1 };
     case 'mandarin_duck':
     case 'mallard':
-      return { head: 1.04, wing: 1, wingWidth: 1.08, leg: 0.9, beak: 1.2, hook: 0, broad: true, flipper: false };
+      return { ...base, head: 1.04, wing: 1, wingWidth: 1.08, leg: 0.9, beak: 1.24, broad: true };
     case 'emperor_penguin':
-      return { head: 1.1, wing: 0.8, wingWidth: 1.65, leg: 0.62, beak: 0.78, hook: 0, broad: false, flipper: true };
+      return { ...base, head: 1.1, wing: 0.86, wingWidth: 1.75, leg: 0.62, beak: 0.8, flipper: true };
     case 'common_ostrich':
     case 'emu':
-      return { head: 0.9, wing: 0.3, wingWidth: 0.55, leg: 1.5, beak: 0.74, hook: 0, broad: false, flipper: false };
+      return { ...base, head: 0.88, wing: 0.28, wingWidth: 0.55, leg: 1.56, beak: 0.74, longNeck: true };
     case 'american_robin':
-      return { head: 1.22, wing: 1.08, wingWidth: 0.82, leg: 0.72, beak: 0.56, hook: 0, broad: false, flipper: false };
+      return { ...base, head: 1.22, wing: 1.08, wingWidth: 0.82, leg: 0.72, beak: 0.56 };
+    case 'bearded_dragon':
+      return { ...base, head: 1.24, spiky: true };
+    case 'green_sea_turtle':
+      return { ...base, seaFlipper: true };
+    case 'ball_python':
+      return { ...base, stoutCoil: true };
     default:
-      return { head: 1, wing: 1, wingWidth: 1, leg: 1.12, beak: 0.84, hook: 0, broad: false, flipper: false };
+      return base;
   }
 }
 
@@ -414,13 +566,16 @@ function poseBody(
   beakInAirCell: boolean,
 ): PosedBody {
   if (plan === 'serpent') {
-    return poseSerpent(layout, growth, beakInAirCell);
+    return poseSerpent(layout, growth, accent.stoutCoil, beakInAirCell);
   }
 
-  const table = poseTable(plan);
+  const table = poseTable(plan, accent.longNeck);
   const morph = morphPose(table.early, table.mid, table.late, growth);
   if (plan === 'chameleon') {
     morph[0] = { ...morph[0], r: morph[0].r * 1.28 };
+  }
+  if (plan === 'lizard' && accent.spiky) {
+    morph[0] = { ...morph[0], r: morph[0].r * accent.head };
   }
   if (plan === 'crocodilian' && beakInAirCell) {
     morph[0] = { ...morph[0], y: morph[0].y - 0.08 };
@@ -445,9 +600,8 @@ function poseBody(
   if (plan === 'avian') {
     const wingAmount = ramp(growth, 0.22, 0.48) * accent.wing;
     if (wingAmount > 0.08) {
-      const length = layout.rx * (accent.flipper ? 0.36 : 0.28) * wingAmount;
-      // Wings fold back over the flank instead of reaching into the open curl.
-      const lift = accent.flipper ? 0.5 : 0.62;
+      const length = layout.rx * (accent.flipper ? 0.38 : 0.28) * wingAmount;
+      const lift = accent.flipper ? 0.48 : 0.62;
       limbs.push(
         paddle(
           chest.x + chest.r * 0.72,
@@ -473,23 +627,25 @@ function poseBody(
     if (beakAmount > 0.06) {
       beakReach = headSample.r * (0.22 + accent.beak * 0.28) * beakAmount + (beakInAirCell ? headSample.r * 0.48 : 0);
       beak = accent.broad
-        ? billPath(headSample, beakReach, 1.2)
+        ? billPath(headSample, beakReach, 1.25)
         : hookedBeak(headSample, beakReach, accent.hook);
     }
   } else if (plan === 'turtle') {
     const paddles = ramp(growth, 0.22, 0.55);
     if (paddles > 0.06) {
-      const front = layout.rx * 0.34 * paddles;
-      const rear = layout.rx * 0.22 * paddles;
+      // Sea turtles have long swept wing-like front flippers; painted turtles have shorter webbed feet.
+      const front = layout.rx * (accent.seaFlipper ? 0.44 : 0.24) * paddles;
+      const rear = layout.rx * (accent.seaFlipper ? 0.22 : 0.2) * paddles;
+      const frontW = front * (accent.seaFlipper ? 0.32 : 0.42);
       limbs.push(
-        paddle(chest.x - chest.r * 0.4, chest.y, chest.x - chest.r - front, chest.y - front * 0.72, front * 0.38),
-        paddle(chest.x + chest.r * 0.4, chest.y, chest.x + chest.r + front, chest.y - front * 0.55, front * 0.38),
+        paddle(chest.x - chest.r * 0.4, chest.y, chest.x - chest.r - front, chest.y - front * 0.68, frontW),
+        paddle(chest.x + chest.r * 0.4, chest.y, chest.x + chest.r + front, chest.y - front * 0.54, frontW),
         paddle(hip.x - hip.r * 0.3, hip.y, hip.x - hip.r - rear, hip.y + rear * 0.55, rear * 0.34),
         paddle(hip.x + hip.r * 0.3, hip.y, hip.x + hip.r + rear * 0.85, hip.y + rear * 0.6, rear * 0.32),
       );
     }
-    if (growth > 0.32) {
-      carapace = shellDisc(chest, hip);
+    if (growth > 0.3) {
+      carapace = shellDisc(chest, hip, accent.seaFlipper ? 0.86 : 0.78);
     }
     const beakAmount = ramp(growth, 0.38, 0.62);
     if (beakAmount > 0.06) {
@@ -499,51 +655,72 @@ function poseBody(
   } else if (plan === 'crocodilian') {
     const buds = ramp(growth, 0.28, 0.5);
     if (buds > 0.06) {
-      const reach = layout.rx * 0.16 * buds;
+      const reach = layout.rx * 0.17 * buds;
       limbs.push(
         stickLimb(chest, Math.PI * 0.82, reach, reach * 0.28),
         stickLimb(chest, Math.PI * 0.18, reach * 0.9, reach * 0.26),
-        stickLimb(hip, Math.PI * 0.7, reach * 0.8, reach * 0.24),
-        stickLimb(hip, Math.PI * 0.28, reach * 0.75, reach * 0.22),
+        stickLimb(hip, Math.PI * 0.7, reach * 0.82, reach * 0.24),
+        stickLimb(hip, Math.PI * 0.28, reach * 0.76, reach * 0.22),
       );
     }
-    if (growth > 0.55) {
+    if (growth > 0.48) {
       scutes = scuteMarks(samples);
     }
-    if (beakInAirCell || growth > 0.7) {
-      beakReach = headSample.r * 0.9 + (beakInAirCell ? layout.ry * 0.06 : 0);
-      beak = directedBeak(headSample, 0.15, -1, beakReach, Math.max(headSample.r * 0.9, layout.rx * 0.03));
+    if (beakInAirCell || growth > 0.58) {
+      beakReach = headSample.r * 1.05 + (beakInAirCell ? layout.ry * 0.06 : 0);
+      beak = directedBeak(headSample, 0.15, -1, beakReach, Math.max(headSample.r * 0.82, layout.rx * 0.032));
     }
   } else if (plan === 'monotreme') {
-    const buds = ramp(growth, 0.24, 0.5);
-    if (buds > 0.06) {
-      const reach = layout.rx * 0.12 * buds;
+    // In monotremes, forelimbs develop earlier and larger than hindlimbs.
+    const foreBuds = ramp(growth, 0.18, 0.44);
+    const hindBuds = ramp(growth, 0.32, 0.58);
+    if (foreBuds > 0.06) {
+      const reach = layout.rx * 0.16 * foreBuds;
       limbs.push(
-        stickLimb(chest, Math.PI * 0.85, reach, reach * 0.34),
-        stickLimb(chest, Math.PI * 0.15, reach, reach * 0.34),
-        stickLimb(hip, Math.PI * 0.72, reach * 0.85, reach * 0.3),
-        stickLimb(hip, Math.PI * 0.28, reach * 0.85, reach * 0.3),
+        stickLimb(chest, Math.PI * 0.85, reach, reach * 0.42),
+        stickLimb(chest, Math.PI * 0.15, reach, reach * 0.42),
       );
     }
-    const bill = ramp(growth, 0.3, 0.55);
+    if (hindBuds > 0.06) {
+      const reach = layout.rx * 0.11 * hindBuds;
+      limbs.push(
+        stickLimb(hip, Math.PI * 0.72, reach, reach * 0.32),
+        stickLimb(hip, Math.PI * 0.28, reach, reach * 0.32),
+      );
+    }
+    if (growth > 0.38) {
+      const tailEnd = samples[samples.length - 1];
+      limbs.push(
+        paddle(
+          tailEnd.x,
+          tailEnd.y,
+          tailEnd.x + layout.rx * 0.14 * growth,
+          tailEnd.y + layout.ry * 0.1 * growth,
+          layout.rx * 0.065 * growth,
+        ),
+      );
+    }
+    const bill = ramp(growth, 0.26, 0.52);
     if (bill > 0.06) {
-      beakReach = headSample.r * (0.35 + bill * 0.4) + (beakInAirCell ? headSample.r * 0.45 : 0);
-      beak = billPath(headSample, beakReach, 1.35);
+      beakReach = headSample.r * (0.4 + bill * 0.42) + (beakInAirCell ? headSample.r * 0.45 : 0);
+      beak = billPath(headSample, beakReach, 1.42);
     }
   } else {
     const buds = ramp(growth, 0.2, 0.48);
     if (buds > 0.06) {
-      const reach = layout.rx * 0.16 * buds;
+      const reach = layout.rx * (accent.spiky ? 0.18 : 0.15) * buds;
       limbs.push(
-        stickLimb(chest, Math.PI * 0.78, reach, reach * 0.22),
-        stickLimb(chest, Math.PI * 0.22, reach * 0.85, reach * 0.2),
-        stickLimb(hip, Math.PI * 0.62, reach * 0.9, reach * 0.2),
-        stickLimb(hip, Math.PI * 0.35, reach * 0.75, reach * 0.18),
+        stickLimb(chest, Math.PI * 0.78, reach, reach * 0.24),
+        stickLimb(chest, Math.PI * 0.22, reach * 0.85, reach * 0.22),
+        stickLimb(hip, Math.PI * 0.62, reach * 0.92, reach * 0.22),
+        stickLimb(hip, Math.PI * 0.35, reach * 0.78, reach * 0.2),
       );
     }
     if (plan === 'chameleon' && growth > 0.34) {
       crest = casque(headSample);
       tail = spiralTail(samples[samples.length - 1], growth, layout);
+    } else if (accent.spiky && growth > 0.4) {
+      crest = beardFringe(headSample);
     }
     const snout = ramp(growth, 0.4, 0.62);
     if (snout > 0.06) {
@@ -571,18 +748,19 @@ function poseBody(
   };
 }
 
-function poseSerpent(layout: EggLayout, growth: number, beakInAirCell: boolean): PosedBody {
-  const turns = 1.3 + growth * 1.7;
-  const maxRadius = 0.1 + growth * 0.46;
-  const steps = 112;
+function poseSerpent(layout: EggLayout, growth: number, stout: boolean, beakInAirCell: boolean): PosedBody {
+  // Ball pythons curl in fewer, thicker stout coils; corn snakes curl in longer, slender multi-loop coils.
+  const turns = (stout ? 1.15 : 1.55) + growth * (stout ? 1.35 : 2.15);
+  const maxRadius = 0.1 + growth * (stout ? 0.44 : 0.48);
+  const steps = 120;
   const samples: Sample[] = [];
   for (let index = 0; index <= steps; index += 1) {
     const t = index / steps;
     const angle = 0.5 + t * turns * Math.PI * 2;
-    // Turn spacing stays just above the body's width so the coils press together with a thin seam of light between them.
     const radius = (0.05 + t * maxRadius) * (1 + Math.sin(angle * 2.3 + 0.8) * 0.05);
     const taper = Math.min(1, t * 1.25) * (1 - Math.max(0, t - 0.94) * 4);
-    const girth = layout.rx * (0.012 + taper * (0.022 + growth * 0.036));
+    const girthScale = stout ? 1.24 : 0.78;
+    const girth = layout.rx * (0.012 + taper * (0.022 + growth * 0.036)) * girthScale;
     samples.push({
       x: layout.cx + Math.cos(angle) * radius * layout.rx * 0.92,
       y: layout.cy + Math.sin(angle) * radius * layout.rx * 0.8 + growth * layout.ry * 0.08,
@@ -593,7 +771,7 @@ function poseSerpent(layout: EggLayout, growth: number, beakInAirCell: boolean):
   const neckSample = samples[samples.length - 2];
   const facing = normalize(headSample.x - neckSample.x, headSample.y - neckSample.y);
   const anchor = samples[Math.floor(samples.length * 0.4)];
-  const headR = Math.max(2.4, layout.rx * (0.045 + growth * 0.04));
+  const headR = Math.max(2.4, layout.rx * (0.045 + growth * 0.04) * (stout ? 1.14 : 0.9));
   const head = {
     x: headSample.x + facing.x * headR * 0.45,
     y: headSample.y + facing.y * headR * 0.45,
@@ -620,7 +798,10 @@ function poseSerpent(layout: EggLayout, growth: number, beakInAirCell: boolean):
   };
 }
 
-function poseTable(plan: CandlingBodyPlan): { early: readonly Sample[]; mid: readonly Sample[]; late: readonly Sample[] } {
+function poseTable(
+  plan: CandlingBodyPlan,
+  longNeck: boolean,
+): { early: readonly Sample[]; mid: readonly Sample[]; late: readonly Sample[] } {
   switch (plan) {
     case 'lizard':
     case 'chameleon':
@@ -634,7 +815,7 @@ function poseTable(plan: CandlingBodyPlan): { early: readonly Sample[]; mid: rea
     case 'avian':
     case 'serpent':
     default:
-      return { early: AVIAN_EARLY, mid: AVIAN_MID, late: AVIAN_LATE };
+      return { early: AVIAN_EARLY, mid: AVIAN_MID, late: longNeck ? RATITE_LATE : AVIAN_LATE };
   }
 }
 
@@ -844,27 +1025,33 @@ function massOf(samples: readonly Sample[]): CandlingDisc {
 function airCellArt(
   layout: EggLayout,
   amount: number,
+  drawdown = 0,
 ): { fill: string; membrane: string; contents: string; depth: number } {
   const depth = layout.ry * (0.1 + clamp01(amount) * 0.58);
   const top = layout.cy - layout.ry;
   const membraneY = top + depth;
   const bow = layout.rx * (0.24 + clamp01(amount) * 0.36);
+  // Real-life prehatch avian drawdown slopes the air-cell membrane steeply on one side.
+  const slope = layout.ry * 0.16 * clamp01(drawdown);
+  const leftY = membraneY - slope * 0.35;
+  const rightY = membraneY + slope;
+  const ctrlY = (leftY + rightY) / 2 + bow;
   const left = layout.cx - layout.rx * 1.1;
   const right = layout.cx + layout.rx * 1.1;
   const capTop = top - layout.ry * 0.4;
   const fill = [
     `M ${formatCoord(left)} ${formatCoord(capTop)}`,
     `L ${formatCoord(right)} ${formatCoord(capTop)}`,
-    `L ${formatCoord(right)} ${formatCoord(membraneY)}`,
-    `Q ${formatCoord(layout.cx)} ${formatCoord(membraneY + bow)} ${formatCoord(left)} ${formatCoord(membraneY)}`,
+    `L ${formatCoord(right)} ${formatCoord(rightY)}`,
+    `Q ${formatCoord(layout.cx)} ${formatCoord(ctrlY)} ${formatCoord(left)} ${formatCoord(leftY)}`,
     'Z',
   ].join(' ');
   const half = layout.rx * 1.1;
-  const membrane = `M ${formatCoord(layout.cx - half)} ${formatCoord(membraneY)} Q ${formatCoord(layout.cx)} ${formatCoord(membraneY + bow)} ${formatCoord(layout.cx + half)} ${formatCoord(membraneY)}`;
+  const membrane = `M ${formatCoord(layout.cx - half)} ${formatCoord(leftY)} Q ${formatCoord(layout.cx)} ${formatCoord(ctrlY)} ${formatCoord(layout.cx + half)} ${formatCoord(rightY)}`;
   const floor = layout.cy + layout.ry * 1.4;
   const contents = [
-    `M ${formatCoord(left)} ${formatCoord(membraneY)}`,
-    `Q ${formatCoord(layout.cx)} ${formatCoord(membraneY + bow)} ${formatCoord(right)} ${formatCoord(membraneY)}`,
+    `M ${formatCoord(left)} ${formatCoord(leftY)}`,
+    `Q ${formatCoord(layout.cx)} ${formatCoord(ctrlY)} ${formatCoord(right)} ${formatCoord(rightY)}`,
     `L ${formatCoord(right)} ${formatCoord(floor)}`,
     `L ${formatCoord(left)} ${formatCoord(floor)}`,
     'Z',
@@ -875,11 +1062,25 @@ function airCellArt(
 function shellTexture(subject: CandlingSubject, seed: number): CandlingShellTexture {
   const offset = (seed % 61) * 1.7;
   if (subject.speckle === 'pitted' || subject.shape === 'pitted') {
-    return { pigment: 0, pigmentScale: 10, blotch: 0, pores: 0.85, mottle: 0.15, seed: offset };
+    return {
+      pigment: 0,
+      pigmentScale: 10,
+      blotch: 0,
+      pores: subject.id === 'common_ostrich' ? 0.92 : 0.82,
+      mottle: 0.16,
+      seed: offset,
+    };
   }
   switch (subject.speckle) {
     case 'mottled':
-      return { pigment: 0.75, pigmentScale: 2.4, blotch: 1, pores: 0, mottle: 0.12, seed: offset };
+      return {
+        pigment: subject.id === 'japanese_quail' ? 0.82 : 0.75,
+        pigmentScale: subject.id === 'japanese_quail' ? 2.2 : 2.5,
+        blotch: 1,
+        pores: 0,
+        mottle: 0.12,
+        seed: offset,
+      };
     case 'fine':
       return { pigment: 0.16, pigmentScale: 15, blotch: 0, pores: 0.1, mottle: 0.1, seed: offset };
     case 'none':
@@ -915,7 +1116,10 @@ function paddle(ax: number, ay: number, bx: number, by: number, width: number): 
 function pairedBuds(sample: Sample, radius: number): string[] {
   const rx = Math.max(1.4, radius);
   const ry = rx * 0.62;
-  return [ellipsePath(sample.x - sample.r - rx * 0.2, sample.y, rx, ry), ellipsePath(sample.x + sample.r + rx * 0.2, sample.y, rx, ry)];
+  return [
+    ellipsePath(sample.x - sample.r - rx * 0.2, sample.y, rx, ry),
+    ellipsePath(sample.x + sample.r + rx * 0.2, sample.y, rx, ry),
+  ];
 }
 
 function stickLimb(sample: Sample, angle: number, length: number, width: number): string {
@@ -1003,6 +1207,20 @@ function casque(head: Sample): string {
   return paddle(head.x, head.y - head.r * 0.2, head.x - head.r * 0.05, head.y - head.r * 1.25, head.r * 0.55);
 }
 
+/** Lateral throat/jaw fringe silhouette of a developing bearded dragon. */
+function beardFringe(head: Sample): string {
+  const r = head.r;
+  return [
+    `M ${formatCoord(head.x - r * 0.9)} ${formatCoord(head.y - r * 0.2)}`,
+    `L ${formatCoord(head.x - r * 1.4)} ${formatCoord(head.y + r * 0.15)}`,
+    `L ${formatCoord(head.x - r * 1.0)} ${formatCoord(head.y + r * 0.45)}`,
+    `L ${formatCoord(head.x + r * 1.0)} ${formatCoord(head.y + r * 0.45)}`,
+    `L ${formatCoord(head.x + r * 1.4)} ${formatCoord(head.y + r * 0.15)}`,
+    `L ${formatCoord(head.x + r * 0.9)} ${formatCoord(head.y - r * 0.2)}`,
+    'Z',
+  ].join(' ');
+}
+
 function spiralTail(origin: Sample, growth: number, layout: EggLayout): CandlingMark {
   const turns = 1.25 + growth * 0.45;
   const points: Point[] = [];
@@ -1022,11 +1240,11 @@ function spiralTail(origin: Sample, growth: number, layout: EggLayout): Candling
   };
 }
 
-function shellDisc(chest: Sample, hip: Sample): CandlingOval {
+function shellDisc(chest: Sample, hip: Sample, aspectRatio = 0.78): CandlingOval {
   const cx = (chest.x + hip.x) / 2;
   const cy = (chest.y + hip.y) / 2 + Math.abs(hip.y - chest.y) * 0.1;
   const rx = Math.max(chest.r, hip.r) * 1.55;
-  const ry = rx * 0.78;
+  const ry = rx * aspectRatio;
   return { x: cx - rx, y: cy - ry, width: rx * 2, height: ry * 2, cx, cy };
 }
 

@@ -5,7 +5,6 @@ import { SymbolView } from 'expo-symbols';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 
-import { Dreamling } from '@/components/Dreamling';
 import { GrowthLog } from '@/components/GrowthLog';
 import { MilestoneDetailModal } from '@/components/MilestoneDetailModal';
 import { MilestoneTimeline } from '@/components/MilestoneTimeline';
@@ -266,19 +265,25 @@ function SpecimenPlate({
           accessible
           accessibilityRole="image"
           accessibilityLabel={portraitLabel}
-          style={[styles.well, { backgroundColor: hexToRgba(species.growth.glow, 0.28) }]}>
-          <Svg width={112} height={128} style={StyleSheet.absoluteFill} viewBox="0 0 112 128">
-            <Circle cx={56} cy={59} r={42} fill={species.growth.glow} opacity={0.5} />
-            <Path d="M0 92Q26 83 62 101T112 89V128H0Z" fill={palette.secondaryAction} opacity={0.16} />
-            <Path d="M0 110Q48 117 112 97V128H0Z" fill={palette.action} opacity={0.22} />
-            <Path d="M13 50Q16 43 22 44Q20 50 13 50M13 50Q13 40 6 39Q5 47 13 50M94 34Q96 26 103 26Q102 34 94 34M94 34Q94 25 88 23Q86 31 94 34" fill={palette.secondaryAction} />
+          style={[
+            styles.well,
+            {
+              backgroundColor: hexToRgba(species.growth.glow, 0.2),
+              borderColor: palette.border,
+            },
+          ]}>
+          <Svg width={108} height={116} style={StyleSheet.absoluteFill} viewBox="0 0 108 116">
+            <Circle cx={54} cy={58} r={42} fill={species.growth.glow} opacity={0.34} />
+            <Circle cx={54} cy={58} r={48} fill="none" stroke={palette.border} strokeWidth={0.75} strokeDasharray="2 4" opacity={0.5} />
           </Svg>
           {!snapshot.isHatched ? (
-            <SpeciesEggArt species={species} width={84} height={112} />
-          ) : baby ? (
-            <Dreamling speciesId={species.id} size={108} awake />
+            <SpeciesEggArt species={species} width={78} height={96} />
           ) : (
-            <SpeciesPortrait illustration={species.showcase.adultIllustration} width={100} height={120} />
+            <SpeciesPortrait
+              illustration={baby ? species.showcase.babyIllustration : species.showcase.adultIllustration}
+              width={96}
+              height={108}
+            />
           )}
         </View>
 
@@ -542,12 +547,10 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   well: {
-    width: 112,
-    height: 128,
-    borderTopLeftRadius: 56,
-    borderTopRightRadius: 56,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    width: 108,
+    height: 116,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
