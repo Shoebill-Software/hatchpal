@@ -166,6 +166,8 @@ function CradlePaint({
   });
   const aura = useDerivedValue(() => 0.76 + motion.glow.value * 0.24);
   const halo = useDerivedValue(() => palette.haloStrength * (0.62 + motion.glow.value * 0.55));
+  const moteStrength = palette.scheme === 'dark' ? 0.9 : 0.5;
+  const room = palette.scheme === 'dark' ? 1 : 0;
   const uniforms = useDerivedValue(() => ({
     center: [EGG.cx, EGG.cy],
     radii: [EGG.rx, EGG.ry],
@@ -179,8 +181,6 @@ function CradlePaint({
     ember: [...SHELL_RGB.ember],
     freckle: [...SHELL_RGB.freckle],
   }));
-  const moteStrength = palette.scheme === 'dark' ? 0.9 : 0.5;
-  const room = palette.scheme === 'dark' ? 1 : 0;
 
   return (
     <Group transform={fit}>
