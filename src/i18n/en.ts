@@ -473,7 +473,7 @@ export const en = {
   'settings.attribution':
     'Incubation timelines follow published developmental biology for every species in the roster, from galliforms and raptors to crocodilians and the platypus.',
   'settings.silhouettes':
-    'Adult silhouettes are CC0 or public domain from PhyloPic, except the python: Python bivittatus by DS Biswas, CC BY 4.0. Hatchling plates for the premium roster are original CC0 silhouettes.',
+    'The Japanese quail, snowy owl, mallard, corn snake, bearded dragon and painted turtle silhouettes are HatchPal originals. Other adult silhouettes come from PhyloPic and are CC0 or public domain, except Python bivittatus by DS Biswas (CC BY 4.0).',
   'settings.silhouettesLink': 'PhyloPic python silhouette',
   'settings.accountTitle': 'Account',
   'settings.restorePurchases': 'Restore Purchases',
