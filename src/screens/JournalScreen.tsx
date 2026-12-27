@@ -300,14 +300,10 @@ function SpecimenPlate({
           style={[
             styles.well,
             {
-              backgroundColor: hexToRgba(species.growth.glow, 0.2),
+              backgroundColor: hexToRgba(species.growth.glow, 0.08),
               borderColor: palette.border,
             },
           ]}>
-          <Svg width={108} height={116} style={StyleSheet.absoluteFill} viewBox="0 0 108 116">
-            <Circle cx={54} cy={58} r={42} fill={species.growth.glow} opacity={0.34} />
-            <Circle cx={54} cy={58} r={48} fill="none" stroke={palette.border} strokeWidth={0.75} strokeDasharray="2 4" opacity={0.5} />
-          </Svg>
           {!snapshot.isHatched ? (
             <SpeciesEggArt species={species} width={78} height={96} />
           ) : (
