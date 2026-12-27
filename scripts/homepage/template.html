@@ -40,7 +40,9 @@ svg{display:block}
 .nest *{pointer-events:none}
 .nest .tap{position:absolute;inset:20px 60px 0;pointer-events:auto;border-radius:50%}
 .nest .tap:focus-visible{border-radius:50%;outline-offset:0}
-.straw{position:absolute;left:34px;bottom:-10px;width:252px;height:52px}
+.ground{position:absolute;left:-10px;top:236px;width:340px;height:80px}
+.weave{position:absolute;left:22px;top:190px;width:276px;height:119.6px}
+.weave>svg{width:100%;height:100%;overflow:visible}
 .layer{position:absolute;left:62px;bottom:0;width:196px;height:248px}
 .layer>svg,.crack>svg{position:absolute;inset:0}
 .glow{position:absolute}
@@ -213,11 +215,12 @@ footer>*{line-height:44px}footer span{margin-right:auto}
     <p>HatchPal brütet Eier in Echtzeit aus. Ein Seidenhuhn lässt sich {{SILKIE_DAYS}} Tage Zeit, eine Meeresschildkröte {{TURTLE_DAYS}}.</p>
   </div>
   <div class="nest">
-    <svg class="straw" viewBox="0 0 252 52" aria-hidden="true"><ellipse cx="126" cy="26" rx="122" ry="24" fill="#D9B97E"/><path d="M18 22Q50 8 84 13M28 37Q70 48 112 44M160 45Q202 44 232 30M176 10Q210 11 236 22M52 30Q76 36 98 34M172 33Q196 36 214 28" fill="none" stroke="#A9834A" stroke-width="2.4" stroke-linecap="round" opacity=".65"/></svg>
-    <span class="layer" id="shadow">{{EGG_SHADOW}}</span>
+    <svg class="ground" viewBox="0 0 340 80" aria-hidden="true"><ellipse cx="170" cy="58" rx="128" ry="15" fill="#2F4A2A" opacity=".26"/><path d="M52 62q-3-20-14-31M57 62q0-24-4-38M62 62q5-17 15-25M276 64q-4-18-13-26M281 64q1-23 5-36M286 64q6-16 18-23" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/></svg>
+    <span class="weave">{{NEST_BACK}}</span>
     <span class="layer" id="flare" hidden>{{FLARE}}</span>
     <span class="layer" id="egg">{{EGG}}{{CRACKS}}</span>
     <span id="chick" class="breathe">{{CHICK}}</span>
+    <span class="weave">{{NEST_FRONT}}</span>
     <span class="layer" id="shards">{{SHARDS}}</span>
     <button class="tap" id="tap" type="button" aria-label="Dem Küken beim Schlüpfen helfen"></button>
   </div>
@@ -316,7 +319,6 @@ function crack() {
   }
   const mine = ++run;
   egg.hidden = true;
-  $('shadow').hidden = true;
   $('tap').hidden = true;
   chick.style.opacity = 1;
   $('hint').textContent = 'In der App dauert das {{SILKIE_DAYS}} Tage.';
@@ -348,7 +350,7 @@ function wait(ms) {
 function reset() {
   run += 1;
   taps = 0;
-  egg.hidden = $('shadow').hidden = $('tap').hidden = false;
+  egg.hidden = $('tap').hidden = false;
   cracks.forEach((node, i) => { node.hidden = i !== 0; });
   flare.hidden = true;
   shards.style.visibility = 'hidden';

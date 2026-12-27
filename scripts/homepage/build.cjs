@@ -13,7 +13,8 @@ const { renderToStaticMarkup } = require('react-dom/server');
 
 require('../rearing/app-in-node.cjs');
 
-const { SpeciesEggArt, SpeciesEggShadow } = require('@/components/SpeciesEggArt');
+const { CRADLE, CradleBack, CradleFront } = require('@/components/NestCradle');
+const { SpeciesEggArt } = require('@/components/SpeciesEggArt');
 const { HATCH_SCALE, HatchCracks, HatchGlow, hatchGlowOrigin, HatchShards } = require('@/components/HatchShell');
 const { BURST_SECONDS, shardPose, shellFracture } = require('@/components/hatchShellGeometry');
 const { figureScale } = require('@/components/rearing/figures/RearingAnimalFigure');
@@ -49,6 +50,9 @@ const egg = (id, width, height, shadow) => draw(SpeciesEggArt, { species: getSpe
 
 const animal = (id, stage, sex = 'unknown', size = 220) =>
   draw(SPECIES_FIGURES[id], { stage, sex, condition: 'thriving', width: size, height: size });
+
+// The app's woven nest in two halves: egg and chick sit between them.
+const nest = (Half) => draw('svg', { viewBox: `0 0 ${CRADLE.width} 104`, 'aria-hidden': true, children: React.createElement(Half) });
 
 // --- Hatching ----------------------------------------------------------------------------------
 const silkie = getSpeciesConfig('silkie_chicken');
@@ -109,7 +113,8 @@ const values = {
   SILKIE_DAYS: silkie.incubationDays,
   TURTLE_DAYS: getSpeciesConfig('green_sea_turtle').incubationDays,
   ABOUT: about,
-  EGG_SHADOW: draw(SpeciesEggShadow, { species: silkie, width: 196, height: 248 }),
+  NEST_BACK: nest(CradleBack),
+  NEST_FRONT: nest(CradleFront),
   EGG: egg('silkie_chicken', 196, 248, false),
   CRACKS: cracks,
   FLARE: glow(),
