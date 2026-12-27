@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -353,14 +353,14 @@ function NestWell({
       </Text>
       <View style={styles.bowl}>
         <Svg width={96} height={78} viewBox="0 0 96 78" style={StyleSheet.absoluteFill}>
-          <Circle cx={48} cy={37} r={29} fill={straw} opacity={0.1} />
-          <Ellipse cx={48} cy={70} rx={34} ry={5} fill={straw} opacity={0.16} />
-          <Ellipse cx={48} cy={53} rx={34} ry={10} fill={straw} opacity={0.56} />
+          <Circle cx={48} cy={38} r={28} fill={straw} opacity={0.09} />
+          <Ellipse cx={48} cy={70} rx={34} ry={5} fill="#081211" opacity={0.22} />
           <Path
-            d="M20 55Q20 38 3 38Q7 53 20 55M20 55Q10 40 21 32Q29 41 20 55M73 57Q74 36 90 32Q92 48 73 57M77 56Q84 48 94 51Q88 62 77 56"
+            d="M22 55 Q12 49 9 39 Q19 41 25 52 Z M74 55 Q84 49 87 40 Q77 42 71 52 Z"
             fill={open ? palette.secondaryAction : straw}
-            opacity={open ? 0.9 : 0.38}
+            opacity={open ? 0.52 : 0.25}
           />
+          <Ellipse cx={48} cy={53} rx={33} ry={8} fill={open ? '#2A1D16' : straw} opacity={open ? 0.72 : 0.3} />
         </Svg>
         {species && occupant ? (
           !occupant.isHatched ? (
@@ -390,8 +390,21 @@ function NestWell({
           </Svg>
         )}
         <Svg width={96} height={78} viewBox="0 0 96 78" style={StyleSheet.absoluteFill}>
-          <Path d="M12 50Q46 63 84 50C76 78 20 78 12 50Z" fill={straw} />
-          <Path d="M17 58Q53 68 84 52M17 50Q34 63 63 65M35 67Q60 66 79 56" stroke={palette.surface} strokeWidth={1.6} strokeLinecap="round" opacity={0.56} fill="none" />
+          <Defs>
+            <LinearGradient id={`well-rim-${index}`} x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0%" stopColor={open ? '#A37A4F' : straw} stopOpacity={open ? 1 : 0.75} />
+              <Stop offset="100%" stopColor={open ? '#553924' : straw} stopOpacity={open ? 1 : 0.45} />
+            </LinearGradient>
+          </Defs>
+          <Path d="M14 52 Q48 64 82 52 Q77 73 48 73 Q19 73 14 52 Z" fill={`url(#well-rim-${index})`} />
+          <Path
+            d="M18 54 Q48 64 78 54 M24 60 Q48 68 72 60"
+            stroke={open ? '#E0BC8B' : palette.surface}
+            strokeWidth={1.3}
+            strokeLinecap="round"
+            opacity={open ? 0.48 : 0.35}
+            fill="none"
+          />
         </Svg>
       </View>
       <View style={[styles.wellCopy, compact && styles.compactCopy]}>

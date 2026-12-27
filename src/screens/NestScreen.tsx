@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useRouter, useIsFocused } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -637,49 +637,109 @@ function NestHalo({ color, sweet, scale }: { color: string; sweet: boolean; scal
   const size = Math.round(332 * Math.min(Math.max(scale, MIN_EGG_SCALE), 1));
   const presence = (sweet ? 1 : 0.86) * (dark ? 1 : 0.58);
   const peak = 0.76 * presence;
-  const id = `nest-halo-${color.replace('#', '')}-${dark ? 'd' : 'l'}-${sweet ? '1' : '0'}`;
+  const suffix = `${color.replace('#', '')}-${dark ? 'd' : 'l'}-${sweet ? '1' : '0'}`;
+  const id = `nest-halo-${suffix}`;
+  const shadowId = `nest-shadow-${suffix}`;
+  const hollowId = `nest-hollow-${suffix}`;
+  const rimId = `nest-rim-${suffix}`;
+  const mossId = `nest-moss-${suffix}`;
 
   return (
     <Svg width={size} height={size}>
       <Defs>
-        <RadialGradient id={id} cx={size / 2} cy={size * 0.54} r={size * 0.48} gradientUnits="userSpaceOnUse">
+        <RadialGradient id={id} cx={size / 2} cy={size * 0.52} r={size * 0.48} gradientUnits="userSpaceOnUse">
           <Stop offset="0%" stopColor={color} stopOpacity={peak} />
-          <Stop offset="40%" stopColor={color} stopOpacity={peak * 0.36} />
-          <Stop offset="68%" stopColor={color} stopOpacity={peak * 0.1} />
+          <Stop offset="42%" stopColor={color} stopOpacity={peak * 0.34} />
+          <Stop offset="70%" stopColor={color} stopOpacity={peak * 0.08} />
           <Stop offset="100%" stopColor={color} stopOpacity={0} />
         </RadialGradient>
+        <RadialGradient id={shadowId} cx="50%" cy="50%" r="50%">
+          <Stop offset="0%" stopColor="#081211" stopOpacity={dark ? 0.52 : 0.24} />
+          <Stop offset="65%" stopColor="#081211" stopOpacity={dark ? 0.2 : 0.08} />
+          <Stop offset="100%" stopColor="#081211" stopOpacity={0} />
+        </RadialGradient>
+        <LinearGradient id={hollowId} x1="0%" y1="0%" x2="0%" y2="100%">
+          <Stop offset="0%" stopColor={dark ? '#2A1D16' : '#5B402D'} />
+          <Stop offset="100%" stopColor={dark ? '#18100C' : '#3E2A1D'} />
+        </LinearGradient>
+        <LinearGradient id={rimId} x1="0%" y1="0%" x2="0%" y2="100%">
+          <Stop offset="0%" stopColor={dark ? '#9A7248' : '#BA8E5C'} />
+          <Stop offset="52%" stopColor={dark ? '#6B4A31' : '#8A603D'} />
+          <Stop offset="100%" stopColor={dark ? '#3E291B' : '#5C3D26'} />
+        </LinearGradient>
+        <LinearGradient id={mossId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <Stop offset="0%" stopColor={dark ? '#6A9478' : '#7BA687'} stopOpacity={0.78} />
+          <Stop offset="100%" stopColor={dark ? '#365848' : '#4B745D'} stopOpacity={0.58} />
+        </LinearGradient>
       </Defs>
-      <Ellipse cx={size / 2} cy={size * 0.54} rx={size * 0.46} ry={size * 0.42} fill={`url(#${id})`} />
+      <Ellipse cx={size / 2} cy={size * 0.52} rx={size * 0.46} ry={size * 0.42} fill={`url(#${id})`} />
       <G scale={size / 332}>
-        <Ellipse cx={166} cy={258} rx={102} ry={19} fill="#382821" opacity={0.18} />
-        <Path d="M60 234 Q148 202 272 234 Q258 272 166 271 Q82 271 60 234" fill="#925A35" />
+        {/* Soft grounded contact shadow */}
+        <Ellipse cx={166} cy={267} rx={118} ry={22} fill={`url(#${shadowId})`} />
+
+        {/* Subtle asymmetrical sage fronds tucked behind the rim */}
         <Path
-          d="M58 233 Q138 262 275 230 M77 245 Q162 277 257 243 M82 237 Q176 212 244 238"
-          stroke="#D79D54"
-          strokeWidth={6}
+          d="M84 237 Q54 221 44 192 Q74 196 96 229 Z"
+          fill={`url(#${mossId})`}
+        />
+        <Path
+          d="M96 232 Q75 204 82 178 Q104 194 108 228 Z"
+          fill={`url(#${mossId})`}
+          opacity={0.72}
+        />
+        <Path
+          d="M248 238 Q277 224 287 198 Q258 202 236 231 Z"
+          fill={`url(#${mossId})`}
+          opacity={0.85}
+        />
+        <Path
+          d="M238 233 Q254 209 249 185 Q230 198 225 229 Z"
+          fill={`url(#${mossId})`}
+          opacity={0.62}
+        />
+
+        {/* Recessed interior hollow so the egg feels nestled */}
+        <Ellipse cx={166} cy={236} rx={94} ry={22} fill={`url(#${hollowId})`} />
+
+        {/* Sculpted woven cradle body */}
+        <Path
+          d="M68 236 Q166 266 264 236 Q254 275 166 276 Q78 275 68 236 Z"
+          fill={`url(#${rimId})`}
+        />
+
+        {/* Delicate layered woven twigs & soft rim highlights */}
+        <Path
+          d="M73 239 Q166 264 259 239"
+          stroke={dark ? '#D2AA76' : '#E2BE8D'}
+          strokeWidth={2.4}
           strokeLinecap="round"
+          opacity={0.58}
           fill="none"
         />
-        {['translate(0 0)', 'translate(332 0) scale(-1 1)'].map((side) => (
-          <G key={side} transform={side}>
-            <Path d="M103 243 Q66 208 78 158 Q115 183 103 243Z" fill="#599471" />
-            <Path d="M93 244 Q45 237 31 196 Q69 194 93 244Z" fill="#85B879" />
-            <Path d="M109 245 Q63 259 39 237 Q81 219 109 245Z" fill="#427A5C" />
-            <Path
-              d="M90 240 Q66 216 46 207 M100 232 L84 178 M92 244 L54 239"
-              stroke="#D4DC8F"
-              strokeWidth={2}
-              strokeLinecap="round"
-              fill="none"
-            />
-            <Circle cx={68} cy={229} r={6} fill="#F79C6D" />
-            <Circle cx={76} cy={218} r={4} fill="#FFE392" />
-            <Path
-              d="M52 126 Q53 136 61 137 Q53 138 52 148 Q51 138 43 137 Q51 136 52 126 M86 80 l3 5 -3 5 -3 -5Z"
-              fill="#E2A752"
-            />
-          </G>
-        ))}
+        <Path
+          d="M82 248 Q166 270 250 247"
+          stroke={dark ? '#B68957' : '#C89B67'}
+          strokeWidth={2}
+          strokeLinecap="round"
+          opacity={0.44}
+          fill="none"
+        />
+        <Path
+          d="M96 258 Q166 275 236 257"
+          stroke={dark ? '#4A3121' : '#6A472D'}
+          strokeWidth={2.2}
+          strokeLinecap="round"
+          opacity={0.55}
+          fill="none"
+        />
+        <Path
+          d="M78 242 Q122 260 176 261 M154 261 Q212 259 254 242"
+          stroke={dark ? '#E4C394' : '#F2D6AA'}
+          strokeWidth={1.4}
+          strokeLinecap="round"
+          opacity={0.38}
+          fill="none"
+        />
       </G>
     </Svg>
   );

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { useNestPalette } from '@/constants/nest';
 import { Fonts } from '@/constants/theme';
@@ -79,15 +79,27 @@ export function ClosedNest({ nickname, onClear }: { nickname: string; onClear: (
 /** A feather tucked into an empty woven nest under a crescent moon. */
 function QuietCradle({ width }: { width: number }) {
   const dark = useColorScheme() === 'dark';
-  const glow = `dusk${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const glow = `dusk${uid}`;
+  const rim = `duskRim${uid}`;
+  const hollow = `duskHollow${uid}`;
   const gold = dark ? '#FFDC98' : '#B77929';
   return (
     <Svg width={width} height={width * 0.68} viewBox="0 0 300 204" accessibilityElementsHidden>
       <Defs>
         <RadialGradient id={glow} cx="50%" cy="50%" r="50%">
-          <Stop offset="0%" stopColor="#84B9AE" stopOpacity={0.36} />
+          <Stop offset="0%" stopColor="#84B9AE" stopOpacity={0.32} />
           <Stop offset="100%" stopColor="#84B9AE" stopOpacity={0} />
         </RadialGradient>
+        <LinearGradient id={hollow} x1="0%" y1="0%" x2="0%" y2="100%">
+          <Stop offset="0%" stopColor={dark ? '#281C16' : '#563D2C'} />
+          <Stop offset="100%" stopColor={dark ? '#17100C' : '#3B281B'} />
+        </LinearGradient>
+        <LinearGradient id={rim} x1="0%" y1="0%" x2="0%" y2="100%">
+          <Stop offset="0%" stopColor={dark ? '#8F6A47' : '#B08558'} />
+          <Stop offset="55%" stopColor={dark ? '#62452E' : '#835C3B'} />
+          <Stop offset="100%" stopColor={dark ? '#39261A' : '#573B25'} />
+        </LinearGradient>
       </Defs>
       <Ellipse cx={150} cy={104} rx={148} ry={104} fill={`url(#${glow})`} />
       <Path d="M124 26 A25 25 0 1 0 149 64 A29 29 0 0 1 124 26Z" fill={gold} />
@@ -98,18 +110,10 @@ function QuietCradle({ width }: { width: number }) {
       <Circle cx={226} cy={71} r={3} fill={gold} />
       <Circle cx={156} cy={19} r={2} fill={gold} />
       <Circle cx={83} cy={44} r={2} fill={gold} />
-      <Ellipse cx={150} cy={182} rx={101} ry={11} fill="#142C2B" opacity={0.15} />
-      {['translate(0 0)', 'translate(300 0) scale(-1 1)'].map((side) => (
-        <G transform={side} key={side}>
-          <Path d="M100 160 Q48 128 58 91 Q95 101 100 160Z" fill="#669889" />
-          <Path d="M96 163 Q39 162 23 125 Q63 117 96 163Z" fill="#89AC86" />
-          <Path d="M93 154 L66 107 M80 154 L39 132" stroke="#D1DFAE" strokeWidth={2} strokeLinecap="round" />
-          <Path d="M110 170 Q55 183 34 157 Q74 143 110 170Z" fill="#467669" />
-          <Circle cx={54} cy={150} r={5} fill="#EAB37C" />
-          <Circle cx={61} cy={140} r={3} fill="#FFDC98" />
-        </G>
-      ))}
-      <Ellipse cx={150} cy={143} rx={86} ry={19} fill="#65402E" stroke="#BD8654" strokeWidth={5} />
+      <Ellipse cx={150} cy={184} rx={104} ry={12} fill="#0E1D1C" opacity={0.22} />
+      <Path d="M84 146 Q56 132 48 106 Q75 110 95 140 Z" fill="#5D8879" opacity={0.62} />
+      <Path d="M216 146 Q242 134 250 110 Q224 114 205 141 Z" fill="#5D8879" opacity={0.56} />
+      <Ellipse cx={150} cy={143} rx={86} ry={18} fill={`url(#${hollow})`} />
       <Path
         d="M118 153 C116 111 136 82 192 61 Q202 79 184 100 L194 94 Q191 114 162 127 L173 126 Q152 151 118 153Z"
         fill="#FFEFCA"
@@ -117,10 +121,11 @@ function QuietCradle({ width }: { width: number }) {
         strokeWidth={1.4}
       />
       <Path d="M121 151 Q167 129 192 63 Q147 110 121 151Z" fill="#DFB884" opacity={0.65} />
-      <Path d="M109 164 Q150 127 180 79" stroke="#B7804E" strokeWidth={3} strokeLinecap="round" fill="none" />
-      <Path d="M61 141 Q142 173 239 141 Q230 188 150 187 Q73 185 61 141Z" fill="#94623F" />
-      <Path d="M63 143 Q145 177 235 144 M86 169 Q147 192 216 161" stroke="#E1AA6B" strokeWidth={6} strokeLinecap="round" fill="none" />
-      <Path d="M75 155 Q162 183 228 152 M121 181 Q176 176 217 157" stroke="#B87D49" strokeWidth={4} strokeLinecap="round" fill="none" />
+      <Path d="M109 164 Q150 127 180 79" stroke="#B7804E" strokeWidth={2.6} strokeLinecap="round" fill="none" />
+      <Path d="M62 143 Q150 171 238 143 Q229 186 150 186 Q71 186 62 143Z" fill={`url(#${rim})`} />
+      <Path d="M68 146 Q150 170 232 146" stroke="#D2AA76" strokeWidth={2.2} strokeLinecap="round" opacity={0.52} fill="none" />
+      <Path d="M80 156 Q150 176 220 156" stroke="#B68957" strokeWidth={1.8} strokeLinecap="round" opacity={0.4} fill="none" />
+      <Path d="M96 168 Q150 182 204 168" stroke="#472F20" strokeWidth={2} strokeLinecap="round" opacity={0.5} fill="none" />
     </Svg>
   );
 }
