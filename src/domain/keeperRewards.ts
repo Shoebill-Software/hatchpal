@@ -3,7 +3,7 @@ import type { SpeciesId, TaxonomicClass } from './types';
 /**
  * Play rewards derived from the hatch archive.
  * The second nest and four species are earned. Penguin, platypus, crocodile,
- * and ostrich stay in the paid reserve, alone or inside the Sanctuary Pass.
+ * and ostrich stay in the paid reserve, alone or inside Sanctuary Forever.
  */
 
 export const RESERVE_SPECIES_IDS = [
@@ -47,6 +47,11 @@ const MILESTONE_REWARDS: Record<KeeperMilestoneId, readonly KeeperReward[]> = {
   two_birds: [{ kind: 'species', speciesId: 'peregrine_falcon' }],
   two_reptiles: [{ kind: 'species', speciesId: 'veiled_chameleon' }],
 };
+
+/** Every species that play can open. Bond gifts are drawn from this list only. */
+export const EARNABLE_SPECIES_IDS: readonly SpeciesId[] = KEEPER_MILESTONE_IDS.flatMap((id) =>
+  MILESTONE_REWARDS[id].flatMap((reward) => (reward.kind === 'species' ? [reward.speciesId] : []))
+);
 
 interface HatchSummary {
   count: number;
@@ -131,7 +136,7 @@ export function earnedSpeciesIds(hatches: readonly HatchCredit[]): SpeciesId[] {
   return speciesRewardedBy(keeperMilestones(hatches));
 }
 
-/** Extra cradle granted by play. The Sanctuary Pass still supplies the third. */
+/** Extra cradle granted by play. Sanctuary Forever still supplies the third. */
 export function earnedExtraCradles(hatchCount: number): number {
   return Number.isFinite(hatchCount) && hatchCount >= FIRST_HATCH_GOAL ? 1 : 0;
 }

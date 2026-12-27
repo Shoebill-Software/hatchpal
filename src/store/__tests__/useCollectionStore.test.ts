@@ -96,11 +96,13 @@ describe('Sanctuary collection archive', () => {
   it('keeps one bond gift per egg across a reload', () => {
     const storage = createMemoryStateStorage();
     const store = createCollectionStoreApi({ storage });
+    // The paid reserve is never given away, and the refused pick leaves the gift open.
     store.getState().claimBondGift('egg-1', 'platypus');
+    store.getState().claimBondGift('egg-1', 'mandarin_duck');
     store.getState().claimBondGift('egg-1', 'barn_owl');
     store.getState().claimBondGift('egg-2', null);
     const saved = [
-      { petId: 'egg-1', speciesId: 'platypus' },
+      { petId: 'egg-1', speciesId: 'mandarin_duck' },
       { petId: 'egg-2', speciesId: null },
     ];
     expect(createCollectionStoreApi({ storage }).getState().bondGifts).toEqual(saved);

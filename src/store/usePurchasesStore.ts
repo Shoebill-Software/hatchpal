@@ -6,9 +6,9 @@ import { createSafeJsonStorage } from '@/store/createPetStore';
 import {
   createPurchasesStoreSlice,
   mergePurchasesState,
+  migratePurchasesState,
   PURCHASES_STORE_PERSIST_KEY,
   PURCHASES_STORE_PERSIST_VERSION,
-  sanitizePurchasesState,
   type PurchasesPersistedState,
   type PurchasesStore,
 } from '@/store/createPurchasesStore';
@@ -29,7 +29,7 @@ export const usePurchasesStore = create<PurchasesStore>()(
       journalExportsUsed: state.journalExportsUsed,
     }),
     merge: (persistedState, currentState) => mergePurchasesState(persistedState, currentState),
-    migrate: (persistedState) => sanitizePurchasesState(persistedState),
+    migrate: (persistedState) => migratePurchasesState(persistedState),
   })
 );
 

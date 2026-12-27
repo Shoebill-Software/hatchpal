@@ -5,7 +5,7 @@ import { cradleAllowance } from './cradleCapacity';
 
 export const ENTITLEMENT_SANCTUARY_PRO = 'sanctuary_pro';
 export const SANCTUARY_PASS_PRODUCT_ID = 'sanctuary_pass_lifetime';
-export const SANCTUARY_PASS_FALLBACK_PRICE = '$8.99';
+export const SANCTUARY_PASS_FALLBACK_PRICE = '9,99 €';
 export const FREE_JOURNAL_EXPORTS = 1;
 
 export const FREE_STARTER_IDS = [
@@ -30,55 +30,34 @@ export interface SpeciesProduct {
   fallbackAmount: number;
 }
 
-/** One-time species unlocks. StoreKit and Play Billing localize the displayed price. */
+/**
+ * One-time unlocks for the four reserve species. The other locked species are earned by play.
+ * StoreKit and Play Billing localize the displayed price; the euro fallback shows until they answer.
+ */
 export const A_LA_CARTE_PRODUCTS: readonly SpeciesProduct[] = [
   {
     speciesId: 'emperor_penguin',
     productId: 'species_emperor_penguin',
-    fallbackPrice: '$2.99',
+    fallbackPrice: '2,99 €',
     fallbackAmount: 2.99,
   },
   {
     speciesId: 'platypus',
     productId: 'species_platypus',
-    fallbackPrice: '$2.99',
+    fallbackPrice: '2,99 €',
     fallbackAmount: 2.99,
   },
   {
     speciesId: 'saltwater_crocodile',
     productId: 'species_crocodile',
-    fallbackPrice: '$2.99',
+    fallbackPrice: '2,99 €',
     fallbackAmount: 2.99,
-  },
-  {
-    speciesId: 'veiled_chameleon',
-    productId: 'species_veiled_chameleon',
-    fallbackPrice: '$1.99',
-    fallbackAmount: 1.99,
-  },
-  {
-    speciesId: 'peregrine_falcon',
-    productId: 'species_peregrine_falcon',
-    fallbackPrice: '$1.99',
-    fallbackAmount: 1.99,
-  },
-  {
-    speciesId: 'barn_owl',
-    productId: 'species_barn_owl',
-    fallbackPrice: '$1.99',
-    fallbackAmount: 1.99,
   },
   {
     speciesId: 'common_ostrich',
     productId: 'species_common_ostrich',
-    fallbackPrice: '$2.99',
+    fallbackPrice: '2,99 €',
     fallbackAmount: 2.99,
-  },
-  {
-    speciesId: 'mandarin_duck',
-    productId: 'species_mandarin_duck',
-    fallbackPrice: '$1.99',
-    fallbackAmount: 1.99,
   },
 ];
 
@@ -138,7 +117,7 @@ export function catalogPackages(): PurchasesPackage[] {
     productId: item.productId,
     priceString: item.fallbackPrice,
     price: item.fallbackAmount,
-    currencyCode: 'USD',
+    currencyCode: 'EUR',
     title: item.productId,
   }));
   return [
@@ -147,9 +126,9 @@ export function catalogPackages(): PurchasesPackage[] {
       identifier: SANCTUARY_PASS_PRODUCT_ID,
       productId: SANCTUARY_PASS_PRODUCT_ID,
       priceString: SANCTUARY_PASS_FALLBACK_PRICE,
-      price: 8.99,
-      currencyCode: 'USD',
-      title: 'Sanctuary Pass',
+      price: 9.99,
+      currencyCode: 'EUR',
+      title: 'Sanctuary Forever',
     },
   ];
 }

@@ -82,13 +82,13 @@ describe('keeper rewards', () => {
     expect(newlyUnlockedMilestones(after, after)).toEqual([]);
   });
 
-  it('keeps the reserve paid and earnable species buyable ahead of time', () => {
+  it('sells the reserve one by one and leaves the other locked species to play', () => {
     const earned = ['mandarin_duck', 'barn_owl', 'peregrine_falcon', 'veiled_chameleon'];
     const catalog = new Set(A_LA_CARTE_PRODUCTS.map((item) => item.speciesId));
     for (const speciesId of earned) {
       expect(isReserveSpecies(speciesId)).toBe(false);
       expect(FREE_STARTER_IDS).not.toContain(speciesId);
-      expect(catalog.has(speciesId as (typeof A_LA_CARTE_PRODUCTS)[number]['speciesId'])).toBe(true);
+      expect(catalog.has(speciesId as (typeof A_LA_CARTE_PRODUCTS)[number]['speciesId'])).toBe(false);
     }
     for (const speciesId of RESERVE_SPECIES_IDS) {
       expect(isReserveSpecies(speciesId)).toBe(true);

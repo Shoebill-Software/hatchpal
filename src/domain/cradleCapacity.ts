@@ -1,6 +1,6 @@
 import { earnedExtraCradles, type HatchCredit } from './keeperRewards';
 
-/** A brand-new keeper has one nest. A hatch opens the second. The pass opens the third. */
+/** A brand-new keeper has one nest. A hatch opens the second. Sanctuary Forever opens the third. */
 export const FREE_CRADLE_LIMIT = 1;
 export const SANCTUARY_CRADLE_LIMIT = 3;
 

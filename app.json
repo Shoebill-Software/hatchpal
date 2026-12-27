@@ -21,7 +21,7 @@
     "ios": {
       "icon": "./assets/images/icon-ios.png",
       "bundleIdentifier": "com.shoebillsoftware.hatchpal",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "appleTeamId": "Y6BQW63Q2S",
       "entitlements": {
         "com.apple.security.application-groups": [

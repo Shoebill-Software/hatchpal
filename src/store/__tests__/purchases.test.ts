@@ -1,5 +1,9 @@
+import { getSpeciesConfig } from '@/data/species';
 import { registerHatchReader, registerProReader } from '@/domain/cradleCapacity';
 import {
+  CATALOG_PRODUCT_IDS,
+  catalogPackages,
+  FREE_STARTER_IDS,
   SANCTUARY_PASS_PRODUCT_ID,
   snapshotFromProductIds,
   type CustomerSnapshot,
@@ -9,6 +13,7 @@ import { SPECIES_IDS } from '@/domain/types';
 import { createMemoryStateStorage, createPetStoreApi } from '@/store/createPetStore';
 import {
   createPurchasesStoreApi,
+  migratePurchasesState,
   type PurchaseClient,
 } from '@/store/createPurchasesStore';
 
@@ -30,6 +35,41 @@ describe('Purchases and entitlements', () => {
   afterEach(() => {
     registerProReader(() => false);
     registerHatchReader(() => []);
+  });
+
+  it('sells five products at the agreed euro prices', () => {
+    expect(CATALOG_PRODUCT_IDS).toEqual([
+      'species_emperor_penguin',
+      'species_platypus',
+      'species_crocodile',
+      'species_common_ostrich',
+      'sanctuary_pass_lifetime',
+    ]);
+    expect(catalogPackages().map((item) => [item.priceString, item.price, item.currencyCode])).toEqual([
+      ['2,99 €', 2.99, 'EUR'],
+      ['2,99 €', 2.99, 'EUR'],
+      ['2,99 €', 2.99, 'EUR'],
+      ['2,99 €', 2.99, 'EUR'],
+      ['9,99 €', 9.99, 'EUR'],
+    ]);
+  });
+
+  it('drops cached dollar prices from older saves and keeps what was unlocked', () => {
+    const old = {
+      isProUnlocked: false,
+      unlockedSpeciesIds: ['platypus'],
+      availablePackages: [{ ...catalogPackages()[0], priceString: '$2.99', currencyCode: 'USD' }],
+      journalExportsUsed: 1,
+    };
+    const migrated = migratePurchasesState(old);
+    expect(migrated.availablePackages).toEqual(catalogPackages());
+    expect(migrated.unlockedSpeciesIds).toContain('platypus');
+    expect(migrated.journalExportsUsed).toBe(1);
+  });
+
+  it('backs the “well over a year” claim for the free species', () => {
+    const days = FREE_STARTER_IDS.reduce((sum, id) => sum + getSpeciesConfig(id).incubationDays, 0);
+    expect(days).toBe(535);
   });
 
   it('unlocks the free starters and keeps every other species locked', async () => {
@@ -81,7 +121,7 @@ describe('Purchases and entitlements', () => {
     expect(store.getState().isSpeciesAvailable('silkie_chicken')).toBe(true);
   });
 
-  it('unlocks every species and three cradles with the Sanctuary Pass', async () => {
+  it('unlocks every species and three cradles with Sanctuary Forever', async () => {
     const purchases = createPurchasesStoreApi({
       storage: createMemoryStateStorage(),
       client: memoryClient(),
@@ -138,7 +178,7 @@ describe('Purchases and entitlements', () => {
     expect(reloaded.getState().getMaxCradleCount()).toBe(1);
   });
 
-  it('keeps the Sanctuary Pass after an offline reload', async () => {
+  it('keeps Sanctuary Forever after an offline reload', async () => {
     const storage = createMemoryStateStorage();
     const first = createPurchasesStoreApi({
       storage,

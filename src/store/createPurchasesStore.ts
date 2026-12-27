@@ -18,7 +18,7 @@ import { SPECIES_IDS, type SpeciesId } from '@/domain/types';
 import { createMemoryStateStorage, createSafeJsonStorage } from '@/store/createPetStore';
 
 export const PURCHASES_STORE_PERSIST_KEY = 'hatchpal.purchases';
-export const PURCHASES_STORE_PERSIST_VERSION = 1;
+export const PURCHASES_STORE_PERSIST_VERSION = 2;
 
 export type PurchaseClient = {
   initialize: () => Promise<void>;
@@ -103,6 +103,11 @@ export function sanitizePurchasesState(value: unknown): PurchasesPersistedState 
     availablePackages: packages.length > 0 ? packages : catalogPackages(),
     journalExportsUsed,
   };
+}
+
+/** Version 1 cached dollar placeholders, so prices start over from the euro catalog. */
+export function migratePurchasesState(value: unknown): PurchasesPersistedState {
+  return { ...sanitizePurchasesState(value), availablePackages: catalogPackages() };
 }
 
 async function liveClient(): Promise<PurchaseClient> {
@@ -230,7 +235,7 @@ export function createPurchasesStoreApi(
         journalExportsUsed: state.journalExportsUsed,
       }),
       merge: (persistedState, currentState) => mergePurchasesState(persistedState, currentState),
-      migrate: (persistedState) => sanitizePurchasesState(persistedState),
+      migrate: (persistedState) => migratePurchasesState(persistedState),
     })
   );
 

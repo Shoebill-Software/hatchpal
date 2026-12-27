@@ -259,6 +259,9 @@ export default function SanctuaryGalleryScreen() {
         {reserve.length > 0 ? <SectionLabel label={t('sanctuary.reserveTitle')} color={palette.text} /> : null}
         {allowance < SANCTUARY_CRADLE_LIMIT ? (
           <View style={styles.passBlock}>
+            <Text style={[styles.passTitle, { color: palette.text }]}>
+              {t(allowance < 2 ? 'nest.passTitle' : 'nest.passTitleThird')}
+            </Text>
             <Text style={[styles.passNote, { color: palette.textMuted }]}>
               {t(allowance < 2 ? 'nest.passBody' : 'sanctuary.passNoteThird')}
             </Text>
@@ -849,6 +852,11 @@ const styles = StyleSheet.create({
   passBlock: {
     marginTop: Spacing.one,
     gap: 12,
+  },
+  passTitle: {
+    fontSize: 17,
+    lineHeight: 23,
+    fontWeight: '700',
   },
   passNote: {
     fontSize: 14,

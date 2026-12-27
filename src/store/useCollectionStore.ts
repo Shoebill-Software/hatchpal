@@ -3,7 +3,7 @@ import { createStore, type StateCreator, type StoreApi } from 'zustand/vanilla';
 import { persist, type StateStorage } from 'zustand/middleware';
 
 import { getSpeciesConfig } from '@/data/species';
-import type { BondGift } from '@/domain/bondReward';
+import { isBondGiftSpecies, type BondGift } from '@/domain/bondReward';
 import { registerHatchReader } from '@/domain/cradleCapacity';
 import { toHatchCredits } from '@/domain/keeperRewards';
 import type { SpeciesId, Temperament } from '@/domain/types';
@@ -196,6 +196,9 @@ export function createCollectionSlice(
       set({ hatchedArchive: [] });
     },
     claimBondGift: (petId, speciesId) => {
+      if (speciesId !== null && !isBondGiftSpecies(speciesId)) {
+        return;
+      }
       const { bondGifts } = get();
       if (!bondGifts.some((gift) => gift.petId === petId)) {
         set({ bondGifts: [...bondGifts, { petId, speciesId }] });

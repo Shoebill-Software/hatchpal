@@ -10,9 +10,9 @@ import { Pip } from '@/components/tutorial/Pip';
 import { hexToRgba, useNestPalette } from '@/constants/nest';
 import { Fonts } from '@/constants/theme';
 import { getSpeciesConfig } from '@/data/species';
-import { pendingBondPet } from '@/domain/bondReward';
+import { bondGiftChoices, pendingBondPet } from '@/domain/bondReward';
 import { resolvePetSnapshot } from '@/domain/timeEngine';
-import { SPECIES_IDS, type PetInstance, type SpeciesId } from '@/domain/types';
+import { type PetInstance, type SpeciesId } from '@/domain/types';
 import { useKeeperAccess } from '@/hooks/useKeeperMilestones';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTranslation } from '@/i18n';
@@ -34,7 +34,7 @@ function ceremonyWaiting(pet: PetInstance | null): boolean {
   );
 }
 
-/** Thanks the player for lighting every bond star on one egg and lets them pick a free animal. */
+/** Thanks the player for lighting every bond star on one egg and lets them pick a free earnable animal. */
 export function BondRewardCelebration() {
   const pathname = usePathname();
   const { visible: settingsVisible } = useSettings();
@@ -74,7 +74,7 @@ function Celebration({ pet, onClose }: { pet: PetInstance; onClose: () => void }
   const claimBondGift = useCollectionStore((state) => state.claimBondGift);
   const [selected, setSelected] = useState<SpeciesId | null>(null);
   const [claimed, setClaimed] = useState<SpeciesId | null>(null);
-  const locked = SPECIES_IDS.filter((id) => !isAvailable(id));
+  const locked = bondGiftChoices(isAvailable);
   const choosing = claimed == null && locked.length > 0;
   const nameOf = (id: SpeciesId) => localizedSpecies(id, locale).commonName;
 

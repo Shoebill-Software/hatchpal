@@ -12,21 +12,24 @@ import {
 } from '@/domain/entitlements';
 import { isSpeciesId } from '@/domain/petIntegrity';
 import { PurchaseCancelledError, PurchaseFailedError } from '@/services/purchaseErrors';
+import { choosePurchasesProvider, usablePublicKey, type PurchasesProvider } from '@/services/purchasesProvider';
 
 const APPLE_KEY = process.env.EXPO_PUBLIC_REVENUECAT_APPLE_API_KEY ?? '';
 const GOOGLE_KEY = process.env.EXPO_PUBLIC_REVENUECAT_GOOGLE_API_KEY ?? '';
 
-let provider: 'native' | 'mock' = 'mock';
+const IS_DEV = typeof __DEV__ !== 'undefined' && __DEV__;
+
+let provider: PurchasesProvider = 'unavailable';
 let configured = false;
 let mockSeeded = false;
 const mockOwned = new Set<string>();
 
 function apiKeyForPlatform(): string | null {
-  if (Platform.OS === 'ios' && APPLE_KEY.length > 0) {
-    return APPLE_KEY;
+  if (Platform.OS === 'ios') {
+    return usablePublicKey(APPLE_KEY, 'appl_', IS_DEV);
   }
-  if (Platform.OS === 'android' && GOOGLE_KEY.length > 0) {
-    return GOOGLE_KEY;
+  if (Platform.OS === 'android') {
+    return usablePublicKey(GOOGLE_KEY, 'goog_', IS_DEV);
   }
   return null;
 }
@@ -73,20 +76,23 @@ async function ensureMockLedger(): Promise<void> {
   }
 }
 
-export function purchasesProviderMode(): 'native' | 'mock' {
+export function purchasesProviderMode(): PurchasesProvider {
   return provider;
 }
 
 /**
  * Configures RevenueCat when a public SDK key and the native StoreKit / Play Billing
- * module are both present. Expo Go and Jest stay on the mock catalog.
+ * module are both present. Development builds without them simulate purchases; release
+ * builds stay unavailable so a missing key can never unlock paid content.
  */
 export async function initializePurchases(): Promise<void> {
-  await ensureMockLedger();
   const apiKey = apiKeyForPlatform();
-  if (!apiKey || !nativePurchasesPresent()) {
-    provider = 'mock';
-    configured = true;
+  const chosen = choosePurchasesProvider({ apiKey, nativePresent: nativePurchasesPresent(), isDev: IS_DEV });
+  if (chosen !== 'native' || !apiKey) {
+    provider = chosen;
+    if (chosen === 'mock') {
+      await ensureMockLedger();
+    }
     return;
   }
 
@@ -98,9 +104,16 @@ export async function initializePurchases(): Promise<void> {
     }
     provider = 'native';
   } catch {
-    provider = 'mock';
-    configured = true;
+    provider = 'unavailable';
   }
+}
+
+/** A purchase tapped before launch setup finished, or after it failed, tries the setup again. */
+async function readyProvider(): Promise<PurchasesProvider> {
+  if (provider === 'unavailable') {
+    await initializePurchases();
+  }
+  return provider;
 }
 
 function packagesFromProducts(
@@ -129,21 +142,20 @@ function packagesFromProducts(
   });
 }
 
-/** Localized prices from the store, or the catalog fallback when the native SDK is absent. */
+/**
+ * Localized prices from the store, or the catalog fallback when the native SDK is absent.
+ * Rejects when the store cannot be reached, so the caller keeps the last localized prices.
+ */
 export async function fetchOfferings(): Promise<PurchasesPackage[]> {
   if (provider !== 'native') {
     return catalogPackages();
   }
-  try {
-    const { default: Purchases, PRODUCT_CATEGORY } = await loadSdk();
-    const products = await Purchases.getProducts([...CATALOG_PRODUCT_IDS], PRODUCT_CATEGORY.NON_SUBSCRIPTION);
-    if (products.length === 0) {
-      return catalogPackages();
-    }
-    return packagesFromProducts(products);
-  } catch {
-    return catalogPackages();
+  const { default: Purchases, PRODUCT_CATEGORY } = await loadSdk();
+  const products = await Purchases.getProducts([...CATALOG_PRODUCT_IDS], PRODUCT_CATEGORY.NON_SUBSCRIPTION);
+  if (products.length === 0) {
+    throw new PurchaseFailedError('The store returned no products.');
   }
+  return packagesFromProducts(products);
 }
 
 function mapCustomerInfo(info: {
@@ -177,12 +189,16 @@ function throwPurchaseError(error: unknown): never {
   throw new PurchaseFailedError();
 }
 
-/** Opens the native payment sheet, or records the unlock locally when StoreKit is unavailable. */
+/** Opens the native payment sheet. Only development builds may record a simulated unlock. */
 export async function purchaseProduct(productId: string): Promise<CustomerSnapshot> {
   if (!CATALOG_PRODUCT_IDS.includes(productId)) {
     throw new PurchaseFailedError('Unknown product');
   }
-  if (provider !== 'native') {
+  const mode = await readyProvider();
+  if (mode === 'unavailable') {
+    throw new PurchaseFailedError('The store is not available.');
+  }
+  if (mode === 'mock') {
     await ensureMockLedger();
     mockOwned.add(productId);
     return snapshotFromProductIds([...mockOwned]);
@@ -192,7 +208,7 @@ export async function purchaseProduct(productId: string): Promise<CustomerSnapsh
     const products = await Purchases.getProducts([productId], PRODUCT_CATEGORY.NON_SUBSCRIPTION);
     const product = products[0];
     if (!product) {
-      throw new PurchaseFailedError('This species is not available from the store yet.');
+      throw new PurchaseFailedError('This product is not available from the store yet.');
     }
     const result = await Purchases.purchaseStoreProduct(product);
     return mapCustomerInfo(result.customerInfo);
@@ -203,7 +219,11 @@ export async function purchaseProduct(productId: string): Promise<CustomerSnapsh
 
 /** Restores App Store / Play purchases. The mock provider replays unlocks already cached on device. */
 export async function restorePurchases(): Promise<CustomerSnapshot> {
-  if (provider !== 'native') {
+  const mode = await readyProvider();
+  if (mode === 'unavailable') {
+    throw new PurchaseFailedError('The store is not available.');
+  }
+  if (mode === 'mock') {
     await ensureMockLedger();
     return snapshotFromProductIds([...mockOwned]);
   }
