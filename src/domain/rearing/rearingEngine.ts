@@ -76,6 +76,10 @@ export function emptyPhaseStats(): Record<RearingStage, RearingPhaseStats> {
   };
 }
 
+/**
+ * Rearing begins when the keeper opens the egg. Days the egg waited do not count, so every animal
+ * starts as a hatchling and nobody misses a stage.
+ */
 export function createRearingRecord(input: {
   specimenId: string;
   speciesId: SpeciesId;
@@ -87,24 +91,20 @@ export function createRearingRecord(input: {
 }): RearingRecord {
   const seed = input.seed ?? Math.abs(hashString(input.specimenId));
   const startedEpoch = Math.max(input.hatchEpoch, input.nowEpoch);
-  const initialAgeDays = Math.max(0, (startedEpoch - input.hatchEpoch) / MS_PER_DAY);
-  const initialGrowthDays = Math.min(initialAgeDays, input.profile.rearingDays);
-  const initialProgress =
-    input.profile.rearingDays > 0 ? initialGrowthDays / input.profile.rearingDays : 1;
-  const initialStage = resolveRearingStage(initialProgress);
-  const initialWeight = interpolateWeightGrams(initialProgress, input.profile.weightAnchors);
+  const initialStage = resolveRearingStage(0);
+  const initialWeight = interpolateWeightGrams(0, input.profile.weightAnchors);
 
   return {
     specimenId: input.specimenId,
     speciesId: input.speciesId,
-    hatchEpoch: input.hatchEpoch,
+    hatchEpoch: startedEpoch,
     startedEpoch,
     lastVerifiedEpoch: startedEpoch,
     settledEpoch: startedEpoch,
     lastVisitEpoch: startedEpoch,
     seed,
     sex: deriveSexFromSeed(seed, input.profile.hasVisibleSex),
-    growthDays: initialGrowthDays,
+    growthDays: 0,
     satiety: 100,
     reserve: 0,
     cleanliness: 100,
@@ -118,12 +118,12 @@ export function createRearingRecord(input: {
     seenStage: initialStage,
     careMode: input.careMode ?? 'self',
     vacationUntilEpoch: null,
-    completedEpoch: initialProgress >= 1 ? startedEpoch : null,
+    completedEpoch: null,
     album: [
       {
         stage: initialStage,
         capturedAtEpoch: startedEpoch,
-        ageDays: Math.floor(initialAgeDays),
+        ageDays: 0,
         weightGrams: Math.round(initialWeight * 10) / 10,
       },
     ],

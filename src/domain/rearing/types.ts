@@ -13,7 +13,7 @@ export type RearingActionKind = 'feed' | 'hygiene' | 'observe';
 
 export type RearingHygieneKind = 'dust_bath' | 'warm_soak' | 'humid_hide' | 'clean_habitat';
 
-export type RearingHabitatScene = 'coop_meadow' | 'terrarium' | 'woodland' | 'water_shore';
+export type RearingHabitatScene = 'coop_meadow' | 'terrarium' | 'woodland' | 'water_shore' | 'ice';
 
 export type RearingCondition =
   | 'thriving'

@@ -83,7 +83,7 @@ const config = {
   ),
   palette: NestPalette,
   text: Object.fromEntries(
-    ['hatch.help', 'hatch.cracking', 'rearing.hatchPeek', 'hatch.tapProgress', 'hatch.tapToAssist', 'hatch.achievement', 'hatch.welcome', 'hatch.emerged', 'hatch.nameLabel', 'rearing.beginRearing', 'rearing.stage.juvenile'].map((key) => [key, de[key]])
+    ['hatch.help', 'hatch.cracking', 'rearing.hatchPeek', 'hatch.tapProgress', 'hatch.tapToAssist', 'hatch.welcome', 'hatch.emerged', 'hatch.nameLabel', 'rearing.beginRearing', 'rearing.stage.juvenile'].map((key) => [key, de[key]])
   ),
   species: [
     ['silkie_chicken', 'Seidenhuhn', 'Pünktchen'],

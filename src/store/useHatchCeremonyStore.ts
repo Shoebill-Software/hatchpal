@@ -6,7 +6,6 @@ export interface HatchCeremony {
   petId: string;
   nickname: string;
   speciesId: SpeciesId;
-  hatchEpoch: number;
   /** Archives the animal and opens the next screen underneath the ceremony. */
   complete: (name: string) => void;
 }

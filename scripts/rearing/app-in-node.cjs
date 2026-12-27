@@ -20,7 +20,7 @@ const Breathing = ({ children }) => h('div', { className: 'breathe' }, children)
 const Group = ({ origin, x = 0, y = 0, rotation = 0, scale = 1, scaleX = scale, scaleY = scale, children, ...rest }) => {
   const [ox, oy] = origin ? String(origin).split(',').map(Number) : [0, 0];
   const transform = `translate(${x + ox} ${y + oy}) rotate(${rotation}) scale(${scaleX} ${scaleY}) translate(${-ox} ${-oy})`;
-  return h('g', { ...rest, transform }, children);
+  return h('g', { ...rest, transform: [rest.transform, transform].filter(Boolean).join(' ') }, children);
 };
 const svgTags = { Svg: 'svg', Circle: 'circle', Defs: 'defs', Ellipse: 'ellipse', G: Group, LinearGradient: 'linearGradient', RadialGradient: 'radialGradient', Path: 'path', Rect: 'rect', Stop: 'stop', ClipPath: 'clipPath' };
 // Shared values are read once. The previews move these layers with their own script.

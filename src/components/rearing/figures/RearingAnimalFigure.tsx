@@ -5,9 +5,7 @@ import type { SpeciesId } from '@/domain/types';
 import { useNativeLoop, type LoopStep } from '@/hooks/useNativeLoop';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
-import { BeardedDragonFigure } from './BeardedDragonFigure';
-import { CornSnakeFigure } from './CornSnakeFigure';
-import { SilkieChickenFigure } from './SilkieChickenFigure';
+import { SPECIES_FIGURES } from './speciesFigures';
 
 const BREATHE_STEPS: readonly LoopStep[] = [
   { to: 1.028, duration: 1900, easing: Easing.inOut(Easing.sin) },
@@ -49,55 +47,12 @@ export function RearingAnimalFigure({
 
   const renderSize = Math.round(size * figureScale(visualScale));
 
-  const figure = (() => {
-    switch (speciesId) {
-      case 'silkie_chicken':
-        return (
-          <SilkieChickenFigure
-            stage={stage}
-            sex={sex}
-            condition={condition}
-            width={renderSize}
-            height={renderSize}
-          />
-        );
-      case 'bearded_dragon':
-        return (
-          <BeardedDragonFigure
-            stage={stage}
-            sex={sex}
-            condition={condition}
-            width={renderSize}
-            height={renderSize}
-          />
-        );
-      case 'corn_snake':
-        return (
-          <CornSnakeFigure
-            stage={stage}
-            sex={sex}
-            condition={condition}
-            width={renderSize}
-            height={renderSize}
-          />
-        );
-      default:
-        return (
-          <SilkieChickenFigure
-            stage={stage}
-            sex={sex}
-            condition={condition}
-            width={renderSize}
-            height={renderSize}
-          />
-        );
-    }
-  })();
+  const Figure = SPECIES_FIGURES[speciesId];
 
   return (
     <View style={[styles.frame, { width: size, height: size }]}>
       <Animated.View style={{ transform: [{ scaleY: breathe }] }}>
-        {figure}
+        <Figure stage={stage} sex={sex} condition={condition} width={renderSize} height={renderSize} />
       </Animated.View>
     </View>
   );

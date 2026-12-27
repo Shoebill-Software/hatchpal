@@ -37,7 +37,6 @@ main{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;align-items:fle
 .assist.hint{color:var(--action)}
 .reveal{margin-top:8px;width:100%}
 .form{display:flex;flex-direction:column;align-items:center;gap:8px}
-.achievement{font-size:12px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--action)}
 .emerged{font-size:14px;font-weight:600;color:var(--textMuted)}
 .reveal label{margin-top:4px;font-size:12px;font-weight:700;color:var(--textMuted);width:100%}
 .reveal input{display:block;width:100%;min-height:48px;margin-top:8px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:700 16px system-ui;text-align:center}
@@ -67,7 +66,6 @@ aside a{color:inherit}
     <p class="progress" id="progress"></p>
   </div>
   <div class="header" id="welcomeHeader">
-    <p class="achievement" id="achievement"></p>
     <p class="title" id="welcome" aria-live="polite"></p>
     <p class="emerged" id="emerged"></p>
   </div>
@@ -91,7 +89,6 @@ aside a{color:inherit}
   <div class="bar" id="species"></div>
   <div class="bar"><button id="play">Automatisch abspielen</button><button id="reset">Von vorn</button></div>
   <div class="bar"><button id="sound" aria-pressed="true">Ton an</button><button id="theme">Dunkel</button></div>
-  <div class="bar"><button id="first" aria-pressed="true">Erster Schlupf</button><button id="repeat">Wiederholung</button></div>
   <ol id="log"></ol>
   <a href="index.html">Wachstum ansehen</a>
 </aside>
@@ -100,7 +97,7 @@ aside a{color:inherit}
 const C = /*DATA*/;
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let current = C.species[0], taps = 0, theme = 'light', sound = true, first = true, leaving = false;
+let current = C.species[0], taps = 0, theme = 'light', sound = true, leaving = false;
 const shardPose = eval(`(${C.shardPose})`);
 let hintTimer, autoTimer, playTimer, emergeTimer, cameraTimer;
 
@@ -263,9 +260,6 @@ function render() {
   if (out && !$('flare').firstChild) $('flare').innerHTML = `<span class="glow" style="left:${left}px;top:${top}px">${current.glow}</span>`;
   if (!out) $('flare').innerHTML = '';
   $('habitat').innerHTML = current.habitat[theme];
-  $('achievement').hidden = !first;
-  $('first').setAttribute('aria-pressed', first);
-  $('repeat').setAttribute('aria-pressed', !first);
   $('petName').textContent = $('name').value.trim() || current.nickname;
   $('petMeta').textContent = `${current.name} · ${t['rearing.stage.juvenile']}`;
   $('kicker').textContent = t['hatch.help'];
@@ -281,7 +275,6 @@ function render() {
   $('welcomeHeader').hidden = !out;
   $('welcomeHeader').style.animation = `appear ${C.reveal[0]}ms ${C.reveal[1]}ms both`;
   $('reveal').style.animation = `appear ${C.reveal[0]}ms ${C.reveal[1]}ms both`;
-  $('achievement').textContent = t['hatch.achievement'];
   const nickname = $('name').value.trim() || current.nickname;
   $('welcome').textContent = fill('hatch.welcome', { nickname });
   $('emerged').textContent = fill('hatch.emerged', { nickname });
@@ -317,8 +310,6 @@ $('play').onclick = () => {
 };
 $('reset').onclick = reset;
 $('begin').onclick = leave;
-$('first').onclick = () => { first = true; reset(); };
-$('repeat').onclick = () => { first = false; reset(); };
 $('sound').onclick = () => { sound = !sound; render(); };
 $('theme').onclick = () => { theme = theme === 'light' ? 'dark' : 'light'; render(); };
 $('name').oninput = render;

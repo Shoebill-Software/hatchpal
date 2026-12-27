@@ -58,7 +58,81 @@ export function HabitatBackdrop({ scene, stage }: HabitatBackdropProps) {
     );
   }
 
-  // Default: coop_meadow (Silkie Chicken)
+  if (scene === 'woodland') {
+    const trunk = dark ? '#33423A' : '#A9B79A';
+    const farTrees = dark ? '#26362F' : '#C6D5B8';
+    return (
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Svg width="100%" height="100%" viewBox="0 0 360 360" preserveAspectRatio="xMidYMid slice">
+          <Defs>
+            <LinearGradient id="woodSky" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0%" stopColor={dark ? '#1A2523' : '#E4EEDF'} />
+              <Stop offset="100%" stopColor={dark ? '#26352F' : '#F5EED9'} />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="360" height="360" fill="url(#woodSky)" />
+          <Path d="M-10 118 C24 84 58 96 78 118 C104 86 142 92 160 122 C190 88 226 94 246 120 C272 86 330 82 370 116 L370 262 L-10 262 Z" fill={farTrees} opacity={0.75} />
+          {/* Two trunks frame the scene and leave the middle to the animal. */}
+          <Path d="M20 -10 C24 90 22 180 8 270 L62 270 C50 180 48 90 52 -10 Z M316 -10 C312 90 314 180 302 268 L352 268 C342 180 342 90 344 -10 Z" fill={trunk} />
+          <Path d="M34 40 Q36 100 32 160 M42 110 Q42 170 44 220 M330 30 Q327 100 328 170" stroke={dark ? '#24312B' : '#8E9E80'} strokeWidth="2.4" strokeLinecap="round" fill="none" />
+          <Path d="M-10 258 Q180 232 370 258 L370 360 L-10 360 Z" fill={dark ? '#3A4C37' : '#A3B87F'} />
+          <Ellipse cx="180" cy="308" rx={stage === 'juvenile' ? 88 : 116} ry="21" fill={dark ? '#5A4A32' : '#C4A873'} opacity={0.7} />
+          <Path d="M34 316 Q30 296 16 288 M36 316 Q38 294 36 280 M38 316 Q46 298 58 292 M322 330 Q318 310 306 302 M324 330 Q326 308 325 296 M326 330 Q334 312 346 306" stroke={dark ? '#5C7A52' : '#6E8F56'} strokeWidth="2.6" strokeLinecap="round" fill="none" />
+        </Svg>
+      </View>
+    );
+  }
+
+  if (scene === 'water_shore') {
+    const reed = dark ? '#5B7A59' : '#7C9C68';
+    return (
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Svg width="100%" height="100%" viewBox="0 0 360 360" preserveAspectRatio="xMidYMid slice">
+          <Defs>
+            <LinearGradient id="shoreSky" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0%" stopColor={dark ? '#18262B' : '#DFEEF0'} />
+              <Stop offset="100%" stopColor={dark ? '#263A3C' : '#F8EFDC'} />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="360" height="360" fill="url(#shoreSky)" />
+          <Circle cx="278" cy="74" r="44" fill="#FCE29B" opacity={dark ? 0.12 : 0.45} />
+          <Path d="M-10 196 C50 170 112 178 170 192 C240 208 300 176 370 190 L370 230 L-10 230 Z" fill={dark ? '#2C443B' : '#BFD6B4'} />
+          <Rect x="0" y="208" width="360" height="70" fill={dark ? '#2F5159' : '#9CC7CC'} />
+          <Path d="M40 226 H96 M150 220 H188 M232 232 H300 M112 240 H140" stroke={dark ? '#4B737A' : '#C9E3E3'} strokeWidth="2.6" strokeLinecap="round" />
+          <Path d="M-10 262 Q92 238 188 250 Q290 262 370 244 L370 360 L-10 360 Z" fill={dark ? '#55482F' : '#E4CB98'} />
+          <Path d="M-10 292 Q180 272 370 290 L370 360 L-10 360 Z" fill={dark ? '#4A3E29' : '#D9BB82'} opacity={0.7} />
+          <Path d="M24 282 Q22 232 12 198 M30 282 Q31 224 32 186 M36 282 Q42 238 54 210 M338 276 Q338 230 330 200 M343 276 Q347 232 354 206" stroke={reed} strokeWidth="3" strokeLinecap="round" fill="none" />
+          <Path d="M32 200 V182 M330 212 V196" stroke={dark ? '#6B5337' : '#96714A'} strokeWidth="6.5" strokeLinecap="round" />
+          <Ellipse cx="318" cy="330" rx="13" ry="6" fill={dark ? '#6C6550' : '#BCA988'} />
+          <Ellipse cx="52" cy="334" rx="9" ry="4.5" fill={dark ? '#6C6550' : '#C6B492'} />
+        </Svg>
+      </View>
+    );
+  }
+
+  if (scene === 'ice') {
+    return (
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Svg width="100%" height="100%" viewBox="0 0 360 360" preserveAspectRatio="xMidYMid slice">
+          <Defs>
+            <LinearGradient id="iceSky" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0%" stopColor={dark ? '#16222D' : '#CFE2EC'} />
+              <Stop offset="100%" stopColor={dark ? '#2C3D49' : '#FBEBDD'} />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="360" height="360" fill="url(#iceSky)" />
+          <Circle cx="80" cy="150" r="40" fill="#FCE29B" opacity={dark ? 0.12 : 0.5} />
+          <Path d="M-10 244 L-10 190 L34 172 L72 196 L104 188 L150 226 L206 214 L252 166 L292 158 L330 186 L370 178 L370 250 Z" fill={dark ? '#3E5563' : '#B4D0DE'} />
+          <Path d="M252 166 L292 158 L300 238 L236 240 Z M-10 190 L34 172 L44 236 L-10 240 Z" fill={dark ? '#4A6473' : '#CADFE9'} />
+          <Path d="M-10 246 Q180 222 370 246 L370 360 L-10 360 Z" fill={dark ? '#53697A' : '#E6F0F5'} />
+          <Path d="M-10 296 Q180 274 370 294 L370 360 L-10 360 Z" fill={dark ? '#465B6B' : '#D3E3EC'} />
+          <Path d="M30 312 Q50 306 72 310 M286 326 Q308 320 334 324 M52 338 Q68 334 82 336" stroke={dark ? '#6F8797' : '#B4CCD9'} strokeWidth="2.6" strokeLinecap="round" fill="none" />
+        </Svg>
+      </View>
+    );
+  }
+
+  // Default: coop_meadow
   const skyTop = dark ? '#1C2826' : '#E7F2E8';
   const skyBot = dark ? '#273832' : '#F6EEDB';
   const hillBack = dark ? '#2E4638' : '#B8D4AD';

@@ -125,4 +125,20 @@ describe('rearingEngine', () => {
     expect(snap.condition).toBe('thriving');
     expect(snap.selfCareRatio).toBe(0);
   });
+
+  it('starts every animal as a hatchling, however long its egg waited', () => {
+    const silkie = getRearingProfile('silkie_chicken')!;
+    const record = createRearingRecord({
+      specimenId: 'late',
+      speciesId: 'silkie_chicken',
+      hatchEpoch: T0,
+      nowEpoch: T0 + 200 * MS_PER_DAY,
+      profile: silkie,
+    });
+    const snapshot = resolveRearingSnapshot(record, silkie, T0 + 200 * MS_PER_DAY);
+    expect(snapshot.stage).toBe('juvenile');
+    expect(snapshot.progress).toBe(0);
+    expect(record.completedEpoch).toBeNull();
+    expect(record.album[0]).toMatchObject({ stage: 'juvenile', ageDays: 0 });
+  });
 });

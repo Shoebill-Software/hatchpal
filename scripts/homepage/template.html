@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HatchPal: Gut Ding will brüten.</title>
+<meta name="description" content="HatchPal brütet Eier in Echtzeit aus. Kostenlos starten, ohne Werbung und ohne Abo. Bald für das iPhone.">
+<meta name="theme-color" content="#E3F0E7">
+<link rel="icon" href="icon.png">
+<style>
+/* Young Serif, SIL Open Font License 1.1, see scripts/homepage/font/OFL.txt */
+@font-face{font-family:"Young Serif";src:url(data:font/woff2;base64,{{FONT}}) format("woff2");font-display:block}
+:root{--ink:#17382F;--land:#96BF89;--dusk:#F4D3A4;--night:#102422;--edge:clamp(22px,6vw,96px);--serif:"Young Serif",ui-serif,Georgia,serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--night);color:var(--ink);font:clamp(18px,1.32vw,21px)/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3,p,ul,figure{margin:0;padding:0}
+h1,h2,h3,.price{font-family:var(--serif);font-weight:400;text-wrap:balance}
+h1{font-size:clamp(50px,8.6vw,136px);line-height:.96;letter-spacing:-.025em}
+h2{font-size:clamp(36px,5vw,72px);line-height:1.04;letter-spacing:-.018em}
+h3{font-size:clamp(22px,2vw,28px);line-height:1.2}
+p{max-width:34em;text-wrap:pretty}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid currentColor;outline-offset:5px;border-radius:6px}
+[hidden]{display:none!important}
+section{position:relative;padding-inline:var(--edge)}
+svg{display:block}
+
+/* Morning */
+.hero{height:100svh;min-height:640px;max-height:1100px;overflow:hidden;background:#E3F0E7}
+.hero>svg{position:absolute;inset:0;width:100%;height:100%}
+.land{fill:var(--land);transition:fill .7s}
+.brand{position:absolute;z-index:2;top:max(26px,env(safe-area-inset-top));left:var(--edge);display:flex;align-items:center;gap:12px;font:400 23px/1 var(--serif)}
+.brand img{width:40px;height:40px;border-radius:10px}
+.soon{position:absolute;z-index:2;top:max(26px,env(safe-area-inset-top));right:var(--edge);line-height:40px;font-size:16px}
+.pitch{position:absolute;z-index:1;left:var(--edge);top:19%;max-width:7.2em;font-size:clamp(50px,8.6vw,136px);pointer-events:none}
+.pitch p{font-size:clamp(18px,1.45vw,23px);line-height:1.5;max-width:23em;margin-top:1.5em}
+.nest{--s:1.7;position:absolute;left:70%;bottom:max(12.5%,96px);width:320px;height:290px;margin-left:-160px;transform:scale(var(--s));transform-origin:50% 100%}
+.nest *{pointer-events:none}
+.nest .tap{position:absolute;inset:20px 60px 0;pointer-events:auto;border-radius:50%}
+.nest .tap:focus-visible{border-radius:50%;outline-offset:0}
+.straw{position:absolute;left:34px;bottom:-10px;width:252px;height:52px}
+.layer{position:absolute;left:62px;bottom:0;width:196px;height:248px}
+.layer>svg,.crack>svg{position:absolute;inset:0}
+.glow{position:absolute}
+#egg{transform-origin:50% 231px}
+#egg .glow{animation:glow 1.1s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:.55}}
+#chick{position:absolute;left:38px;bottom:-14px;width:244px;height:244px;opacity:0;transform-origin:50% 213px}
+#shards{visibility:hidden}
+.breathe>svg{transform-origin:50% 88%;animation:breathe 3.8s ease-in-out infinite}
+@keyframes breathe{50%{transform:scaleY(1.024)}}
+.say{position:absolute;z-index:2;left:70%;bottom:max(2%,14px);width:min(460px,90vw);transform:translateX(-50%);text-align:center;font-size:17px;line-height:1.4}
+.say button,.say span{display:inline-block;min-height:32px}
+.say button{text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}
+
+/* A small window that grows up while you read. Links back to the big egg. */
+.window{position:fixed;z-index:5;top:max(18px,env(safe-area-inset-top));right:calc((var(--edge) - var(--w))/2);--w:min(68px,calc(var(--edge) - 12px));width:var(--w);height:var(--w);border-radius:50%;overflow:hidden;background:linear-gradient(#E3F0E7 62%,#96BF89 62%);box-shadow:0 0 0 3px #FFF6DE;opacity:0;visibility:hidden;transform:translateY(-12px);transition:opacity .6s,transform .6s,visibility .6s}
+.window.on{opacity:1;visibility:visible;transform:none}
+.window:focus-visible{border-radius:50%;outline-color:#C68123}
+.window span{position:absolute;inset:0;opacity:0;transition:opacity 1s ease-in-out}
+.window span.now{opacity:1}
+.window svg{position:absolute;left:50%;bottom:7px;height:auto;transform:translateX(-50%)}
+
+/* Noon */
+.grow{background:var(--land);transition:background-color .7s;padding-top:clamp(70px,10vw,150px);padding-bottom:clamp(50px,7vw,110px)}
+.grow header{display:grid;grid-template-columns:1.15fr 1fr;gap:24px clamp(32px,6vw,110px);align-items:end}
+.picks{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:clamp(28px,4vw,52px)}
+.picks button{min-height:44px;font:400 clamp(18px,1.6vw,23px)/44px var(--serif);background:linear-gradient(currentColor,currentColor) 0 82%/0 2px no-repeat;transition:background-size .35s cubic-bezier(.2,.8,.2,1)}
+.picks button[aria-pressed=true]{background-size:100% 2px}
+@media(hover:hover){.picks button:hover{background-size:100% 2px}}
+.lineup{--u:min(31vw,500px);display:flex;justify-content:space-between;align-items:flex-end;margin-top:clamp(10px,2vw,30px)}
+.lineup figure{width:calc(var(--u)*var(--size))}
+.lineup .breathe>svg{width:100%;height:auto;overflow:visible}
+.lineup figcaption{text-align:center;font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums;margin-top:-2%}
+.lineup b{display:block;font:400 clamp(17px,1.7vw,25px)/1.4 var(--serif)}
+.lineup.enter figure{animation:enter .6s cubic-bezier(.2,.8,.2,1) both}
+.lineup.enter figure:nth-child(2){animation-delay:.07s}.lineup.enter figure:nth-child(3){animation-delay:.14s}
+@keyframes enter{from{opacity:0;transform:translateX(26px)}}
+.ridge{position:absolute;left:0;top:-1px;width:100%;height:clamp(46px,8vw,130px)}
+
+.plants{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;transition:opacity .5s}
+.sand .plants{opacity:0}
+.plants svg{position:absolute;width:clamp(52px,6vw,88px);overflow:visible}
+.grow>:not(.plants){position:relative}
+
+/* Afternoon: a walk along the breeding time. Every egg lies at the day it hatches. */
+.walk{padding:0;background:#DCEEF0;color:var(--ink);--day:max(5.6vw,38px);--line:38vw;--fig:clamp(170px,23vw,350px)}
+.walk .ridge{z-index:3}
+.path{position:relative;height:100svh;min-height:600px;overflow:hidden;background:linear-gradient(#D5EAEE,#F7EFDD 56%)}
+.walk.moving{height:calc(100svh + var(--day)*{{LAST_DAY}}*.62)}
+.walk.moving .path{position:sticky;top:0}
+.path header{position:absolute;z-index:2;left:var(--edge);right:var(--edge);top:clamp(96px,17%,190px);display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.path header p{margin-top:18px;max-width:25em}
+.count{font:400 clamp(28px,3vw,44px)/1 var(--serif);white-space:nowrap;text-align:right}
+.count b{display:inline-block;min-width:1.25em;text-align:left;font-size:3.4em;line-height:.8;font-weight:400;letter-spacing:-.04em;font-variant-numeric:tabular-nums lining-nums}
+.path i{position:absolute;left:0;width:calc(100vw + var(--day)*{{LAST_DAY}} + 1200px);background-repeat:repeat-x;will-change:transform}
+.far{bottom:41%;height:20%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'%3E%3Cpath fill='%23BFD6B4' d='M0 80C120 20 300 20 480 76C640 124 800 60 920 60C1040 60 1110 122 1200 80V200H0Z'/%3E%3C/svg%3E");background-size:1200px 100%}
+.water{bottom:26%;height:22%;background-color:#9CC7CC;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 100' preserveAspectRatio='none'%3E%3Cpath d='M60 30H170M330 62H400M560 22H690M820 70H930M1060 38H1110' stroke='%23D3E9E8' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E");background-size:1200px 70%}
+.shore{bottom:0;height:36%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cpath fill='%23E9D3A3' d='M0 40C200 0 420 10 640 34C860 58 1040 62 1200 40V400H0Z'/%3E%3Cpath fill='%23DDBD84' d='M0 128C260 84 520 104 760 124C960 140 1100 140 1200 128V400H0Z'/%3E%3C/svg%3E");background-size:1200px 100%}
+.track{position:absolute;inset:0;list-style:none;margin:0;padding:0;will-change:transform}
+.track li{position:absolute;left:calc(var(--line) + var(--day)*var(--at));bottom:6%;width:var(--fig);margin-left:calc(var(--fig)/-2);text-align:center;font-size:16px;line-height:1.35}
+.track li b{display:block;font:400 clamp(18px,1.7vw,25px)/1.3 var(--serif)}
+.track .art{position:relative;height:var(--fig)}
+.track .art>*{position:absolute;left:0;bottom:0;width:100%;transition:opacity .35s,transform .55s cubic-bezier(.3,1.5,.5,1);transform-origin:50% 88%}
+.track .art svg{width:100%;height:auto;overflow:visible}
+.track .shell svg{width:46%;margin:0 auto calc(var(--fig)*.075)}
+.track .shell{opacity:0;transform:scale(1.12)}
+.track li:not(.out) .shell{opacity:1;transform:none}
+.track li:not(.out) .baby{opacity:0;transform:scale(.4)}
+.track li:not(.out) .parent{opacity:.999}
+.track .parent{left:58%;bottom:9%;width:132%}
+.track li.floe{bottom:25%}
+.floe .ice{position:absolute;left:-14%;bottom:-3%;width:128%;height:auto}
+.floe b,.floe small{position:relative}
+.track small{font-size:inherit}
+.walk:not(.moving) .path{overflow-x:auto}.walk:not(.moving) header{right:auto;max-width:calc(100vw - 2*var(--edge))}.walk:not(.moving) .count{display:none}
+
+/* Evening */
+.offer{background:linear-gradient(var(--dusk),#EDB98C);padding-top:clamp(130px,17vw,270px);padding-bottom:clamp(120px,15vw,240px)}
+.offer>p{margin-top:22px}
+.clutch{list-style:none;display:grid;gap:30px 8px;justify-items:center}
+.clutch li{text-align:center;font-size:16px;line-height:1.25;width:100%}
+.clutch svg{width:clamp(72px,7.6vw,122px);height:auto;margin:0 auto 6px;transform-origin:50% 93%}
+@media(hover:hover){.clutch li:hover svg{animation:rock .7s cubic-bezier(.3,0,.3,1)}}
+@keyframes rock{20%{transform:rotate(-7deg)}50%{transform:rotate(5deg)}78%{transform:rotate(-2deg)}}
+.free{margin-top:clamp(36px,4.5vw,64px)}
+.free .clutch{grid-template-columns:repeat(6,1fr)}
+.more{display:grid;grid-template-columns:1fr 1fr;gap:56px clamp(32px,6vw,100px);margin-top:clamp(60px,7vw,110px)}
+.more .clutch{grid-template-columns:repeat(4,1fr);margin-top:26px}
+.more>div{min-width:0}.clutch li{min-width:0;hyphens:auto}
+.more p{margin-top:8px}
+.pass{display:grid;grid-template-columns:auto 1fr;gap:20px clamp(32px,6vw,110px);align-items:end;margin-top:clamp(80px,10vw,160px)}
+.price{font-size:clamp(76px,13.5vw,216px);line-height:.8;letter-spacing:-.045em;white-space:nowrap}
+.pass h3{font-size:clamp(28px,3vw,44px);margin-bottom:12px}
+.pass p+p{margin-top:12px}
+
+/* Night */
+.night{background:var(--night);color:#FFF3DA;padding-top:clamp(140px,17vw,270px);overflow:hidden}
+.private{display:grid;grid-template-columns:1.15fr 1fr;gap:28px clamp(32px,6vw,110px)}
+.private p+p{margin-top:16px}
+.quiet{color:#B9CBBE}
+.last{position:relative;margin-inline:calc(var(--edge)*-1);margin-top:clamp(80px,11vw,170px);padding:0 var(--edge);min-height:clamp(480px,56vw,820px)}
+.last>svg.hills{position:absolute;left:0;bottom:0;width:100%;height:62%}
+.last .copy{position:relative;z-index:1;max-width:620px}
+.last .copy p{margin-top:20px}
+.last .egg{position:absolute;left:62%;bottom:19%;width:clamp(130px,17vw,240px);transform:translateX(-50%)}
+.last .owl{position:absolute;left:84%;bottom:17.5%;width:clamp(230px,30vw,440px);transform:translateX(-50%)}
+.last .owl svg{width:100%;height:auto}
+.last .egg:before{content:"";position:absolute;inset:-60% -80%;background:radial-gradient(closest-side,#FFCD7940,#FFCD7900)}
+.last .egg .bed{position:absolute;left:-24%;bottom:-4%;width:148%}
+.last .egg svg:last-child{position:relative;width:100%;height:auto;transform-origin:50% 93%;animation:stir 7s 2s ease-in-out infinite}
+@keyframes stir{0%,84%,100%{transform:none}87%{transform:rotate(-3.5deg)}91%{transform:rotate(3deg)}95%{transform:rotate(-1.2deg)}}
+footer{position:absolute;left:var(--edge);right:var(--edge);bottom:max(22px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:0 26px;font-size:15px;color:#DCE8DA}
+footer>*{line-height:44px}footer span{margin-right:auto}
+
+@media(max-width:1100px){.nest{--s:1.35}.more{grid-template-columns:1fr}.window{display:none!important}}
+@media(max-width:760px){
+  body{font-size:17px}
+  .pitch{top:96px;right:var(--edge);max-width:none}
+  h1{font-size:min(15vw,84px)}
+  .pitch p{margin-top:18px;font-size:17px}
+  .nest,.say{left:50%}.nest{--s:1.16;bottom:100px}
+  .grow header,.more,.pass,.private{grid-template-columns:1fr}
+  .grow{padding-top:44px}
+  .picks{justify-content:space-between;gap:0 8px}.picks button{font-size:17px}
+  .lineup{--u:36vw;margin-inline:-8px;margin-top:26px}
+  .lineup figcaption{font-size:14px}
+  .free .clutch{grid-template-columns:repeat(3,1fr)}
+  .more .clutch{grid-template-columns:repeat(2,1fr)}
+  .last{min-height:640px}
+  .last .egg{left:31%;width:112px;bottom:21%}
+  .last .owl{left:69%;width:230px;bottom:19.5%}
+  .walk{--line:50vw}
+  .path header{flex-direction:column;top:84px;gap:18px}.path header p{margin-top:12px}
+  .count{text-align:left}.count b{font-size:2.6em}
+  .last>svg.hills{height:46%}
+}
+@media(max-width:760px) and (max-height:700px){.nest{--s:.84}}
+@media(min-width:761px) and (max-height:760px){.nest{--s:1.25}.pitch{top:17%}.pitch,h1{font-size:clamp(50px,7vw,96px)}}
+@media(prefers-reduced-motion:reduce){*,:before,:after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="window" id="window" href="#top" aria-label="Zurück zum Ei"></a>
+<main>
+<section class="hero" id="top">
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="morning" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#DDEEE8"/><stop offset=".72" stop-color="#F8EFD9"/></linearGradient></defs>
+    <path fill="url(#morning)" d="M0 0h1600v900H0z"/>
+    <circle cx="1180" cy="270" r="150" fill="#FCE29B" opacity=".55"/>
+    <path fill="#D3E3C6" d="M0 560C190 470 370 500 560 552C760 606 930 452 1160 470C1350 485 1480 540 1600 520V900H0Z"/>
+    <path fill="#B8D4AD" d="M0 640C240 560 470 590 690 640C930 694 1170 560 1600 628V900H0Z"/>
+    <path class="land" d="M0 716C330 650 640 690 930 704C1190 716 1390 668 1600 700V900H0Z"/>
+    <g fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"><path d="M182 812q-3-20-12-31M186 812q1-24-1-39M190 812q6-18 17-26M700 846q-3-18-11-28M704 846q1-22 0-35M708 846q6-16 15-23M1478 800q-3-20-12-31M1482 800q1-24-1-39M1486 800q6-18 17-26M430 768q-2-13-8-19M433 768q1-15 0-25M436 768q4-12 11-16"/></g>
+    <g fill="#FFFDF5"><circle cx="236" cy="800" r="6"/><circle cx="752" cy="826" r="6"/><circle cx="1440" cy="838" r="6"/><circle cx="1528" cy="776" r="5"/><circle cx="560" cy="790" r="5"/></g>
+    <g fill="#F0B94A"><circle cx="236" cy="800" r="2.4"/><circle cx="752" cy="826" r="2.4"/><circle cx="1440" cy="838" r="2.4"/><circle cx="1528" cy="776" r="2"/><circle cx="560" cy="790" r="2"/></g>
+  </svg>
+  <div class="brand"><img src="icon.png" alt="">HatchPal</div>
+  <div class="soon">Bald für das iPhone</div>
+  <div class="pitch">
+    <h1>Gut Ding will brüten.</h1>
+    <p>HatchPal brütet Eier in Echtzeit aus. Ein Seidenhuhn lässt sich {{SILKIE_DAYS}} Tage Zeit, eine Meeresschildkröte {{TURTLE_DAYS}}.</p>
+  </div>
+  <div class="nest">
+    <svg class="straw" viewBox="0 0 252 52" aria-hidden="true"><ellipse cx="126" cy="26" rx="122" ry="24" fill="#D9B97E"/><path d="M18 22Q50 8 84 13M28 37Q70 48 112 44M160 45Q202 44 232 30M176 10Q210 11 236 22M52 30Q76 36 98 34M172 33Q196 36 214 28" fill="none" stroke="#A9834A" stroke-width="2.4" stroke-linecap="round" opacity=".65"/></svg>
+    <span class="layer" id="shadow">{{EGG_SHADOW}}</span>
+    <span class="layer" id="flare" hidden>{{FLARE}}</span>
+    <span class="layer" id="egg">{{EGG}}{{CRACKS}}</span>
+    <span id="chick" class="breathe">{{CHICK}}</span>
+    <span class="layer" id="shards">{{SHARDS}}</span>
+    <button class="tap" id="tap" type="button" aria-label="Dem Küken beim Schlüpfen helfen"></button>
+  </div>
+  <p class="say" aria-live="polite"><span id="hint">Tipp das Ei an.</span> <button id="again" type="button" hidden>Noch mal</button></p>
+</section>
+
+<section class="grow" id="grow">
+  <div class="plants" aria-hidden="true"><svg viewBox="0 0 80 50" style="left:44%;top:9%"><path d="M20 44q-3-20-12-31M24 44q1-24-1-39M28 44q6-18 17-26" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/><circle cx="66" cy="36" r="6" fill="#FFFDF5"/><circle cx="66" cy="36" r="2.4" fill="#F0B94A"/></svg><svg viewBox="0 0 80 50" style="left:91%;top:15%"><path d="M20 44q-3-20-12-31M24 44q1-24-1-39M28 44q6-18 17-26" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/><circle cx="66" cy="36" r="6" fill="#FFFDF5"/><circle cx="66" cy="36" r="2.4" fill="#F0B94A"/></svg><svg viewBox="0 0 80 50" style="left:26%;top:60%"><path d="M20 44q-3-20-12-31M24 44q1-24-1-39M28 44q6-18 17-26" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/><circle cx="66" cy="36" r="6" fill="#FFFDF5"/><circle cx="66" cy="36" r="2.4" fill="#F0B94A"/></svg><svg viewBox="0 0 80 50" style="left:57%;top:57%"><path d="M20 44q-3-20-12-31M24 44q1-24-1-39M28 44q6-18 17-26" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/><circle cx="66" cy="36" r="6" fill="#FFFDF5"/><circle cx="66" cy="36" r="2.4" fill="#F0B94A"/></svg><svg viewBox="0 0 80 50" style="left:2%;top:88%"><path d="M20 44q-3-20-12-31M24 44q1-24-1-39M28 44q6-18 17-26" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/><circle cx="66" cy="36" r="6" fill="#FFFDF5"/><circle cx="66" cy="36" r="2.4" fill="#F0B94A"/></svg><svg viewBox="0 0 80 50" style="left:56%;top:92%"><path d="M20 44q-3-20-12-31M24 44q1-24-1-39M28 44q6-18 17-26" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/><circle cx="66" cy="36" r="6" fill="#FFFDF5"/><circle cx="66" cy="36" r="2.4" fill="#F0B94A"/></svg><svg viewBox="0 0 80 50" style="left:88%;top:89%"><path d="M20 44q-3-20-12-31M24 44q1-24-1-39M28 44q6-18 17-26" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/><circle cx="66" cy="36" r="6" fill="#FFFDF5"/><circle cx="66" cy="36" r="2.4" fill="#F0B94A"/></svg></div>
+  <header>
+    <h2>Schlüpfen ist erst der Anfang.</h2>
+    <p>Danach fütterst du, machst sauber und schaust zu, wie dein Tier wächst. Vom Schlupf bis zum erwachsenen Tier vergehen <span id="days">{{REARING_DAYS}}</span> Tage.</p>
+  </header>
+  <div class="picks" role="group" aria-label="Tierart">{{PICKS}}</div>
+  {{LINEUPS}}
+</section>
+
+<section class="walk" id="walk">
+  <svg class="ridge" viewBox="0 0 1600 130" preserveAspectRatio="none" aria-hidden="true"><path class="land" d="M0 0H1600V30C1380 96 1150 118 900 82C640 44 330 20 0 84Z"/></svg>
+  <div class="path">
+    <i class="far"></i><i class="water"></i><i class="shore"></i>
+    <header><div><h2>Jedes Ei hat seine Zeit.</h2><p>Fünf Eier, am selben Tag gelegt. Geh ein Stück mit und schau, wer wann schlüpft.</p></div><div class="count" aria-hidden="true">Tag <b id="day">0</b></div></header>
+    <ol class="track">{{WALK}}</ol>
+  </div>
+</section>
+
+<section class="offer">
+  <svg class="ridge" viewBox="0 0 1600 130" preserveAspectRatio="none" aria-hidden="true"><path fill="#DDBD84" d="M0 0H1600V46C1330 124 1080 20 760 66C470 108 240 128 0 70Z"/></svg>
+  <h2>Zwölf Arten kosten nichts.</h2>
+  <p>Such dir ein Ei aus und fang an. Nach dem ersten Schlupf bekommst du ein zweites Nest dazu.</p>
+  <div class="free">{{FREE}}</div>
+  <div class="more">
+    <div><h3>Vier erspielst du dir.</h3><p>Sie kommen dazu, wenn deine Eier schlüpfen.</p>{{EARNED}}</div>
+    <div><h3>Vier kannst du kaufen.</h3><p>Einzeln für je {{SINGLE_PRICE}}. Im Refugium sind sie dabei.</p>{{RESERVE}}</div>
+  </div>
+  <div class="pass">
+    <div class="price">{{PASS_PRICE}}</div>
+    <div>
+      <h3>Refugium für immer</h3>
+      <p>Alle 20 Arten, drei Nester gleichzeitig und so viele Journal-Exporte, wie du willst. Du zahlst einmal.</p>
+      <p>Ein Abo gibt es nicht, Werbung auch nicht.</p>
+    </div>
+  </div>
+</section>
+
+<section class="night">
+  <svg class="ridge" viewBox="0 0 1600 130" preserveAspectRatio="none" aria-hidden="true"><path fill="#EDB98C" d="M0 0H1600V84C1360 20 1120 110 820 92C500 72 260 10 0 62Z"/></svg>
+  <div class="private">
+    <h2>Was bei dir schlüpft, bleibt bei dir.</h2>
+    <div>
+      <p>HatchPal läuft offline und braucht kein Konto. Deine Tiere und dein Journal liegen auf deinem iPhone. Wir verfolgen dich nicht und verkaufen keine Daten.</p>
+      <p class="quiet">Ins Netz geht die App nur für Preise und Käufe. Das läuft über Apple und den Dienst RevenueCat, mit einer zufälligen Kennung statt deines Namens.</p>
+    </div>
+  </div>
+  <div class="last">
+    <svg class="hills" viewBox="0 0 1600 500" preserveAspectRatio="none" aria-hidden="true"><path fill="#1B352F" d="M0 170C240 60 470 90 700 160C950 236 1180 30 1600 120V500H0Z"/><path fill="#264539" d="M0 290C330 210 640 250 930 270C1190 288 1390 226 1600 264V500H0Z"/></svg>
+    <div class="copy">
+      <h2>Das Nest ist fast fertig.</h2>
+      <p>HatchPal wird gerade mit TestFlight erprobt und kommt bald in den App Store.</p>
+    </div>
+    <div class="egg" aria-hidden="true"><svg class="bed" viewBox="0 0 252 52" aria-hidden="true"><ellipse cx="126" cy="26" rx="122" ry="24" fill="#8F7A4E"/><path d="M18 22Q50 8 84 13M28 37Q70 48 112 44M160 45Q202 44 232 30M176 10Q210 11 236 22M52 30Q76 36 98 34M172 33Q196 36 214 28" fill="none" stroke="#5E4C2C" stroke-width="2.4" stroke-linecap="round" opacity=".65"/></svg>{{NIGHT_EGG}}</div>
+    <div class="owl breathe" role="img" aria-label="Schnee-Eule neben ihrem Ei">{{OWL}}</div>
+    <footer><span>HatchPal von Shoebill Software</span><a href="mailto:hello@shoebill-software.de">Kontakt</a><a href="https://www.shoebill-software.de/de/privacy">Datenschutz</a><a href="https://www.shoebill-software.de/de/imprint">Impressum</a></footer>
+  </div>
+</section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const H = {{HATCH}};
+const shardPose = {{SHARD_POSE}};
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const egg = $('egg'), chick = $('chick'), shards = $('shards'), flare = $('flare');
+const cracks = [...egg.querySelectorAll('.crack')];
+const pieces = [...shards.firstElementChild.children];
+let taps = 0, run = 0, timer, visible = true;
+
+function fall(seconds) {
+  pieces.forEach((piece, i) => {
+    const pose = shardPose(H.shards[i], seconds);
+    piece.style.opacity = pose.opacity;
+    piece.style.transform = `translate(${pose.x * H.scale}px,${pose.y * H.scale}px) rotate(${pose.rotate}deg)`;
+  });
+  const spread = Math.min(1, seconds / 0.45);
+  flare.style.opacity = 1 - spread;
+  flare.style.transform = `scale(${1 + spread * 0.9})`;
+}
+
+function crack() {
+  if (taps >= H.taps) return;
+  taps += 1;
+  if (taps < H.taps) {
+    cracks.forEach((node, i) => { node.hidden = i !== taps; });
+    $('hint').textContent = taps === H.taps - 1 ? 'Gleich ist es so weit.' : 'Da drin pickt jemand.';
+    const lean = taps % 2 ? 6 : -6;
+    if (!calm) egg.animate([{ transform: 'none' }, { transform: `rotate(${lean}deg)` }, { transform: `rotate(${-lean * 0.4}deg)` }, { transform: 'none' }], { duration: 620, easing: 'ease-out' });
+    return;
+  }
+  const mine = ++run;
+  egg.hidden = true;
+  $('shadow').hidden = true;
+  $('tap').hidden = true;
+  chick.style.opacity = 1;
+  $('hint').textContent = 'In der App dauert das {{SILKIE_DAYS}} Tage.';
+  $('again').hidden = false;
+  if (calm) return;
+  flare.hidden = false;
+  shards.style.visibility = 'visible';
+  chick.animate(
+    [{ transform: 'scale(.45)', opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: 'scale(1.07,1.03)', offset: 0.55 }, { transform: 'scale(.985,1)', offset: 0.78 }, { transform: 'none' }],
+    { duration: 760, delay: 60, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'backwards' }
+  );
+  const start = performance.now();
+  (function frame(now) {
+    if (mine !== run) return;
+    const seconds = Math.max(0, now - start) / 1000;
+    fall(Math.min(seconds, H.seconds));
+    if (seconds < H.seconds) return requestAnimationFrame(frame);
+    flare.hidden = true;
+    shards.style.visibility = 'hidden';
+  })(start);
+}
+
+// Hatches by itself after a while, but only while someone can see it.
+function wait(ms) {
+  clearTimeout(timer);
+  if (calm || !visible || document.hidden || taps >= H.taps) return;
+  timer = setTimeout(() => { crack(); wait(taps === H.taps - 1 ? 1900 : 1250); }, ms);
+}
+function reset() {
+  run += 1;
+  taps = 0;
+  egg.hidden = $('shadow').hidden = $('tap').hidden = false;
+  cracks.forEach((node, i) => { node.hidden = i !== 0; });
+  flare.hidden = true;
+  shards.style.visibility = 'hidden';
+  chick.style.opacity = 0;
+  $('again').hidden = true;
+  $('hint').textContent = 'Tipp das Ei an.';
+  $('tap').focus({ preventScroll: true });
+  wait(6000);
+}
+$('tap').onclick = () => { crack(); wait(6000); };
+$('again').onclick = reset;
+document.addEventListener('visibilitychange', () => wait(4000));
+new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; wait(5000); }, { threshold: 0.4 }).observe(document.querySelector('.nest'));
+
+// Egg, cracked egg, chick, young bird, hen: one step per fifth of the way down.
+const peek = $('window');
+const wide = (peek.offsetWidth || 68) / 72;
+const grown = [...document.querySelectorAll('#lineup-silkie_chicken svg')];
+const views = [[egg.querySelector('svg'), 40], [egg.querySelector('svg'), 40, cracks[4].querySelector('svg')], [grown[0], 52], [grown[1], 58], [grown[2], 64]].map(([art, width, over], n) => {
+  const view = document.createElement('span');
+  for (const source of [art, over].filter(Boolean)) {
+    const copy = source.cloneNode(true);
+    // Own ids, or a hidden copy could take the colours away from the original.
+    copy.innerHTML = copy.innerHTML.replace(/( id="|url\(#)/g, `$1w${n}-`);
+    copy.setAttribute('aria-hidden', 'true');
+    copy.style.cssText = `width:${width * wide}px`;
+    view.append(copy);
+  }
+  peek.append(view);
+  return view;
+});
+let queued = false;
+function look() {
+  queued = false;
+  const start = document.querySelector('.hero').offsetHeight * 0.8;
+  const way = (scrollY - start) / (document.documentElement.scrollHeight - innerHeight - start);
+  peek.classList.toggle('on', way > 0);
+  const step = Math.min(views.length - 1, Math.max(0, Math.floor(way * views.length)));
+  views.forEach((view, i) => view.classList.toggle('now', i === step));
+}
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(look); } }, { passive: true });
+look();
+
+// The path moves sideways while the page scrolls. Eggs hatch when their day is reached.
+const walk = $('walk');
+const stops = [...walk.querySelectorAll('.track li')];
+if (calm) stops.forEach((stop) => stop.classList.add('out'));
+else {
+  walk.classList.add('moving');
+  const [far, water, shore, track] = walk.querySelectorAll('.far,.water,.shore,.track');
+  const last = {{LAST_DAY}};
+  const go = () => {
+    const box = walk.getBoundingClientRect();
+    if (box.top > innerHeight || box.bottom < 0) return;
+    const way = Math.min(1, Math.max(0, -box.top / (box.height - innerHeight) / 0.94));
+    const day = way * last;
+    const shift = day * Math.max(innerWidth * 0.056, 38);
+    track.style.transform = shore.style.transform = `translate3d(${-shift}px,0,0)`;
+    water.style.transform = `translate3d(${-shift * 0.8}px,0,0)`;
+    far.style.transform = `translate3d(${-shift * 0.35}px,0,0)`;
+    $('day').textContent = Math.round(day);
+    stops.forEach((stop) => stop.classList.toggle('out', Math.round(day) >= +stop.dataset.day));
+  };
+  addEventListener('scroll', () => requestAnimationFrame(go), { passive: true });
+  addEventListener('resize', go);
+  go();
+}
+
+const LAND = { meadow: '#96BF89', sand: '#DDB67E' };
+const picks = [...document.querySelectorAll('.picks button')];
+picks.forEach((button) => {
+  button.onclick = () => {
+    picks.forEach((other) => {
+      const on = other === button, lineup = $(other.dataset.for);
+      other.setAttribute('aria-pressed', on);
+      lineup.hidden = !on;
+      if (!on) return;
+      lineup.classList.add('enter');
+      $('days').textContent = lineup.dataset.days;
+      $('grow').classList.toggle('sand', lineup.dataset.land === 'sand');
+      document.documentElement.style.setProperty('--land', LAND[lineup.dataset.land]);
+    });
+  };
+});
+</script>
+</body>
+</html>

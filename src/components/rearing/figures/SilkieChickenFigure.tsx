@@ -1,9 +1,9 @@
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import type { RearingCondition, RearingSex, RearingStage } from '@/domain/rearing/types';
 
 import { FigureEye } from './FigureEye';
-import { ellipseContour, fluffPath, smoothPath, type Point } from './figureShapes';
+import { ellipseContour, fluffPath, paleColor, smoothPath, type Point } from './figureShapes';
 
 export interface SpeciesFigureProps {
   stage: RearingStage;
@@ -26,8 +26,8 @@ const CHICK: readonly Point[] = [
   [91, 177], [79, 160], [77, 141], [79, 127], [71, 112], [74, 93], [85, 81],
 ];
 const YOUNG: readonly Point[] = [
-  [88, 56], [101, 62], [107, 76], [109, 92], [121, 102], [141, 103], [158, 95], [172, 80], [181, 88],
-  [177, 111], [165, 133], [146, 149], [121, 154], [99, 148], [85, 132], [80, 112], [77, 96], [71, 84], [71, 68], [78, 58],
+  [88, 56], [101, 62], [108, 76], [112, 93], [125, 102], [144, 102], [160, 93], [174, 78], [184, 88],
+  [180, 112], [167, 134], [147, 150], [122, 155], [99, 149], [84, 133], [78, 113], [76, 95], [71, 83], [71, 68], [78, 58],
 ];
 const HEN: readonly Point[] = [
   [86, 82], [106, 92], [128, 94], [148, 86], [166, 78], [185, 84], [194, 102], [191, 124], [182, 146],
@@ -43,11 +43,15 @@ const SHAPES = {
   chickBelly: fluffBall(104, 160, 22, 16, 7, 2),
   chickWing: fluffPath([[122, 134], [139, 139], [147, 153], [137, 163], [122, 156], [116, 144]], 7, 2.4),
   chickPuff: fluffBall(101, 78, 14, 8, 6, 3),
-  young: fluffPath(YOUNG, 8.5, 2.6),
-  youngThighs: `${fluffBall(112, 152, 9, 13, 6, 2.2)}${fluffBall(134, 151, 9, 13, 6, 2.2)}`,
-  youngDown: fluffPath([[84, 92], [98, 90], [106, 104], [104, 126], [96, 138], [86, 124]], 7, 2.4),
-  youngWing: fluffPath([[110, 114], [132, 110], [153, 119], [161, 134], [143, 142], [122, 138]], 8, 3),
-  youngCrest: fluffPath([[78, 58], [80, 47], [91, 41], [104, 46], [109, 57], [100, 63], [88, 62]], 6.5, 3.2),
+  young: fluffPath(YOUNG, 8.2, 2.8),
+  youngThighs: `${fluffPath([[126, 142], [146, 142], [149, 153], [143, 162], [135, 160], [127, 154]], 6.5, 2.4)}${fluffPath([[100, 143], [122, 142], [126, 152], [121, 163], [112, 162], [102, 154]], 6.5, 2.4)}`,
+  youngTail: fluffPath([[156, 96], [170, 74], [184, 76], [188, 94], [181, 110], [166, 112]], 7, 3.2),
+  youngChest: fluffPath([[78, 102], [90, 100], [102, 114], [104, 138], [94, 148], [81, 134], [76, 118]], 7, 2.6),
+  youngDown: fluffPath([[84, 88], [99, 87], [110, 100], [111, 122], [100, 136], [88, 124]], 7, 2.5),
+  youngNeck: fluffPath([[76, 78], [90, 76], [104, 86], [108, 100], [95, 104], [82, 96]], 6.5, 2.6),
+  youngWing: fluffPath([[108, 112], [131, 106], [154, 115], [164, 132], [148, 143], [124, 141], [109, 128]], 7.5, 3.2),
+  youngWingCovert: fluffPath([[112, 113], [130, 109], [146, 116], [142, 128], [124, 129], [112, 122]], 6.5, 2.4),
+  youngCrest: fluffPath([[76, 59], [77, 46], [89, 39], [103, 44], [110, 56], [102, 63], [88, 63]], 6.5, 3.4),
   hen: fluffPath(HEN, 10, 4),
   henTail: fluffBall(174, 100, 19, 20, 9, 3.6),
   henChest: fluffBall(80, 134, 22, 28, 9, 3.4),
@@ -77,6 +81,31 @@ function Leg({ x, top, ground, width, slipper = 0 }: { x: number; top: number; g
         fill="none"
       />
       {slipper > 0 ? <Path d={fluffBall(x + 1, ground - slipper * 0.95, slipper, slipper * 0.72, 6, 2.4)} fill="#F3EBDB" stroke="#D3C6AC" strokeWidth="1" /> : null}
+    </G>
+  );
+}
+
+type YoungLegProps = { thigh: Point; hock: Point; foot: Point; color: string };
+
+/** Half-grown leg: drumstick, backward hock, slimmer shank, tapered toes and the first foot feathers. */
+function YoungLeg({ thigh: [tx, ty], hock: [hx, hy], foot: [fx, fy], color }: YoungLegProps) {
+  const toe = (dx: number, dy: number) =>
+    `M${fx - 1.4} ${fy - 2.4}Q${fx + dx * 0.55} ${fy + dy * 0.35 - 2} ${fx + dx} ${fy + dy}Q${fx + dx * 0.5} ${fy + dy + 0.9} ${fx + 1.4} ${fy + 1.6}Z`;
+  return (
+    <G>
+      <Path
+        d={`${toe(8.5, 2.4)}${toe(-13, 2)}${toe(-8, 5.4)}${toe(-0.5, 6)}M${tx - 4} ${ty}L${hx - 2.3} ${hy - 1}L${fx - 1.5} ${fy - 4}L${fx - 2.2} ${fy}L${fx + 2.2} ${fy + 0.6}L${fx + 1.7} ${fy - 4}L${hx + 2.2} ${hy + 1.2}Q${hx + 3} ${hy - 0.6} ${hx + 2.2} ${hy - 2}L${tx + 4} ${ty}Z`}
+        fill={color}
+        stroke={color}
+        strokeWidth="0.9"
+        strokeLinejoin="round"
+      />
+      <Path
+        d={`M${fx + 1.5} ${fy - 10}Q${fx + 7} ${fy - 8.5} ${fx + 6.6} ${fy - 4.6}Q${fx + 10.5} ${fy - 3} ${fx + 9.6} ${fy + 1.2}Q${fx + 6.4} ${fy + 2.8} ${fx + 4.2} ${fy + 1.2}Q${fx + 1} ${fy + 3} ${fx - 0.8} ${fy + 0.7}Q${fx - 3.6} ${fy + 0.4} ${fx - 2.8} ${fy - 2.6}Q${fx - 1.2} ${fy - 5} ${fx + 1.5} ${fy - 10}Z`}
+        fill="#F3EBDB"
+        stroke="#D3C6AC"
+        strokeWidth="0.9"
+      />
     </G>
   );
 }
@@ -145,23 +174,38 @@ export function SilkieChickenFigure({ stage, sex, condition, width, height }: Sp
   }
 
   if (stage === 'subadult') {
+    const buff = (color: string) => (resting ? paleColor(color) : color);
     return (
       <Svg width={width} height={height} viewBox="0 0 220 220">
         {defs}
-        <Ellipse cx="120" cy="193" rx="50" ry="7" fill="#2A241A" opacity={0.18} />
-        <Leg x={112} top={148} ground={192} width={4} />
-        <Leg x={134} top={148} ground={192} width={4} />
+        <Ellipse cx="120" cy="193" rx="52" ry="7" fill="#2A241A" opacity={0.18} />
+        <Defs>
+          <ClipPath id={`${id}-body`}>
+            <Path d={SHAPES.young} />
+          </ClipPath>
+        </Defs>
+        <YoungLeg thigh={[137, 156]} hock={[144.5, 169.5]} foot={[139, 187]} color="#565969" />
+        <YoungLeg thigh={[114, 157]} hock={[121, 170.5]} foot={[111, 188.5]} color={LEG} />
         <G origin="120, 130" scaleX={bodyScaleX}>
-          <Path d={SHAPES.youngThighs} fill="#EFE2C3" stroke="#C9B68E" strokeWidth="1.2" />
+          <Path d={SHAPES.youngThighs} fill={buff('#F3E8CE')} stroke="#C9B68E" strokeWidth="1.2" />
           <Path d={SHAPES.young} fill={body} stroke="#C9B68E" strokeWidth="1.3" strokeLinejoin="round" />
-          <Path d={SHAPES.youngDown} fill="#F6DC93" opacity={0.42} />
-          <Path d={SHAPES.youngWing} fill="#E2CFA4" stroke="#C9B68E" strokeWidth="1" />
-          <Strands d="M122 121 Q134 119 143 127 M126 130 Q138 128 147 134 M160 106 Q168 100 172 92 M112 146 Q122 149 132 146" />
-          <Path d={smoothPath([[71, 71], [78, 66], [88, 68], [91, 75], [86, 82], [76, 83], [71, 80]])} fill={SKIN} opacity={0.85} />
-          <Path d="M73 72 Q62 73 58 79 Q66 84 75 82 Z" fill="#7F7F92" />
-          <G x={62} y={74} scale={0.66}><Path d={COMB} fill={COMB_COLOR} /></G>
-          <Path d={SHAPES.youngCrest} fill="#FFFDF5" stroke="#C9B68E" strokeWidth="1.2" />
-          <FigureEye x={82} y={75} r={4.6} resting={resting} />
+          <G clipPath={`url(#${id}-body)`}>
+            <Path d={SHAPES.youngDown} fill="#F6DC93" opacity={0.5} />
+            <Path d={SHAPES.youngChest} fill={white} opacity={0.78} />
+            <Path d={SHAPES.youngNeck} fill={white} opacity={0.72} />
+          </G>
+          <Path d={SHAPES.young} fill="none" stroke="#C9B68E" strokeWidth="1.3" strokeLinejoin="round" />
+          <Path d={SHAPES.youngTail} fill={white} stroke="#D5C6A5" strokeWidth="1.1" />
+          <Path d={SHAPES.youngWing} fill={buff('#E4D1A7')} stroke="#C4B086" strokeWidth="1.1" />
+          <Path d={SHAPES.youngWingCovert} fill={white} opacity={0.68} />
+          <Strands d="M119 120 Q133 116 146 125 M122 131 Q136 128 150 135 M164 102 Q173 94 177 84 M170 106 Q178 99 182 91 M88 126 Q94 134 101 138 M108 148 Q121 152 134 148" />
+          <Path d={smoothPath([[70, 71], [78, 66], [89, 68], [92, 76], [86, 83], [76, 84], [70, 80]])} fill={SKIN} opacity={0.88} />
+          <Path d="M72 72 Q61 73 57 79 Q65 84 74 82 Z" fill="#7F7F92" />
+          <Path d="M59 79.2 L72.5 77.6" stroke="#535366" strokeWidth="1" />
+          <Ellipse cx="88" cy="79" rx="2.4" ry="3" fill="#6BB3C0" opacity={0.75} />
+          <G x={61} y={74} scale={0.68}><Path d={COMB} fill={COMB_COLOR} /></G>
+          <Path d={SHAPES.youngCrest} fill={white} stroke="#C9B68E" strokeWidth="1.2" />
+          <FigureEye x={81} y={75} r={4.6} resting={resting} />
           {dirt}
         </G>
       </Svg>

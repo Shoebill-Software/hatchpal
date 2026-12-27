@@ -15,7 +15,6 @@ export function HatchingCeremonyHost() {
       key={current.petId}
       nickname={current.nickname}
       speciesId={current.speciesId}
-      hatchEpoch={current.hatchEpoch}
       onLeave={leave}
       onComplete={current.complete}
       onGone={finish}

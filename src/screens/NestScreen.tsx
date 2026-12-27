@@ -194,7 +194,8 @@ export default function NestScreen() {
       nickname: name,
       commonName: species.commonName,
       scientificName: species.scientificName,
-      hatchDateEpoch: resolveHatchEpoch(pet, species),
+      // The ceremony is the hatching. An egg that waited for its keeper hatches today.
+      hatchDateEpoch: fromEgg ? Math.max(Date.now(), resolveHatchEpoch(pet, species)) : resolveHatchEpoch(pet, species),
       incubationDurationDays: species.incubationDays,
       adultSilhouette: species.id,
       temperament: resolveTemperament(pet.care),
@@ -236,7 +237,6 @@ export default function NestScreen() {
   const hatchingId = ceremony && nestFocused ? pet?.id : undefined;
   const hatchingSpecies = species?.id;
   const hatchingName = pet?.nickname;
-  const hatchEpoch = pet && species ? resolveHatchEpoch(pet, species) : 0;
   useEffect(() => {
     if (!hatchingId || !hatchingSpecies || !hatchingName) return;
     const { present, withdraw } = useHatchCeremonyStore.getState();
@@ -244,11 +244,10 @@ export default function NestScreen() {
       petId: hatchingId,
       nickname: hatchingName,
       speciesId: hatchingSpecies,
-      hatchEpoch,
       complete: (name) => completeHatch.current(name),
     });
     return withdraw;
-  }, [hatchEpoch, hatchingId, hatchingName, hatchingSpecies]);
+  }, [hatchingId, hatchingName, hatchingSpecies]);
 
   return (
     <TutorialAnchorProvider>
