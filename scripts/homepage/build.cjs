@@ -130,7 +130,9 @@ const values = {
   WALK: walk,
   LAST_DAY,
   OWL: animal('snowy_owl', 'adult'),
-  NIGHT_EGG: egg('snowy_owl', 196, 248, true),
+  NIGHT_NEST_BACK: nest(CradleBack),
+  NIGHT_NEST_FRONT: nest(CradleFront),
+  NIGHT_EGG: egg('snowy_owl', 196, 248, false),
   HATCH: JSON.stringify(hatch),
   SHARD_POSE: shardPose.toString(),
 };

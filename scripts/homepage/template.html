@@ -157,9 +157,11 @@ svg{display:block}
 .last .egg{position:absolute;left:62%;bottom:19%;width:clamp(130px,17vw,240px);transform:translateX(-50%)}
 .last .owl{position:absolute;left:84%;bottom:17.5%;width:clamp(230px,30vw,440px);transform:translateX(-50%)}
 .last .owl svg{width:100%;height:auto}
-.last .egg:before{content:"";position:absolute;inset:-60% -80%;background:radial-gradient(closest-side,#FFCD7940,#FFCD7900)}
-.last .egg .bed{position:absolute;left:-24%;bottom:-4%;width:148%}
-.last .egg svg:last-child{position:relative;width:100%;height:auto;transform-origin:50% 93%;animation:stir 7s 2s ease-in-out infinite}
+.last .egg:before{content:"";position:absolute;inset:-32% -45%;background:radial-gradient(closest-side,#FFCD7914,#FFCD7900)}
+.last .egg .bed{position:absolute;left:-20.4%;bottom:-15%;width:140.8%}
+.last .egg .bed svg{width:100%;height:auto;overflow:visible}
+.last .egg .shell{position:relative;display:block}
+.last .egg .shell svg{width:100%;height:auto;transform-origin:50% 93%;animation:stir 7s 2s ease-in-out infinite}
 @keyframes stir{0%,84%,100%{transform:none}87%{transform:rotate(-3.5deg)}91%{transform:rotate(3deg)}95%{transform:rotate(-1.2deg)}}
 footer{position:absolute;left:var(--edge);right:var(--edge);bottom:max(22px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:0 26px;font-size:15px;color:#DCE8DA}
 footer>*{line-height:44px}footer span{margin-right:auto}
@@ -280,7 +282,7 @@ footer>*{line-height:44px}footer span{margin-right:auto}
       <h2>Das Nest ist fast fertig.</h2>
       <p>HatchPal wird gerade mit TestFlight erprobt und kommt bald in den App Store.</p>
     </div>
-    <div class="egg" aria-hidden="true"><svg class="bed" viewBox="0 0 252 52" aria-hidden="true"><ellipse cx="126" cy="26" rx="122" ry="24" fill="#8F7A4E"/><path d="M18 22Q50 8 84 13M28 37Q70 48 112 44M160 45Q202 44 232 30M176 10Q210 11 236 22M52 30Q76 36 98 34M172 33Q196 36 214 28" fill="none" stroke="#5E4C2C" stroke-width="2.4" stroke-linecap="round" opacity=".65"/></svg>{{NIGHT_EGG}}</div>
+    <div class="egg" aria-hidden="true"><span class="bed">{{NIGHT_NEST_BACK}}</span><span class="shell">{{NIGHT_EGG}}</span><span class="bed">{{NIGHT_NEST_FRONT}}</span></div>
     <div class="owl breathe" role="img" aria-label="Schnee-Eule neben ihrem Ei">{{OWL}}</div>
     <footer><span>HatchPal von Shoebill Software</span><a href="mailto:hello@shoebill-software.de">Kontakt</a><a href="https://www.shoebill-software.de/de/privacy">Datenschutz</a><a href="https://www.shoebill-software.de/de/imprint">Impressum</a></footer>
   </div>
