@@ -1,4 +1,4 @@
-import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import type { RearingStage } from '@/domain/rearing/types';
 
@@ -125,7 +125,7 @@ export function BeardedDragonFigure({ stage, condition, width, height }: Species
         <Path d={limb} stroke={far ? look.deep : look.base} strokeWidth={w} {...shared} />
         <Path d={toes} stroke={far ? look.deep : look.base} strokeWidth={w * 0.36} {...shared} />
         {/* Melts the shoulder or thigh into the body instead of leaving a capped tube on top. */}
-        {far ? null : <Ellipse cx={hip[0]} cy={hip[1]} rx={w * 0.85} ry={w * 0.72} fill={`url(#${id}-skin)`} />}
+        {far ? null : <Ellipse cx={hip[0]} cy={hip[1]} rx={w * 1.35} ry={w * 1.35} fill={`url(#${id}-joint)`} />}
       </G>
     );
   };
@@ -137,6 +137,11 @@ export function BeardedDragonFigure({ stage, condition, width, height }: Species
           <Stop offset="0%" stopColor={look.light} />
           <Stop offset="100%" stopColor={look.base} />
         </LinearGradient>
+        <RadialGradient id={`${id}-joint`} cx="50%" cy="50%" r="50%">
+          <Stop offset="0%" stopColor={look.base} stopOpacity={1} />
+          <Stop offset="54%" stopColor={look.base} stopOpacity={1} />
+          <Stop offset="100%" stopColor={look.base} stopOpacity={0} />
+        </RadialGradient>
         <ClipPath id={`${id}-torso`}>
           <Path d={look.torso} />
         </ClipPath>
