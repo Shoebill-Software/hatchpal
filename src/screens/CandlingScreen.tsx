@@ -1,15 +1,6 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Animated, {
-  Easing,
-  cancelAnimation,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CandlingVisualizer } from '@/components/candling/CandlingVisualizer';
@@ -24,6 +15,7 @@ import { HEARTBEAT_START_PROGRESS } from '@/domain/timeEngine';
 import { heartbeatIntervalMs } from '@/hooks/hapticHeartbeat';
 import { useActivePet } from '@/hooks/useActivePet';
 import { useHapticHeartbeat } from '@/hooks/useHapticHeartbeat';
+import { useNativeLoop, type LoopStep } from '@/hooks/useNativeLoop';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { useTranslation } from '@/i18n';
@@ -207,36 +199,22 @@ export default function CandlingScreen() {
 function HeartbeatBadge({ bpm, active, label }: { bpm: number; active: boolean; label: string }) {
   const { t } = useTranslation();
   const reduceMotion = useReduceMotion();
-  const pulse = useSharedValue(1);
   const intervalMs = useMemo(() => heartbeatIntervalMs(bpm), [bpm]);
-
-  useEffect(() => {
-    if (!active || reduceMotion || intervalMs == null) {
-      cancelAnimation(pulse);
-      pulse.value = 1;
-      return;
-    }
-    const attack = Math.min(90, intervalMs * 0.22);
-    const release = Math.min(160, intervalMs * 0.3);
-    const rest = Math.max(40, intervalMs - attack - release);
-    pulse.value = withRepeat(
-      withSequence(
-        withTiming(1.28, { duration: attack, easing: Easing.out(Easing.quad) }),
-        withTiming(1, { duration: release, easing: Easing.inOut(Easing.quad) }),
-        withTiming(1, { duration: rest })
-      ),
-      -1,
-      false
-    );
-    return () => {
-      cancelAnimation(pulse);
-    };
-  }, [active, intervalMs, pulse, reduceMotion]);
-
-  const dotStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: pulse.value }],
-    opacity: 0.55 + (pulse.value - 1) * 1.4,
-  }));
+  const steps = useMemo<readonly LoopStep[]>(() => {
+    const interval = intervalMs ?? 1000;
+    const attack = Math.min(90, interval * 0.22);
+    const release = Math.min(160, interval * 0.3);
+    return [
+      { to: 1.28, duration: attack, easing: Easing.out(Easing.quad) },
+      { to: 1, duration: release, easing: Easing.inOut(Easing.quad) },
+      { to: 1, duration: Math.max(40, interval - attack - release) },
+    ];
+  }, [intervalMs]);
+  const pulse = useNativeLoop(steps, 1, active && !reduceMotion && intervalMs != null);
+  const dotStyle = {
+    transform: [{ scale: pulse }],
+    opacity: pulse.interpolate({ inputRange: [1, 1.28], outputRange: [0.55, 0.94] }),
+  };
 
   return (
     <View

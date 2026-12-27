@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Animated as NativeAnimated, StyleSheet, View } from 'react-native';
+import { useIsFocused } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -20,6 +21,7 @@ import { createEggPath } from '@/components/candlingGeometry';
 import { SpeciesEggArt } from '@/components/SpeciesEggArt';
 import type { HumidityStatus, NestTemper, TemperatureStatus } from '@/domain/climateEngine';
 import type { PetSnapshot, SpeciesConfig } from '@/domain/types';
+import { useNativeLoop, type LoopStep } from '@/hooks/useNativeLoop';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import {
@@ -223,8 +225,10 @@ export function EggContainer({
 
   useEffect(() => clearHoldTimer, [clearHoldTimer]);
 
+  // The nest stays mounted behind the other tabs and Peek inside.
+  const focused = useIsFocused();
   const shivering =
-    temperatureStatus === 'too_cold' && (temper === 'chilly' || temper === 'fussy' || temper === 'on_strike');
+    focused && temperatureStatus === 'too_cold' && (temper === 'chilly' || temper === 'fussy' || temper === 'on_strike');
 
   useEffect(() => {
     const struck = temper === 'on_strike';
@@ -381,40 +385,23 @@ function EmbryoHeart({ bpm, reduceMotion, scale, top, vitality }: {
   top: number;
   vitality: number;
 }) {
-  const pulse = useSharedValue(1);
-
-  useEffect(() => {
-    if (reduceMotion || bpm <= 0) {
-      cancelAnimation(pulse);
-      pulse.value = 1;
-      return;
-    }
-    const interval = Math.max(280, (60 / bpm) * 1000);
+  const steps = useMemo<readonly LoopStep[]>(() => {
+    const interval = Math.max(280, (60 / Math.max(1, bpm)) * 1000);
     const beat = Math.min(180, interval * 0.28);
-    pulse.value = withRepeat(
-      withSequence(
-        withTiming(1.18, { duration: beat, easing: Easing.out(Easing.quad) }),
-        withTiming(1, { duration: Math.max(40, interval - beat), easing: Easing.in(Easing.quad) })
-      ),
-      -1,
-      false
-    );
-    return () => {
-      cancelAnimation(pulse);
-    };
-  }, [bpm, pulse, reduceMotion]);
-
-  const style = useAnimatedStyle(() => ({
-    transform: [{ scale: pulse.value }],
-  }));
+    return [
+      { to: 1.18, duration: beat, easing: Easing.out(Easing.quad) },
+      { to: 1, duration: Math.max(40, interval - beat), easing: Easing.in(Easing.quad) },
+    ];
+  }, [bpm]);
+  const pulse = useNativeLoop(steps, 1, !reduceMotion && bpm > 0);
   const size = 26 * scale;
 
   return (
-    <Animated.View
+    <NativeAnimated.View
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.heart, { top, opacity: 0.7 + vitality * 0.3 }, style]}>
+      style={[styles.heart, { top, opacity: 0.7 + vitality * 0.3, transform: [{ scale: pulse }] }]}>
       <Svg width={size} height={size * 0.9} viewBox="0 0 22 20">
         <Path
           d="M11 17 C4 12 2 8 4.2 5.2 C6 2.8 9 3.2 11 6 C13 3.2 16 2.8 17.8 5.2 C20 8 18 12 11 17 Z"
@@ -423,7 +410,7 @@ function EmbryoHeart({ bpm, reduceMotion, scale, top, vitality }: {
           strokeWidth={1.2}
         />
       </Svg>
-    </Animated.View>
+    </NativeAnimated.View>
   );
 }
 

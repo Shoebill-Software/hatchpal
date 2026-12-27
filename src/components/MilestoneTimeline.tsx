@@ -1,18 +1,11 @@
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import { useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { hexToRgba, useNestPalette, type NestPaletteTokens } from '@/constants/nest';
 import { Fonts, Spacing } from '@/constants/theme';
 import type { JournalMilestone, JournalMilestoneStatus } from '@/domain/milestones';
+import { useNativeLoop, type LoopStep } from '@/hooks/useNativeLoop';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { formatBiologicalDay, formatLocaleDate, useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n/en';
@@ -176,31 +169,19 @@ function TimelineEntry({
 
 const DOT_CENTER = 25;
 
+const HALO_REST = 0.35;
+const HALO_STEPS: readonly LoopStep[] = [
+  { to: 1, duration: 1100, easing: Easing.inOut(Easing.quad) },
+  { to: HALO_REST, duration: 1100, easing: Easing.inOut(Easing.quad) },
+];
+
 function PulsingHalo({ color, reduceMotion }: { color: string; reduceMotion: boolean }) {
-  const opacity = useSharedValue(reduceMotion ? 1 : 0.35);
-
-  useEffect(() => {
-    cancelAnimation(opacity);
-    if (reduceMotion) {
-      opacity.value = 1;
-      return;
-    }
-    opacity.value = withRepeat(
-      withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) }),
-      -1,
-      true
-    );
-    return () => {
-      cancelAnimation(opacity);
-    };
-  }, [opacity, reduceMotion]);
-
-  const animated = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const opacity = useNativeLoop(HALO_STEPS, reduceMotion ? 1 : HALO_REST, !reduceMotion);
 
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.halo, { backgroundColor: hexToRgba(color, 0.28) }, animated]}
+      style={[styles.halo, { backgroundColor: hexToRgba(color, 0.28), opacity }]}
     />
   );
 }
