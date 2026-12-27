@@ -1,0 +1,128 @@
+import { getRearingProfile, PROTOTYPE_REARING_SPECIES } from '@/data/rearing';
+import {
+  advanceRearingRecord,
+  applyCareAction,
+  createRearingRecord,
+  maxGrowthLagDays,
+  MS_PER_HOUR,
+  resolveRearingSnapshot,
+  startVacation,
+  STATION_RESERVE_FLOOR,
+} from '@/domain/rearing/rearingEngine';
+import { MS_PER_DAY } from '@/domain/timeEngine';
+
+const T0 = 1_750_000_000_000;
+
+describe('rearingEngine', () => {
+  it('provides valid complete profiles for all 3 prototype species', () => {
+    for (const id of PROTOTYPE_REARING_SPECIES) {
+      const profile = getRearingProfile(id);
+      expect(profile).not.toBeNull();
+      expect(profile!.rearingDays).toBeGreaterThan(0);
+      expect(profile!.feedingTiers.length).toBeGreaterThan(0);
+      expect(profile!.feedingTiers[profile!.feedingTiers.length - 1].upToDay).toBe(Infinity);
+      expect(profile!.weightAnchors[0].progress).toBe(0);
+      expect(profile!.weightAnchors[profile!.weightAnchors.length - 1].progress).toBe(1);
+    }
+  });
+
+  it('produces identical results for a 10-day jump vs 240 hourly steps', () => {
+    const profile = getRearingProfile('silkie_chicken')!;
+    const initial = createRearingRecord({
+      specimenId: 'sp-1',
+      speciesId: 'silkie_chicken',
+      hatchEpoch: T0,
+      nowEpoch: T0,
+      profile,
+    });
+
+    const singleJump = advanceRearingRecord(initial, profile, T0 + 10 * MS_PER_DAY).record;
+
+    let stepped = initial;
+    for (let h = 1; h <= 240; h++) {
+      stepped = advanceRearingRecord(stepped, profile, T0 + h * MS_PER_HOUR).record;
+    }
+
+    expect(stepped.growthDays).toBeCloseTo(singleJump.growthDays, 6);
+    expect(stepped.satiety).toBeCloseTo(singleJump.satiety, 6);
+    expect(stepped.reserve).toBeCloseTo(singleJump.reserve, 6);
+    expect(stepped.cleanliness).toBeCloseTo(singleJump.cleanliness, 6);
+  });
+
+  it('freezes gracefully on clock rollback without punishing the animal', () => {
+    const profile = getRearingProfile('bearded_dragon')!;
+    const initial = createRearingRecord({
+      specimenId: 'sp-2',
+      speciesId: 'bearded_dragon',
+      hatchEpoch: T0,
+      nowEpoch: T0 + 5 * MS_PER_DAY,
+      profile,
+    });
+
+    const { record, isClockTampered } = advanceRearingRecord(initial, profile, T0 + 2 * MS_PER_DAY);
+    expect(isClockTampered).toBe(true);
+    expect(record.growthDays).toBe(initial.growthDays);
+    expect(record.reserve).toBe(initial.reserve);
+  });
+
+  it('caps growth lag at 10% of rearingDays or 30 days (whichever is shorter) and never kills', () => {
+    const silkie = getRearingProfile('silkie_chicken')!;
+    expect(maxGrowthLagDays(silkie.rearingDays)).toBeCloseTo(12.6, 5);
+    const dragon = getRearingProfile('bearded_dragon')!;
+    expect(maxGrowthLagDays(dragon.rearingDays)).toBe(30);
+
+    const initial = createRearingRecord({
+      specimenId: 'sp-3',
+      speciesId: 'silkie_chicken',
+      hatchEpoch: T0,
+      nowEpoch: T0,
+      profile: silkie,
+    });
+
+    // 40 days without visiting: station takes over after 72h, reserve never drops below -50
+    const after40d = advanceRearingRecord(initial, silkie, T0 + 40 * MS_PER_DAY).record;
+    expect(after40d.reserve).toBeGreaterThanOrEqual(STATION_RESERVE_FLOOR);
+    expect(40 - after40d.growthDays).toBeLessThanOrEqual(maxGrowthLagDays(silkie.rearingDays) + 1e-6);
+    expect(after40d.growthDays).toBeLessThanOrEqual(40);
+  });
+
+  it('respects yolk reserve for corn snakes and polite refusal on overfeeding', () => {
+    const snake = getRearingProfile('corn_snake')!;
+    const initial = createRearingRecord({
+      specimenId: 'sp-snake',
+      speciesId: 'corn_snake',
+      hatchEpoch: T0,
+      nowEpoch: T0,
+      profile: snake,
+    });
+
+    // Day 2: still in 5-day yolk reserve
+    const yolkFeed = applyCareAction(initial, snake, 'feed', T0 + 2 * MS_PER_DAY);
+    expect(yolkFeed.outcome).toBe('yolk_reserve');
+
+    // Day 6: normal feeding window, then 2 reluctant extra meals, then polite refusal
+    let rec = advanceRearingRecord(initial, snake, T0 + 6 * MS_PER_DAY).record;
+    const extra1 = applyCareAction(rec, snake, 'feed', T0 + 6 * MS_PER_DAY + 1000);
+    expect(extra1.outcome).toBe('fed_reluctant');
+    const extra2 = applyCareAction(extra1.record, snake, 'feed', T0 + 6 * MS_PER_DAY + 2000);
+    expect(extra2.outcome).toBe('fed_reluctant');
+    const refused = applyCareAction(extra2.record, snake, 'feed', T0 + 6 * MS_PER_DAY + 3000);
+    expect(refused.outcome).toBe('refused_full');
+  });
+
+  it('keeps needs healthy and advances growth at 1.0 during vacation mode (up to 30d)', () => {
+    const profile = getRearingProfile('silkie_chicken')!;
+    const initial = createRearingRecord({
+      specimenId: 'sp-vac',
+      speciesId: 'silkie_chicken',
+      hatchEpoch: T0,
+      nowEpoch: T0,
+      profile,
+    });
+    const onVacation = startVacation(initial, profile, 14, T0);
+    const snap = resolveRearingSnapshot(onVacation, profile, T0 + 14 * MS_PER_DAY);
+    expect(snap.growthDays).toBeCloseTo(14, 3);
+    expect(snap.condition).toBe('thriving');
+    expect(snap.selfCareRatio).toBe(0);
+  });
+});

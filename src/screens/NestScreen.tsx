@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
-import { useRouter, useIsFocused } from 'expo-router';
+import { useRouter, useIsFocused, type Href } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Defs, Ellipse, G, RadialGradient, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,6 +25,7 @@ import { NEST_ANCHOR, NEST_TUTORIAL_STEPS } from '@/constants/tutorial';
 import { useNestPalette } from '@/constants/nest';
 import { adjacentCradle, chooseCradleSlot, cradleAllowance, cradleOffer } from '@/domain/cradleCapacity';
 import { priceStringFor, SANCTUARY_PASS_PRODUCT_ID } from '@/domain/entitlements';
+import { isRearingSupported } from '@/data/rearing';
 import { getSpeciesConfig } from '@/data/species';
 import { keeperMilestones, newlyUnlockedMilestones, toHatchCredits } from '@/domain/keeperRewards';
 import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -59,6 +60,7 @@ import { useCollectionStore } from '@/store/useCollectionStore';
 import { usePetStore } from '@/store/usePetStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { usePurchasesStore } from '@/store/usePurchasesStore';
+import { useRearingStore } from '@/store/useRearingStore';
 
 /** Clears the floating iOS tab bar, including the labels under the care buttons. */
 const TAB_CLEARANCE = Platform.select({ ios: 106, android: 96, default: 94 });
@@ -357,7 +359,7 @@ function OccupiedNest({
   const placeInSanctuary = (name: string) => {
     const taxonOf = (speciesId: typeof species.id) => getSpeciesConfig(speciesId).taxon;
     const before = keeperMilestones(toHatchCredits(useCollectionStore.getState().hatchedArchive, taxonOf));
-    archiveSpecimen({
+    const specimen = archiveSpecimen({
       speciesId: species.id,
       nickname: name,
       commonName: species.commonName,
@@ -368,6 +370,14 @@ function OccupiedNest({
       temperament: resolveTemperament(pet.care),
       hearts: careLogOf(pet).hearts,
     });
+    const supportsRearing = isRearingSupported(species.id);
+    if (supportsRearing) {
+      useRearingStore.getState().startRearing({
+        specimenId: specimen.id,
+        speciesId: species.id,
+        hatchEpoch: specimen.hatchDateEpoch,
+      });
+    }
     const unlocked = newlyUnlockedMilestones(
       before,
       keeperMilestones(toHatchCredits(useCollectionStore.getState().hatchedArchive, taxonOf))
@@ -375,6 +385,10 @@ function OccupiedNest({
       .map((milestone) => milestone.id)
       .join(',');
     abandonActivePet();
+    if (supportsRearing) {
+      router.push(`/rearing/${specimen.id}` as Href);
+      return;
+    }
     if (unlocked.length > 0) {
       router.push({ pathname: '/sanctuary', params: { reward: unlocked } });
       return;

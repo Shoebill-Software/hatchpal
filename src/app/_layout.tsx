@@ -115,6 +115,14 @@ function RootNavigator({ needsLanguage }: { needsLanguage: boolean }) {
             contentStyle: { backgroundColor: canvas },
           }}
         />
+        <Stack.Screen
+          name="rearing/[specimenId]"
+          options={{
+            headerShown: false,
+            animation: 'fade',
+            contentStyle: { backgroundColor: canvas },
+          }}
+        />
       </Stack>
       <BondRewardCelebration />
       <FirstRunWelcome />
