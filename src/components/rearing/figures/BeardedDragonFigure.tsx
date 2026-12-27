@@ -1,140 +1,196 @@
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, Stop } from 'react-native-svg';
 
+import type { RearingStage } from '@/domain/rearing/types';
+
+import { FigureEye } from './FigureEye';
+import { paleColor, ribbonPieces, smoothPath, spikePath, type Point, type RibbonPiece } from './figureShapes';
 import type { SpeciesFigureProps } from './SilkieChickenFigure';
 
+interface DragonLook {
+  torso: string;
+  belly: string;
+  bands: string;
+  sideSpikes: string;
+  backSpikes: string;
+  tail: RibbonPiece[];
+  /** Shoulder/hip, elbow/knee and foot of the near front and hind leg. */
+  legs: readonly (readonly [Point, Point, Point])[];
+  legWidth: number;
+  head: { x: number; y: number; scale: number; tilt: number };
+  eye: number;
+  beard: number;
+  shadow: readonly [cx: number, rx: number];
+  light: string;
+  base: string;
+  deep: string;
+  line: string;
+  band: string;
+  beardColor: string;
+}
+
+const tail = (curve: readonly Point[], girth: number, piece: number) =>
+  ribbonPieces(curve, (t) => girth * (1 - 0.97 * Math.pow(t, 0.9)), piece);
+
 /**
- * Bearded Dragon (Bartagame) — 3 distinct stages:
- * - juvenile (0%): Slender, disproportionately large head, grey-brown with pale bands.
- * - subadult (50%): Longer body, broader triangular head, warmer sand tones, emerging beard.
- * - adult (100%): Broad, sturdy basking posture, warm ochre-sand coloration, prominent textured beard.
+ * - juvenile: slim grey-brown hatchling, big head and eyes, crisp pale bands, no beard.
+ * - subadult: stretched and leggy, sandy yellow, first short beard spikes.
+ * - adult: broad and low, chest up in a basking pose, glowing ochre with a full dark beard.
  */
+const LOOKS: Record<RearingStage, DragonLook> = {
+  juvenile: {
+    torso: smoothPath([[84, 160], [98, 157], [116, 158], [132, 164], [138, 172], [130, 181], [112, 184], [94, 181], [82, 172]]),
+    belly: smoothPath([[84, 174], [104, 176], [130, 175], [128, 184], [108, 188], [88, 184]]),
+    bands: 'M100 152 Q95 168 101 188 M114 152 Q109 168 115 188 M128 154 Q123 168 128 188',
+    sideSpikes: spikePath([[92, 175], [110, 178], [130, 175]], 5, -2.4, 0.8),
+    backSpikes: '',
+    tail: tail([[130, 172], [148, 178], [166, 184], [182, 180], [190, 168]], 6, 9),
+    legs: [[[92, 174], [84, 184], [78, 191]], [[126, 174], [136, 182], [130, 191]]],
+    legWidth: 5,
+    head: { x: 76, y: 155, scale: 0.86, tilt: 4 },
+    eye: 6,
+    beard: 0,
+    shadow: [122, 58],
+    light: '#C9BFAE',
+    base: '#A89B88',
+    deep: '#85786A',
+    line: '#665A4E',
+    band: '#EFE6D3',
+    beardColor: '#A89B88',
+  },
+  subadult: {
+    torso: smoothPath([[72, 142], [90, 143], [112, 144], [134, 151], [147, 163], [142, 176], [120, 181], [94, 178], [76, 168], [67, 154]]),
+    belly: smoothPath([[74, 166], [100, 171], [140, 170], [138, 181], [112, 186], [84, 180]]),
+    bands: 'M90 136 Q83 158 92 184 M108 136 Q101 160 110 186 M126 140 Q120 162 128 186 M142 146 Q137 164 142 184',
+    sideSpikes: spikePath([[82, 166], [106, 172], [138, 169]], 6, -4, 0.8),
+    backSpikes: spikePath([[80, 142.5], [112, 144], [138, 153]], 7, 2.2, 0.7),
+    tail: tail([[136, 164], [158, 174], [180, 184], [200, 182], [213, 166]], 9, 11),
+    legs: [[[84, 164], [70, 176], [66, 191]], [[132, 166], [148, 176], [140, 191]]],
+    legWidth: 7.5,
+    head: { x: 64, y: 134, scale: 1.02, tilt: 8 },
+    eye: 4.9,
+    beard: 5,
+    shadow: [126, 78],
+    light: '#EBD39A',
+    base: '#D3AE6B',
+    deep: '#AC8447',
+    line: '#80602F',
+    band: '#FAECC4',
+    beardColor: '#B58B4C',
+  },
+  adult: {
+    torso: smoothPath([[62, 120], [82, 122], [108, 127], [136, 138], [155, 155], [154, 173], [132, 184], [102, 184], [76, 174], [60, 156], [54, 136]]),
+    belly: smoothPath([[62, 156], [86, 168], [124, 173], [156, 168], [146, 186], [108, 192], [74, 180]]),
+    bands: 'M82 112 Q72 142 82 184 M103 114 Q94 146 104 192 M124 120 Q116 150 125 192 M144 132 Q138 156 145 190',
+    sideSpikes: spikePath([[74, 158], [102, 170], [150, 168]], 7, -6.5, 0.8),
+    backSpikes: spikePath([[72, 120.5], [108, 127], [146, 145]], 8, 3.4, 0.7),
+    tail: tail([[140, 160], [162, 174], [184, 187], [204, 186], [216, 168]], 13.5, 13),
+    legs: [[[76, 154], [56, 168], [56, 191]], [[136, 164], [158, 174], [148, 191]]],
+    legWidth: 11,
+    head: { x: 54, y: 108, scale: 1.24, tilt: 12 },
+    eye: 4.2,
+    beard: 10,
+    shadow: [122, 94],
+    light: '#FBCB6B',
+    base: '#E9A23C',
+    deep: '#BD701F',
+    line: '#84480F',
+    band: '#FFE7AE',
+    beardColor: '#6B4226',
+  },
+};
+
+// Head in its own space, facing left, neck joint near the origin.
+const HEAD = smoothPath([[16, 12], [4, 17], [-12, 14], [-27, 9], [-33, 3], [-30, -3], [-18, -9], [-7, -16], [6, -16], [17, -9], [21, 2]]);
+
 export function BeardedDragonFigure({ stage, condition, width, height }: SpeciesFigureProps) {
-  const muted = condition === 'weakened';
   const resting = condition === 'weakened';
-  const dirty = condition === 'dirty';
   const plump = condition === 'plump' || condition === 'overweight';
   const thin = condition === 'thin' || condition === 'weakened';
-  const bodyScaleY = plump ? 1.12 : thin ? 0.88 : 1;
+  const healthy = LOOKS[stage];
+  const look = resting
+    ? { ...healthy, light: paleColor(healthy.light), base: paleColor(healthy.base), deep: paleColor(healthy.deep), line: paleColor(healthy.line), beardColor: paleColor(healthy.beardColor) }
+    : healthy;
+  const { head } = look;
+  const id = `dragon-${stage}-${resting ? 'rest' : 'well'}`;
 
-  if (stage === 'juvenile') {
+  const leg = ([hip, knee, foot]: readonly [Point, Point, Point], far: boolean) => {
+    const w = look.legWidth;
+    const limb = `M${hip[0]} ${hip[1]}Q${knee[0]} ${knee[1] - w * 0.4} ${knee[0]} ${knee[1]}L${foot[0]} ${foot[1] - w * 0.25}`;
+    const toes = `M${foot[0]} ${foot[1] - w * 0.25}l${-w * 1.25} ${w * 0.3}m${w * 1.25} ${-w * 0.3}l${-w * 0.7} ${w * 0.55}m${w * 0.7} ${-w * 0.55}l${w * 0.15} ${w * 0.6}`;
+    const shared = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
     return (
-      <Svg width={width} height={height} viewBox="0 0 220 220">
-        <Defs>
-          <LinearGradient id="dragonJuv" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0%" stopColor={muted ? '#ABA599' : '#BDB4A2'} />
-            <Stop offset="100%" stopColor={muted ? '#8C857A' : '#968B78'} />
-          </LinearGradient>
-        </Defs>
-        <Ellipse cx="112" cy="176" rx="54" ry="8" fill="#2A241A" opacity={0.18} />
-        {/* Slender tail */}
-        <Path d="M136 154 C160 156 178 148 192 134" stroke="#968B78" strokeWidth="6" strokeLinecap="round" fill="none" />
-        {/* Small legs */}
-        <Path d="M90 156 L82 172 M126 156 L134 172" stroke="#857A68" strokeWidth="5" strokeLinecap="round" fill="none" />
-        <G origin="110, 146" scaleY={bodyScaleY}>
-          {/* Slender body */}
-          <Ellipse cx="112" cy="148" rx="30" ry="13" fill="url(#dragonJuv)" stroke="#7A705E" strokeWidth="1.4" />
-          {/* Pale juvenile bands */}
-          <Path d="M100 137 Q104 148 100 159 M114 136 Q118 148 114 160 M128 139 Q131 148 128 157" stroke="#E5DEC9" strokeWidth="3.5" strokeLinecap="round" opacity={0.75} fill="none" />
-          {/* Large juvenile head */}
-          <Path d="M54 132 C58 114 82 112 94 128 C98 136 92 148 76 148 C62 148 52 142 54 132 Z" fill="url(#dragonJuv)" stroke="#7A705E" strokeWidth="1.5" />
-          {/* Friendly eye */}
-          {resting ? (
-            <Path d="M68 128 Q73 132 78 128" stroke="#262018" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-          ) : (
-            <>
-              <Circle cx="73" cy="128" r="4.8" fill="#231D16" />
-              <Circle cx="71.6" cy="126.4" r="1.6" fill="#FFFFFF" />
-            </>
-          )}
-          <Path d="M56 138 Q66 142 76 140" stroke="#6E6453" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-          {dirty ? <Circle cx="114" cy="150" r="5" fill="#786246" opacity={0.55} /> : null}
-        </G>
-      </Svg>
+      <G key={`${hip[0]}-${far}`}>
+        <Path d={limb} stroke={look.line} strokeWidth={w + 2.4} {...shared} />
+        <Path d={toes} stroke={look.line} strokeWidth={w * 0.36 + 1.6} {...shared} />
+        <Path d={limb} stroke={far ? look.deep : look.base} strokeWidth={w} {...shared} />
+        <Path d={toes} stroke={far ? look.deep : look.base} strokeWidth={w * 0.36} {...shared} />
+        {/* Melts the shoulder or thigh into the body instead of leaving a capped tube on top. */}
+        {far ? null : <Ellipse cx={hip[0]} cy={hip[1]} rx={w * 0.85} ry={w * 0.72} fill={`url(#${id}-skin)`} />}
+      </G>
     );
-  }
+  };
 
-  if (stage === 'subadult') {
-    return (
-      <Svg width={width} height={height} viewBox="0 0 220 220">
-        <Defs>
-          <LinearGradient id="dragonSub" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0%" stopColor={muted ? '#C7B89A' : '#DEC391'} />
-            <Stop offset="100%" stopColor={muted ? '#A39478' : '#BC965D'} />
-          </LinearGradient>
-        </Defs>
-        <Ellipse cx="112" cy="182" rx="66" ry="9" fill="#2A241A" opacity={0.18} />
-        {/* Longer tapering tail */}
-        <Path d="M144 156 C172 162 192 152 204 136" stroke="#BC965D" strokeWidth="8.5" strokeLinecap="round" fill="none" />
-        {/* Sturdy legs */}
-        <Path d="M84 158 L74 178 M74 178 L66 180 M132 158 L142 178 M142 178 L150 180" stroke="#A6824C" strokeWidth="6.5" strokeLinecap="round" fill="none" />
-        <G origin="112, 146" scaleY={bodyScaleY}>
-          {/* Longer torso */}
-          <Ellipse cx="116" cy="148" rx="40" ry="18" fill="url(#dragonSub)" stroke="#9A7846" strokeWidth="1.6" />
-          {/* Warm sand markings */}
-          <Path d="M98 133 Q104 148 98 163 M116 131 Q122 148 116 165 M134 134 Q139 148 134 162" stroke="#F0DFB8" strokeWidth="4.5" strokeLinecap="round" opacity={0.65} fill="none" />
-          {/* Broader triangular head */}
-          <Path d="M44 128 C50 106 78 104 94 122 C98 132 92 148 72 148 C54 148 42 140 44 128 Z" fill="url(#dragonSub)" stroke="#9A7846" strokeWidth="1.6" />
-          {/* Emerging beard */}
-          <Path d="M62 146 L68 154 L76 147 L82 154 L88 145" stroke="#9A7846" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="#C7A36B" />
-          {/* Eye */}
-          {resting ? (
-            <Path d="M62 124 Q67 128 72 124" stroke="#262018" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-          ) : (
-            <>
-              <Circle cx="67" cy="124" r="4.5" fill="#231D16" />
-              <Circle cx="65.7" cy="122.6" r="1.5" fill="#FFFFFF" />
-            </>
-          )}
-          <Path d="M46 136 Q60 140 74 138" stroke="#856638" strokeWidth="1.8" strokeLinecap="round" fill="none" />
-          {dirty ? <Circle cx="122" cy="152" r="6" fill="#786246" opacity={0.55} /> : null}
-        </G>
-      </Svg>
-    );
-  }
-
-  // Adult stage (100%): broad, sturdy ochre-sand dragon with prominent beard
   return (
     <Svg width={width} height={height} viewBox="0 0 220 220">
       <Defs>
-        <LinearGradient id="dragonAdult" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0%" stopColor={muted ? '#CEBA93' : '#ECC67C'} />
-          <Stop offset="100%" stopColor={muted ? '#A38E68' : '#C98E42'} />
+        <LinearGradient id={`${id}-skin`} x1="0" y1="0" x2="0.2" y2="1">
+          <Stop offset="0%" stopColor={look.light} />
+          <Stop offset="100%" stopColor={look.base} />
         </LinearGradient>
+        <ClipPath id={`${id}-torso`}>
+          <Path d={look.torso} />
+        </ClipPath>
       </Defs>
-      <Ellipse cx="110" cy="188" rx="76" ry="11" fill="#2A241A" opacity={0.2} />
-      {/* Thick muscular tail */}
-      <Path d="M150 158 C178 166 196 154 208 134" stroke="#C98E42" strokeWidth="11" strokeLinecap="round" fill="none" />
-      {/* Strong basking limbs */}
-      <Path d="M80 160 L68 184 M68 184 L58 186 M136 160 L148 184 M148 184 L158 186" stroke="#B07A35" strokeWidth="8.5" strokeLinecap="round" fill="none" />
-      <G origin="110, 146" scaleY={bodyScaleY}>
-        {/* Broad sturdy body */}
-        <Ellipse cx="116" cy="148" rx="48" ry="23" fill="url(#dragonAdult)" stroke="#9C6A2B" strokeWidth="1.8" />
-        {/* Stylized ochre dorsal pattern */}
-        <Path d="M92 128 Q100 148 92 168 M114 126 Q122 148 114 170 M136 129 Q142 148 136 167" stroke="#F7E3B5" strokeWidth="5.5" strokeLinecap="round" opacity={0.55} fill="none" />
-        {/* Broad triangular head */}
-        <Path d="M36 122 C44 96 76 94 94 116 C98 128 92 148 70 148 C48 148 34 136 36 122 Z" fill="url(#dragonAdult)" stroke="#9C6A2B" strokeWidth="1.8" />
-        {/* Prominent textured beard */}
-        <Path
-          d="M54 146 L60 160 L68 150 L75 162 L83 150 L90 158 L94 144"
-          fill="#B67E36"
-          stroke="#8E5F24"
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-        />
-        {/* Calm, proud eye */}
-        {resting ? (
-          <Path d="M58 118 Q63 122 68 118" stroke="#262018" strokeWidth="2.6" strokeLinecap="round" fill="none" />
-        ) : (
-          <>
-            <Circle cx="63" cy="118" r="4.8" fill="#231D16" />
-            <Circle cx="61.6" cy="116.5" r="1.6" fill="#FFFFFF" />
-          </>
-        )}
-        <Path d="M38 132 Q56 138 74 135" stroke="#855A22" strokeWidth="2" strokeLinecap="round" fill="none" />
-        {dirty ? (
-          <G opacity={0.55}>
-            <Circle cx="122" cy="152" r="7" fill="#786246" />
-            <Circle cx="102" cy="158" r="5" fill="#786246" />
+      <Ellipse cx={look.shadow[0]} cy="193" rx={look.shadow[1]} ry="7" fill="#2A241A" opacity={0.2} />
+      <G>
+        <G x={look.legWidth * 1.7} y={-2}>{leg(look.legs[0], true)}</G>
+        <G x={-look.legWidth * 1.5} y={-2}>{leg(look.legs[1], true)}</G>
+        {/* From the tip inwards, so each ring tucks under the next. */}
+        {look.tail.map((piece, index) => (
+          <G key={index}>
+            <Path d={piece.outline} fill={look.line} />
+            <Path d={piece.fill} fill={index % 2 ? look.light : look.base} />
+            <Path d={piece.shade} fill={look.deep} opacity={0.5} />
+          </G>
+        ))}
+        <G origin="110, 182" scaleY={plump ? 1.1 : thin ? 0.9 : 1}>
+          {look.backSpikes ? <Path d={look.backSpikes} fill={look.deep} stroke={look.line} strokeWidth="0.8" strokeLinejoin="round" /> : null}
+          <Path d={look.torso} fill={`url(#${id}-skin)`} stroke={look.line} strokeWidth="1.5" />
+          <G clipPath={`url(#${id}-torso)`}>
+            <Path d={look.bands} stroke={look.band} strokeWidth={look.legWidth * 0.75} strokeLinecap="round" fill="none" opacity={stage === 'adult' ? 0.6 : 0.8} />
+            <Path d={look.belly} fill={look.deep} opacity={0.35} />
+          </G>
+          <Path d={look.sideSpikes} fill={look.light} stroke={look.line} strokeWidth="0.6" strokeLinejoin="round" />
+        </G>
+        {look.legs.map((points) => leg(points, false))}
+        <G x={head.x} y={head.y} rotation={head.tilt} scale={head.scale}>
+          {look.beard > 0 ? (
+            <G>
+              <Path
+                d={spikePath([[-20, 10], [-10, 14 + look.beard * 0.8], [6, 16 + look.beard], [18, 10], [22, 0]], 5.2, -look.beard * 0.62, 0.3)}
+                fill={look.beardColor}
+                stroke={look.line}
+                strokeWidth="0.8"
+                strokeLinejoin="round"
+              />
+              <Path d={smoothPath([[-22, 8], [-10, 14 + look.beard * 0.8], [6, 16 + look.beard], [18, 10], [20, -2], [0, 2]])} fill={look.beardColor} />
+            </G>
+          ) : null}
+          <Path d={HEAD} fill={`url(#${id}-skin)`} stroke={look.line} strokeWidth="1.4" />
+          {/* Row of temple spikes, the family trait that grows with age. */}
+          <Path d={spikePath([[8, -14], [17, -8], [20, 2]], 5, 1.6 + look.beard * 0.32, 0.5)} fill={look.band} stroke={look.line} strokeWidth="0.8" strokeLinejoin="round" />
+          <Path d="M-31 4 Q-16 9 -2 5.5 Q3 4 5 1" stroke={look.line} strokeWidth="1.5" strokeLinecap="round" fill="none" />
+          <Ellipse cx="-26" cy="-1.5" rx="1.3" ry="1" fill={look.line} />
+          <Ellipse cx="11" cy="1" rx="2.4" ry="3.2" fill={look.deep} opacity={0.8} />
+          <FigureEye x={-7} y={-5} r={look.eye} resting={resting} iris={stage === 'juvenile' ? undefined : '#D98A2B'} />
+          {stage === 'juvenile' ? null : (
+            <Path d="M-14 -9.5 Q-7 -14.5 0 -10.5" stroke={look.line} strokeWidth="1.8" strokeLinecap="round" fill="none" />
+          )}
+        </G>
+        {condition === 'dirty' ? (
+          <G opacity={0.5} fill="#786246">
+            <Ellipse cx="112" cy="168" rx="8" ry="5" />
+            <Ellipse cx="94" cy="162" rx="5" ry="3" />
           </G>
         ) : null}
       </G>

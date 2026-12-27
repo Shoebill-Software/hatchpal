@@ -522,6 +522,57 @@ Neue Klänge: `first_breath`, `feed_soft`, `feed_crunch`, `water_splash`, `dust_
 
 Dynamische Schrift, Kontrast, mindestens 44 × 44 Punkte, VoiceOver-Aktionen und reduzierte Bewegung sind Pflicht. Zustände werden immer zusätzlich als Text vermittelt. Töne haben eine sichtbare Entsprechung.
 
+### 8.7 Wachstums-Teaser im ersten App-Start
+
+**Ziel:** Der Nutzer sieht sein erstes Ei und versteht in wenigen Sekunden, was daraus wird. Er soll neugierig werden und sich nicht belehrt fühlen. Der Teaser ist ein filmischer Moment im bestehenden Tutorial, kein eigener Screen und kein zusätzlicher Schritt mit „Weiter“-Knopf.
+
+**Platz im Ablauf**
+
+1. Pip schlüpft und begrüßt den Nutzer (`WelcomeStage`, unverändert).
+2. Der Nutzer sucht sein Ei aus (`/adopt`, unverändert).
+3. Das Ei liegt zum ersten Mal im Nest. **Hier spielt der Teaser, direkt auf dem echten Ei.**
+4. Er geht in Pips ersten Hinweis über: „Das ist {{name}}! Tipp dreimal zügig auf die Schale, um ein Schlaflied zu singen.“ (`tutorial.hello`)
+
+Das ist der beste Zeitpunkt: Das Ei gehört dem Nutzer schon, die Art steht fest und die Pflege hat noch nicht begonnen. Vor der Auswahl wäre die Vorschau unpersönlich, nach den Pflegehinweisen käme sie zu spät.
+
+**Drehbuch, rund acht Sekunden**
+
+| Zeit | Bild | Text |
+|---|---|---|
+| 0–1,5 s | Anzeigen treten zurück, das Nest wird etwas dunkler. Im Ei beginnt ein warmes Licht zu pulsieren. | „Das ist dein Ei …“ |
+| 1,5–3 s | Das Licht steigt aus der Schale. Darin erscheint das Jungtier, klein und neugierig. | „… und so wächst dein Tier.“ |
+| 3–4,5 s | Weiche Überblendung zum halbwüchsigen Tier. Es ist sichtbar größer und verändert Form und Farbe. | Text bleibt stehen |
+| 4,5–6,5 s | Das erwachsene Tier steht einen Atemzug lang in voller Größe im Licht. | „Halt es warm und schau immer wieder vorbei. Den Rest macht die Zeit.“ |
+| 6,5–8 s | Das Tier wird wieder zu Licht und sinkt ins Ei zurück. Das Ei wackelt einmal, die Anzeigen kehren zurück. | Pips erster Hinweis folgt |
+
+Die Rückkehr ins Ei ist der Kern: Das Versprechen steckt jetzt in diesem Ei, und der Nutzer hat einen Grund, es auszubrüten.
+
+**Gestaltung**
+
+- Alle drei Stadien stehen auf derselben Bodenlinie, damit der Größenunterschied sofort lesbar ist. Keine Stadien-Beschriftung, keine Prozentwerte, keine Zeitangaben.
+- Nur Überblendung, Licht und sanftes Wachsen. Kein harter Schnitt, kein Konfetti. Die Feier bleibt dem echten Schlupf vorbehalten.
+- Leiser, warmer Klang und höchstens ein weicher haptischer Impuls beim letzten Wackeln.
+- Ein Tippen auf eine beliebige Stelle blendet in 300 ms zu Pips Hinweis über. Es gibt keine Sperrzeit.
+- Bei reduzierter Bewegung erscheinen die drei Stadien nebeneinander als ruhiges Standbild und bleiben bis zum Tippen stehen. VoiceOver liest beide Sätze als eine Ansage.
+
+**Visualisierungen**
+
+- `docs/rearing-previews/` ist die verbindliche Bildvorlage: `alle-stadien.png` für Größe und Farbe, `index.html` für den Verlauf.
+- In der App werden dieselben Figuren live über `RearingAnimalFigure` gezeichnet, nicht die PNG-Dateien. So bleiben sie scharf, passen zu hell und dunkel und zeigen genau das Tier, das später heranwächst.
+- Gezeigt wird immer die gewählte Art. Hat eine Art noch keine Aufzuchtfiguren, entfällt der Teaser ohne Lücke und Pips Hinweis startet wie bisher. Nie eine andere Art als Ersatz zeigen.
+- Bei Arten mit sichtbarem Geschlecht erscheint eine feste Variante, beim Seidenhuhn die Henne. Das spätere Geschlecht wird nicht verraten.
+
+**Technik**
+
+- Neuer Schritt `growth-teaser` in `resolveFirstRun` (`cradleWelcome.ts`), zwischen `adoption-tip` und `coach-marks`. Die Hinweise warten, bis er beendet ist.
+- Neue Komponente `src/components/tutorial/GrowthTeaser.tsx` als Ebene über dem Nest. Kein Modal und keine neue Route.
+- Merker `hasSeenGrowthTeaser` in `usePreferencesStore`. Er wird beim Start des Teasers gesetzt, damit ein Abbruch ihn nicht wiederholt. Bestehende Nutzer mit `hasSeenWelcome` erhalten ihn bei der Migration als gesehen.
+- „Tutorial überspringen“ überspringt auch den Teaser. „Tutorial wiederholen“ zeigt ihn erneut, solange noch ein Ei im Nest liegt.
+- Nur endliche Reanimated-Übergänge, keine Endlosschleife. Vollständig offline, Texte als `tutorial.growth.*` in Deutsch, Englisch und Spanisch.
+- Der Teaser erscheint erst, wenn die Aufzucht für Nutzer freigeschaltet ist. Er darf nichts versprechen, was die App noch nicht hält.
+
+**Abnahme:** Der Übergang vom Einsetzen des Eis bis zu Pips Hinweis hat keinen Bildsprung. Testpersonen können danach ohne Nachfrage sagen, dass das Tier nach dem Schlupf weiterwächst und Pflege braucht. Geprüft werden außerdem Tippen in jeder Phase, App-Wechsel mittendrin, kleines Gerät, größte Schrift, hell, dunkel und reduzierte Bewegung.
+
 ## 9. Erfolge und Belohnungen
 
 ### 9.1 Feste Regel: pro Art nur einmal
@@ -709,7 +760,7 @@ Alle sichtbaren und vorgelesenen Texte in Deutsch, Englisch und Spanisch. Schlü
 4. **Kernansicht:** alle Aktionen, Folgen, Phasenfeier, Album und Barrierefreiheit.
 5. **Belohnungen:** Belohnungsbuch, Vitrine, Feiern, Nestschmuck, Ziele.
 6. **Arten:** Huhn und Wachtel → Enten → Greifvögel und Eulen → Drossel → Laufvögel und Pinguin → Echsen → Schlangen → Schildkröten und Krokodil → Schnabeltier. Nach jeder Gruppe Prüfung aus 5.5.
-7. **Umgebung:** Refugium, Journal, Benachrichtigungen, Widget, Sprachen.
+7. **Umgebung:** Wachstums-Teaser im ersten App-Start (8.7), Refugium, Journal, Benachrichtigungen, Widget, Sprachen.
 8. **Abschluss:** Migrationstest mit v1.0.14-Daten, Leistung, visuelle Abnahme, vollständige Tests.
 
 Das Feature bleibt hinter einem lokalen Schalter, bis alle 20 Arten fertig sind. Keine Art darf mit Platzhalter veröffentlicht werden. Commits, Tags und Push folgen den Nutzerregeln; nichts wird ohne Auftrag an Apple übermittelt.
@@ -727,6 +778,7 @@ Das Feature bleibt hinter einem lokalen Schalter, bis alle 20 Arten fertig sind.
 - Belohnung einmal pro Art: zweites Tier, gleichzeitiger Abschluss, Löschen, Neustart, Absturz vor Bestätigung, beschädigte und doppelte Einträge.
 - Bindungsgeschenk funktioniert wie zuvor und vergibt keine Reserve-Tiere.
 - Migration aus v1.0.14, beschädigter Speicher und unterbrochener Schlupf.
+- Wachstums-Teaser: Reihenfolge im ersten Start, Überspringen, Wiederholen, Art ohne Figuren, Migration bestehender Nutzer.
 - Alle Texte existieren in drei Sprachen; Domain-Code bleibt rein.
 
 **Manuell**
