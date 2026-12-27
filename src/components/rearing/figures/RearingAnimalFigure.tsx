@@ -26,6 +26,11 @@ export interface RearingAnimalFigureProps {
   animated?: boolean;
 }
 
+/** Maps visualScale [1.0..2.2] onto the share of the frame the figure fills [0.68..1.05]. */
+export function figureScale(visualScale: number): number {
+  return 0.68 + ((Math.max(1, Math.min(2.2, visualScale)) - 1) / 1.2) * 0.37;
+}
+
 /**
  * Renders the species' stylized vector figure with gentle native-driver breathing
  * (never endless Reanimated style loops) and smooth natural size progression.
@@ -42,9 +47,7 @@ export function RearingAnimalFigure({
   const reduceMotion = useReduceMotion();
   const breathe = useNativeLoop(BREATHE_STEPS, 1, animated && !reduceMotion);
 
-  // Normalize visualScale [1.0..2.2] onto a comfortable stage render multiplier [0.68..1.05]
-  const normalizedScale = 0.68 + ((Math.max(1, Math.min(2.2, visualScale)) - 1) / 1.2) * 0.37;
-  const renderSize = Math.round(size * normalizedScale);
+  const renderSize = Math.round(size * figureScale(visualScale));
 
   const figure = (() => {
     switch (speciesId) {

@@ -662,7 +662,7 @@ export const de = {
   'rearing.selfCareSummary': 'Eigene Pflegezeit: {{percent}} %',
 
   'speciesReward.hatchedKicker': 'Zum ersten Mal geschlüpft',
-  'speciesReward.hatchedTitle': 'Dein erstes {{species}} ist geschlüpft',
+  'speciesReward.hatchedTitle': '{{first}} ist geschlüpft',
   'speciesReward.hatchedBody': 'Du erhältst das goldene Schalenandenken für die Vitrine und die Aufzuchtakte dieser Art.',
   'speciesReward.rearedKicker': 'Großgezogen',
   'speciesReward.rearedTitle': 'Du hast {{name}} großgezogen',

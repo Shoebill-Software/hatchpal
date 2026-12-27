@@ -62,6 +62,7 @@ const config = {
   figure: { size: stage.REARING_FIGURE_SIZE, feet: pick(ceremony, /FEET = (\d+)/)[0] },
   stageHeight: stage.REARING_STAGE_HEIGHT,
   topBar: stage.REARING_TOP_BAR_HEIGHT,
+  closeUp: ['CLOSE_UP', 'CLOSE_UP_DELAY_MS', 'CLOSE_UP_MS'].map((name) => pick(ceremony, new RegExp(`${name} = ([\\d.]+);`))[0]),
   habitatMs: pick(ceremony, /HABITAT_MS = (\d+)/)[0],
   introMs: pick(ceremony, /intro\.value = withTiming\(0, \{ duration: (\d+)/)[0],
   flare: pick(ceremony, /burst\.value \/ ([\d.]+)\)[\s\S]*?spread \* ([\d.]+)/),

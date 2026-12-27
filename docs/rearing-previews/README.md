@@ -27,3 +27,5 @@ Alles wird aus den echten App-Figuren erzeugt: `node scripts/rearing/render-stag
 - Am 27.12.2026 im iOS-Simulator aufgezeichnet: Seidenhuhn, Kornnatter und Wachtel. Zwischen Zeremonie und Aufzucht bleibt das Tier an derselben Stelle. Auf einem iPhone noch nicht geprüft.
 - Alle 20 Eier haben eigene Risse und Bruchstücke, berechnet aus ihrer Form.
 - Die Zeremonie liegt als Ebene über allen Ansichten. Als Systemfenster ließ iOS kurz das leere Nest durchscheinen.
+- Kornnatter: Das Jungtier ist länger und kräftiger, damit es zu seinem Ei passt. Nach dem Schlupf rückt die Ansicht näher an das Tier und fährt beim Wechsel in den Lebensraum auf dessen Größe zurück.
+- Schalenbruch im Simulator (Entwicklungsversion, vier Läufe): 60 Bilder pro Sekunde, längstes Einzelbild 29 ms. Das gilt nicht als Messung für ein echtes iPhone.

@@ -22,18 +22,18 @@ interface SnakeLook {
 }
 
 /**
- * - juvenile: pencil-thin grey hatchling in one loose bend, with a large head and large eyes.
+ * - juvenile: slender grey hatchling, already long enough to have filled its egg, with a large head and eyes.
  * - subadult: longer, one full coil, warm apricot starts to replace the grey.
  * - adult: heavy double coil, raised neck, glowing orange with crimson saddles.
  */
 const LOOKS: Record<RearingStage, SnakeLook> = {
   juvenile: {
-    curve: [[166, 176], [150, 186], [126, 189], [98, 187], [86, 178], [98, 169], [122, 170], [136, 163], [128, 152], [108, 150], [94, 143], [86, 134]],
-    girth: 4.8,
-    saddle: 13,
-    head: { x: 84, y: 131, scale: 0.72 },
+    curve: [[190, 172], [172, 184], [144, 190], [104, 190], [70, 184], [58, 171], [74, 160], [110, 160], [140, 160], [150, 149], [134, 139], [106, 138], [86, 129], [80, 117]],
+    girth: 6.4,
+    saddle: 15,
+    head: { x: 77, y: 113, scale: 0.92 },
     eye: 4.7,
-    shadow: [122, 190, 46],
+    shadow: [124, 192, 64],
     base: '#BDB2A6',
     belly: '#978B80',
     line: '#74685E',

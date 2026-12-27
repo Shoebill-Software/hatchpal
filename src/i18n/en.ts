@@ -659,7 +659,7 @@ export const en = {
   'rearing.selfCareSummary': 'Personal care share: {{percent}}%',
 
   'speciesReward.hatchedKicker': 'First of its kind',
-  'speciesReward.hatchedTitle': 'Your first {{species}} has hatched',
+  'speciesReward.hatchedTitle': '{{first}} has hatched',
   'speciesReward.hatchedBody': 'You earned its golden shell keepsake for the Sanctuary showcase and unlocked its rearing dossier.',
   'speciesReward.rearedKicker': 'Rearing complete',
   'speciesReward.rearedTitle': 'You raised {{name}}',

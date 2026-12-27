@@ -662,7 +662,7 @@ export const es = {
   'rearing.selfCareSummary': 'Cuidado personal: {{percent}}%',
 
   'speciesReward.hatchedKicker': 'Primera eclosión',
-  'speciesReward.hatchedTitle': 'Tu primer {{species}} ha eclosionado',
+  'speciesReward.hatchedTitle': '{{first}} ha salido del huevo',
   'speciesReward.hatchedBody': 'Ganaste su recuerdo dorado de cáscara para la vitrina y su expediente de crianza.',
   'speciesReward.rearedKicker': 'Crianza completada',
   'speciesReward.rearedTitle': 'Has criado a {{name}}',

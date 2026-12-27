@@ -13,7 +13,7 @@ import type { SpeciesRewardKind } from '@/domain/speciesRewards';
 import type { SpeciesId } from '@/domain/types';
 import { useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n/en';
-import { localizedSpecies } from '@/i18n/species-text';
+import { firstOfSpecies } from '@/i18n/species-text';
 import { NotificationFeedbackType, triggerNotification, triggerSelection } from '@/services/hapticFeedback';
 
 export interface SpeciesRewardCelebrationProps {
@@ -45,7 +45,6 @@ export function SpeciesRewardCelebration({
 
   if (!visible) return null;
 
-  const species = localizedSpecies(speciesId, locale);
   const baseSpecies = getSpeciesConfig(speciesId);
   const decorations = NEST_DECORATIONS.filter((d) => availableDecorationIds.includes(d.id));
   const needsChoice = kind === 'species_reared' && decorations.length > 0;
@@ -70,7 +69,7 @@ export function SpeciesRewardCelebration({
           </Text>
           <Text accessibilityRole="header" style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
             {kind === 'species_hatched'
-              ? t('speciesReward.hatchedTitle', { species: species.commonName })
+              ? t('speciesReward.hatchedTitle', { first: firstOfSpecies(speciesId, locale) })
               : t('speciesReward.rearedTitle', { name: nickname })}
           </Text>
 

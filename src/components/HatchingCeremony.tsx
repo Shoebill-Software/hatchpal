@@ -24,7 +24,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
+import { figureScale, RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
 import { HATCH_EGG, HATCH_SCALE, HatchCracks, HatchGlow, hatchGlowOrigin, HatchShards } from '@/components/HatchShell';
 import { BURST_SECONDS } from '@/components/hatchShellGeometry';
 import { HabitatBackdrop } from '@/components/rearing/HabitatBackdrop';
@@ -85,6 +85,13 @@ const EGG_BOTTOM = 26;
 const EGG_BASE = 144 * HATCH_SCALE;
 /** Feet of the figures, measured from the bottom of their frame. */
 const FEET = 20;
+/**
+ * After the shell has fallen, the view moves in on the animal and pulls back while the habitat
+ * appears, so it still arrives on the rearing screen at the exact size it has there.
+ */
+const CLOSE_UP = 1.45;
+const CLOSE_UP_DELAY_MS = 620;
+const CLOSE_UP_MS = 900;
 /** The habitat grows around the hatchling before the rearing screen takes over. */
 const HABITAT_MS = 520;
 /** Time the next screen gets to draw its first frame underneath. */
@@ -123,11 +130,15 @@ export function HatchingCeremony({ nickname, speciesId, hatchEpoch, onLeave, onC
   const [progress] = useState(() =>
     profile ? Math.min(1, Math.max(0, (Date.now() - hatchEpoch) / MS_PER_DAY / profile.rearingDays)) : 0
   );
+  const visualScale = profile ? resolveVisualScale(progress, profile.adultScaleMultiplier) : 1;
+  /** Animals that are already bigger need less of it. */
+  const closeUp = Math.max(1, (CLOSE_UP * figureScale(1)) / figureScale(visualScale));
   const tapsRef = useRef(0);
 
   const eggTilt = useSharedValue(0);
   const cover = useSharedValue(0);
   const intro = useSharedValue(1);
+  const camera = useSharedValue(1);
   const burst = useSharedValue(0);
   const habitat = useSharedValue(0);
   const creatureScale = useSharedValue(0.45);
@@ -186,13 +197,18 @@ export function HatchingCeremony({ nickname, speciesId, hatchEpoch, onLeave, onC
       burst.value = BURST_SECONDS;
       creatureOpacity.value = 1;
       creatureScale.value = 1;
+      camera.value = closeUp;
       return;
     }
     intro.value = withTiming(0, { duration: 260 });
     burst.value = withTiming(BURST_SECONDS, { duration: BURST_SECONDS * 1000, easing: Easing.linear });
     creatureOpacity.value = withTiming(1, { duration: 220 });
     creatureScale.value = withDelay(60, withSpring(1, EMERGE_SPRING));
-  }, [burst, creatureOpacity, creatureScale, emerged, intro, reduceMotion]);
+    camera.value = withDelay(
+      CLOSE_UP_DELAY_MS,
+      withTiming(closeUp, { duration: CLOSE_UP_MS, easing: Easing.inOut(Easing.cubic) })
+    );
+  }, [burst, camera, closeUp, creatureOpacity, creatureScale, emerged, intro, reduceMotion]);
 
   const complete = () => {
     if (leaving) return;
@@ -202,7 +218,9 @@ export function HatchingCeremony({ nickname, speciesId, hatchEpoch, onLeave, onC
     scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
     const wait = profile ? HABITAT_MS + 40 : 0;
     if (profile) {
-      habitat.value = withTiming(1, { duration: HABITAT_MS, easing: Easing.inOut(Easing.quad) });
+      const timing = { duration: HABITAT_MS, easing: Easing.inOut(Easing.quad) };
+      habitat.value = withTiming(1, timing);
+      camera.value = withTiming(1, timing);
     }
     timers.current.push(
       setTimeout(() => onComplete(resolvedName), wait),
@@ -228,6 +246,7 @@ export function HatchingCeremony({ nickname, speciesId, hatchEpoch, onLeave, onC
 
   const coverStyle = useAnimatedStyle(() => ({ opacity: cover.value }));
   const eggStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${eggTilt.value}deg` }] }));
+  const cameraStyle = useAnimatedStyle(() => ({ transform: [{ scale: camera.value }] }));
   const headerStyle = useAnimatedStyle(() => ({ opacity: intro.value }));
   const flareStyle = useAnimatedStyle(() => {
     const spread = Math.min(1, burst.value / 0.55);
@@ -279,6 +298,29 @@ export function HatchingCeremony({ nickname, speciesId, hatchEpoch, onLeave, onC
             </Text>
           </Animated.View>
 
+          {emerged ? (
+            <Animated.View
+              entering={reduceMotion ? undefined : FadeIn.duration(360).delay(260)}
+              style={styles.header}>
+              <Animated.View style={[styles.form, formStyle]}>
+                {isFirst ? (
+                  <Text maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE} style={[styles.achievement, { color: palette.action }]}>
+                    {t('hatch.achievement')}
+                  </Text>
+                ) : null}
+                <Text
+                  accessibilityLiveRegion="polite"
+                  maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE}
+                  style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
+                  {t('hatch.welcome', { nickname: resolvedName })}
+                </Text>
+                <Text maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE} style={[styles.emerged, { color: palette.textMuted }]}>
+                  {t('hatch.emerged', { nickname: resolvedName })}
+                </Text>
+              </Animated.View>
+            </Animated.View>
+          ) : null}
+
           <View style={styles.stage}>
             {profile ? (
               <Animated.View
@@ -312,31 +354,33 @@ export function HatchingCeremony({ nickname, speciesId, hatchEpoch, onLeave, onC
               )}
             </View>
 
-            {/* Same box and alignment as the rearing screen, so the animal never moves. */}
-            <View pointerEvents="none" style={[rearingStage.card, StyleSheet.absoluteFill, styles.bare]}>
-              <Animated.View style={[styles.creature, creatureStyle]}>
-                {profile ? (
-                  <RearingAnimalFigure
-                    speciesId={speciesId}
-                    stage={resolveRearingStage(progress)}
-                    sex="unknown"
-                    condition="thriving"
-                    visualScale={resolveVisualScale(progress, profile.adultScaleMultiplier)}
-                    size={REARING_FIGURE_SIZE}
-                    animated={emerged && !leaving}
-                  />
-                ) : (
-                  <SpeciesPortrait illustration={species.showcase.babyIllustration} width={172} height={196} />
-                )}
-              </Animated.View>
-            </View>
-
-            {/* In front of the animal, so the shell opens to reveal it. Mounted early to avoid a hitch. */}
-            {open ? (
-              <View style={[styles.eggBox, { opacity: emerged ? 1 : 0 }]} pointerEvents="none">
-                <HatchShards species={species} seconds={burst} />
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.camera, cameraStyle]}>
+              {/* Same box and alignment as the rearing screen, so the animal never moves. */}
+              <View pointerEvents="none" style={[rearingStage.card, StyleSheet.absoluteFill, styles.bare]}>
+                <Animated.View style={[styles.creature, creatureStyle]}>
+                  {profile ? (
+                    <RearingAnimalFigure
+                      speciesId={speciesId}
+                      stage={resolveRearingStage(progress)}
+                      sex="unknown"
+                      condition="thriving"
+                      visualScale={visualScale}
+                      size={REARING_FIGURE_SIZE}
+                      animated={emerged && !leaving}
+                    />
+                  ) : (
+                    <SpeciesPortrait illustration={species.showcase.babyIllustration} width={172} height={196} />
+                  )}
+                </Animated.View>
               </View>
-            ) : null}
+
+              {/* In front of the animal, so the shell opens to reveal it. Mounted early to avoid a hitch. */}
+              {open ? (
+                <View style={[styles.eggBox, { opacity: emerged ? 1 : 0 }]} pointerEvents="none">
+                  <HatchShards species={species} seconds={burst} />
+                </View>
+              ) : null}
+            </Animated.View>
 
             <Pressable
               accessibilityRole="button"
@@ -349,7 +393,7 @@ export function HatchingCeremony({ nickname, speciesId, hatchEpoch, onLeave, onC
           </View>
         </View>
 
-        <Animated.View style={[styles.dots, formStyle]} accessibilityElementsHidden>
+        <Animated.View style={[styles.dots, headerStyle]} accessibilityElementsHidden>
           {Array.from({ length: HATCH_BREAKTHROUGH_TAPS }, (_, index) => (
             <View
               key={index}
@@ -369,15 +413,6 @@ export function HatchingCeremony({ nickname, speciesId, hatchEpoch, onLeave, onC
             pointerEvents={leaving ? 'none' : 'auto'}
             style={styles.reveal}>
             <Animated.View style={[styles.form, formStyle]}>
-              {isFirst ? (
-                <Text style={[styles.achievement, { color: palette.action }]}>{t('hatch.achievement')}</Text>
-              ) : null}
-              <Text accessibilityLiveRegion="polite" style={[styles.welcome, { color: palette.text, fontFamily: Fonts?.serif }]}>
-                {t('hatch.welcome', { nickname: resolvedName })}
-              </Text>
-              <Text style={[styles.emerged, { color: palette.textMuted }]}>
-                {t('hatch.emerged', { nickname: resolvedName })}
-              </Text>
               <Text style={[styles.nameLabel, { color: palette.textMuted }]}>{t('hatch.nameLabel')}</Text>
               <TextInput
                 value={name}
@@ -477,6 +512,10 @@ const styles = StyleSheet.create({
   bare: {
     borderColor: 'transparent',
   },
+  camera: {
+    alignItems: 'center',
+    transformOrigin: ['50%', REARING_STAGE_HEIGHT - FEET - 25, 0],
+  },
   creature: {
     transformOrigin: ['50%', REARING_FIGURE_SIZE - FEET, 0],
   },
@@ -535,12 +574,6 @@ const styles = StyleSheet.create({
   form: {
     alignItems: 'center',
     gap: Spacing.two,
-  },
-  welcome: {
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: '700',
-    textAlign: 'center',
   },
   emerged: {
     fontSize: 14,

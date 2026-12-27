@@ -9,6 +9,8 @@ import { reptiles } from './reptiles';
 type StageText = readonly [title: string, summary: string];
 export type SpeciesText = {
   name: string;
+  /** "Your first …" with the right gender, to start a sentence. */
+  first: string;
   egg: string;
   habitat: string;
   temperament: string;
@@ -24,6 +26,10 @@ const cache = new Map<string, SpeciesConfig>();
 
 function stageText([title, scientificSummary]: StageText) {
   return { title, scientificSummary };
+}
+
+export function firstOfSpecies(id: SpeciesId, locale = currentLocale()): string {
+  return locale === 'en' ? `Your first ${getSpeciesConfig(id).commonName}` : speciesText[id][locale].first;
 }
 
 /** Stable display profiles; the registry, timing and stored pet data never change. */

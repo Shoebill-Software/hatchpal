@@ -24,6 +24,7 @@ main{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;align-items:fle
 .layer{position:absolute;left:50%;width:196px;height:248px;margin-left:-98px}
 .layer>svg,#egg>svg{position:absolute;inset:0}
 #habitat{position:absolute;inset:0;border:1px solid var(--border);border-radius:28px;overflow:hidden}
+#camera{position:absolute;inset:0}
 #animal{position:absolute;left:50%;bottom:25px}
 .topbar{position:absolute;top:28px;left:16px;right:16px;display:flex;align-items:center;gap:8px;text-align:left;transition:opacity .3s}
 .topbar div{flex:1}.topbar b{display:block;font:700 20px/26px Georgia,serif}.topbar small{color:var(--textMuted)}.topbar span{font-size:20px;color:var(--action)}
@@ -37,7 +38,6 @@ main{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;align-items:fle
 .reveal{margin-top:8px;width:100%}
 .form{display:flex;flex-direction:column;align-items:center;gap:8px}
 .achievement{font-size:12px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--action)}
-.welcome{font:700 24px/30px Georgia,serif}
 .emerged{font-size:14px;font-weight:600;color:var(--textMuted)}
 .reveal label{margin-top:4px;font-size:12px;font-weight:700;color:var(--textMuted);width:100%}
 .reveal input{display:block;width:100%;min-height:48px;margin-top:8px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:700 16px system-ui;text-align:center}
@@ -66,21 +66,22 @@ aside a{color:inherit}
     <p class="title" id="title"></p>
     <p class="progress" id="progress"></p>
   </div>
+  <div class="header" id="welcomeHeader">
+    <p class="achievement" id="achievement"></p>
+    <p class="title" id="welcome" aria-live="polite"></p>
+    <p class="emerged" id="emerged"></p>
+  </div>
   <button class="stage" id="stage">
     <span id="habitat"></span>
     <span class="layer" id="shadow"></span>
     <span class="layer" id="flare"></span>
     <span class="layer" id="egg"></span>
-    <span id="animal"></span>
-    <span class="layer" id="shards"></span>
+    <span id="camera"><span id="animal"></span><span class="layer" id="shards"></span></span>
   </button>
   </div>
   <div class="dots" id="dots"></div>
   <p class="assist before" id="assist"></p>
   <div class="reveal" id="reveal" hidden><div class="form" id="form">
-    <p class="achievement" id="achievement"></p>
-    <p class="welcome" id="welcome" aria-live="polite"></p>
-    <p class="emerged" id="emerged"></p>
     <label><span id="nameLabel"></span><input id="name" maxlength="24" autocomplete="off"></label>
     <button class="begin" id="begin"></button>
   </div></div>
@@ -101,7 +102,7 @@ const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let current = C.species[0], taps = 0, theme = 'light', sound = true, first = true, leaving = false;
 const shardPose = eval(`(${C.shardPose})`);
-let hintTimer, autoTimer, playTimer, emergeTimer;
+let hintTimer, autoTimer, playTimer, emergeTimer, cameraTimer;
 
 // --- Same motion as Reanimated: a spring with mass, and eased timing -------------------------
 function motion(value, paint) {
@@ -155,9 +156,10 @@ function motion(value, paint) {
 }
 const linear = (t) => t;
 const outQuad = (t) => 1 - (1 - t) ** 2;
+const inOutCubic = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - 4 * (1 - t) ** 3);
 const inOutQuad = (t) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2);
 const tilt = motion(0, (v) => { $('egg').style.transform = `rotate(${v}deg)`; });
-const intro = motion(1, (v) => { $('shadow').style.opacity = v; $('header').style.opacity = v; });
+const intro = motion(1, (v) => { $('shadow').style.opacity = v; $('header').style.opacity = $('dots').style.opacity = v; });
 const burst = motion(0, (v) => {
   const spread = Math.min(1, v / C.flare[0]);
   const flare = $('flare').firstElementChild;
@@ -170,10 +172,12 @@ const burst = motion(0, (v) => {
 });
 const habitat = motion(0, (v) => {
   $('habitat').style.opacity = v;
-  $('dots').style.opacity = $('form').style.opacity = 1 - Math.min(1, v * 2);
+  $('welcomeHeader').style.opacity = $('form').style.opacity = 1 - Math.min(1, v * 2);
 });
+const camera = motion(1, (v) => { $('camera').style.transform = `scale(${v})`; });
 const scale = motion(C.startScale, (v) => { $('animal').style.transform = `scale(${v})`; });
 const opacity = motion(0, (v) => { $('animal').style.opacity = v; });
+$('camera').style.transformOrigin = `50% ${C.stageHeight - C.figure.feet - 25}px`;
 $('scene').style.paddingTop = `${C.topBar}px`;
 $('topbar').style.height = `${C.topBar}px`;
 $('stage').style.height = `${C.stageHeight}px`;
@@ -205,16 +209,19 @@ function assist() {
     return armTimers();
   }
   clearTimers();
-  if (reduceMotion) { intro.set(0); burst.set(C.burstSeconds); opacity.set(1); scale.set(1); return; }
+  if (reduceMotion) { intro.set(0); burst.set(C.burstSeconds); camera.set(C.closeUp[0]); opacity.set(1); scale.set(1); return; }
   intro.timing(0, C.introMs, inOutQuad);
   burst.timing(C.burstSeconds, C.burstSeconds * 1000, linear);
   opacity.timing(1, C.creatureFadeMs, inOutQuad);
   emergeTimer = setTimeout(() => scale.spring(1, C.scale), C.emergeDelayMs);
+  cameraTimer = setTimeout(() => camera.timing(C.closeUp[0], C.closeUp[2], inOutCubic), C.closeUp[1]);
 }
 
 function leave() {
   if (leaving) return;
   leaving = true;
+  clearTimeout(cameraTimer);
+  camera.timing(1, C.habitatMs, inOutQuad);
   habitat.timing(1, C.habitatMs, inOutQuad, () => { $('reveal').style.visibility = 'hidden'; $('topbar').style.opacity = 1; });
 }
 
@@ -231,6 +238,8 @@ function reset() {
   clearTimers();
   taps = 0;
   clearTimeout(emergeTimer);
+  clearTimeout(cameraTimer);
+  camera.set(1);
   leaving = false;
   $('reveal').style.visibility = '';
   $('topbar').style.opacity = 0;
@@ -269,6 +278,8 @@ function render() {
   $('header').style.minHeight = `${C.headerHeight}px`;
   $('header').setAttribute('aria-hidden', out);
   $('reveal').hidden = !out;
+  $('welcomeHeader').hidden = !out;
+  $('welcomeHeader').style.animation = `appear ${C.reveal[0]}ms ${C.reveal[1]}ms both`;
   $('reveal').style.animation = `appear ${C.reveal[0]}ms ${C.reveal[1]}ms both`;
   $('achievement').textContent = t['hatch.achievement'];
   const nickname = $('name').value.trim() || current.nickname;
