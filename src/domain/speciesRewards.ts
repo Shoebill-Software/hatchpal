@@ -50,6 +50,20 @@ export function canClaimHatchedReward(
 }
 
 /**
+ * True until any animal of this species has hatched. Rewards also count, because they outlive
+ * animals that were removed from the sanctuary.
+ */
+export function isFirstHatchOfSpecies(
+  archive: readonly { speciesId: SpeciesId }[],
+  rewards: readonly SpeciesReward[],
+  speciesId: SpeciesId
+): boolean {
+  return (
+    canClaimHatchedReward(rewards, speciesId) && !archive.some((entry) => entry.speciesId === speciesId)
+  );
+}
+
+/**
  * First completed rearing of a species (>=50% self-care, not weakened) earns
  * the master portrait, habitat diorama, and choice of nest decoration.
  */

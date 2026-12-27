@@ -8,8 +8,9 @@
 body{margin:0;padding:32px 20px;font:16px/1.45 -apple-system,system-ui,sans-serif;background:#ECE6D8;color:#33291E}
 body.dark{background:#0A1514;color:#F1E9DB}
 main{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;align-items:flex-start;max-width:900px;margin:auto}
-.phone{width:390px;max-width:100%;min-height:720px;border-radius:44px;background:var(--background);color:var(--text);display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 24px;text-align:center}
-.header{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;width:100%;flex:none}
+.phone{width:390px;max-width:100%;min-height:720px;border-radius:44px;background:var(--background);color:var(--text);display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 16px;text-align:center;position:relative;overflow:hidden}
+.scene{position:relative;width:100%;flex:none}
+.header{position:absolute;top:8px;left:0;right:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px}
 .glow{position:absolute}
 @keyframes glow{from{opacity:var(--low)}to{opacity:var(--high)}}
 @keyframes appear{from{opacity:0}}
@@ -17,11 +18,15 @@ main{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;align-items:fle
 .kicker{font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--textMuted)}
 .title{font:700 28px/34px Georgia,serif}
 .progress{font-size:13px;font-weight:700;color:var(--textMuted)}
-.stage{position:relative;width:240px;height:270px;margin-top:8px;padding:0;border:0;background:none;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}
+.stage{position:relative;width:100%;padding:0;border:0;background:none;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}
 .stage:disabled{cursor:default}
-.layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.egg{position:relative;width:196px;height:248px}
-.egg svg{position:absolute;inset:0}
+.stage *{pointer-events:none}
+.layer{position:absolute;left:50%;width:196px;height:248px;margin-left:-98px}
+.layer>svg,#egg>svg{position:absolute;inset:0}
+#habitat{position:absolute;inset:0;border:1px solid var(--border);border-radius:28px;overflow:hidden}
+#animal{position:absolute;left:50%;bottom:25px}
+.topbar{position:absolute;top:28px;left:16px;right:16px;display:flex;align-items:center;gap:8px;text-align:left;transition:opacity .3s}
+.topbar div{flex:1}.topbar b{display:block;font:700 20px/26px Georgia,serif}.topbar small{color:var(--textMuted)}.topbar span{font-size:20px;color:var(--action)}
 @keyframes breathe{50%{transform:scaleY(1.028)}}
 .breathe{animation:breathe 3.8s ease-in-out infinite}
 .dots{display:flex;gap:8px;margin-top:4px}
@@ -29,13 +34,14 @@ main{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;align-items:fle
 .dots i.on{background:var(--progressFill)}
 .assist{margin-top:16px!important;font-size:18px;font-weight:700}
 .assist.hint{color:var(--action)}
-.reveal{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:8px;width:100%}
+.reveal{margin-top:8px;width:100%}
+.form{display:flex;flex-direction:column;align-items:center;gap:8px}
 .achievement{font-size:12px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--action)}
 .welcome{font:700 24px/30px Georgia,serif}
 .emerged{font-size:14px;font-weight:600;color:var(--textMuted)}
 .reveal label{margin-top:4px;font-size:12px;font-weight:700;color:var(--textMuted);width:100%}
 .reveal input{display:block;width:100%;min-height:48px;margin-top:8px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:700 16px system-ui;text-align:center}
-.begin{display:flex;align-items:center;justify-content:center;min-width:240px;min-height:52px;margin-top:8px;border-radius:14px;background:var(--action);color:var(--actionText);font-weight:700;text-decoration:none}
+.begin{border:0;font:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;min-width:240px;min-height:52px;margin-top:8px;border-radius:14px;background:var(--action);color:var(--actionText);font-weight:700;text-decoration:none}
 [hidden]{display:none!important}
 aside{flex:1 1 300px;max-width:400px}
 h1{font:700 32px/1.2 Georgia,serif;margin:0 0 20px}
@@ -53,30 +59,38 @@ aside a{color:inherit}
 <body>
 <main>
 <div class="phone" id="phone">
+  <div class="topbar" id="topbar"><span>←</span><div><b id="petName"></b><small id="petMeta"></small></div></div>
+  <div class="scene" id="scene">
   <div class="header" id="header">
     <p class="kicker" id="kicker"></p>
     <p class="title" id="title"></p>
     <p class="progress" id="progress"></p>
   </div>
   <button class="stage" id="stage">
-    <span class="layer" id="eggLayer"><span class="egg" id="egg"></span></span>
-    <span class="layer" id="animal"></span>
+    <span id="habitat"></span>
+    <span class="layer" id="shadow"></span>
+    <span class="layer" id="flare"></span>
+    <span class="layer" id="egg"></span>
+    <span id="animal"></span>
+    <span class="layer" id="shards"></span>
   </button>
+  </div>
   <div class="dots" id="dots"></div>
   <p class="assist before" id="assist"></p>
-  <div class="reveal" id="reveal" hidden>
+  <div class="reveal" id="reveal" hidden><div class="form" id="form">
     <p class="achievement" id="achievement"></p>
     <p class="welcome" id="welcome" aria-live="polite"></p>
     <p class="emerged" id="emerged"></p>
     <label><span id="nameLabel"></span><input id="name" maxlength="24" autocomplete="off"></label>
-    <a class="begin" id="begin" href="index.html"></a>
-  </div>
+    <button class="begin" id="begin"></button>
+  </div></div>
 </div>
 <aside>
   <h1>Schlupf</h1>
   <div class="bar" id="species"></div>
   <div class="bar"><button id="play">Automatisch abspielen</button><button id="reset">Von vorn</button></div>
   <div class="bar"><button id="sound" aria-pressed="true">Ton an</button><button id="theme">Dunkel</button></div>
+  <div class="bar"><button id="first" aria-pressed="true">Erster Schlupf</button><button id="repeat">Wiederholung</button></div>
   <ol id="log"></ol>
   <a href="index.html">Wachstum ansehen</a>
 </aside>
@@ -85,8 +99,9 @@ aside a{color:inherit}
 const C = /*DATA*/;
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let current = C.species[0], taps = 0, theme = 'light', sound = true;
-let hintTimer, autoTimer, playTimer;
+let current = C.species[0], taps = 0, theme = 'light', sound = true, first = true, leaving = false;
+const shardPose = eval(`(${C.shardPose})`);
+let hintTimer, autoTimer, playTimer, emergeTimer;
 
 // --- Same motion as Reanimated: a spring with mass, and eased timing -------------------------
 function motion(value, paint) {
@@ -138,19 +153,39 @@ function motion(value, paint) {
     },
   };
 }
-const outCubic = (t) => 1 - (1 - t) ** 3;
+const linear = (t) => t;
 const outQuad = (t) => 1 - (1 - t) ** 2;
 const inOutQuad = (t) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2);
-const tilt = motion(0, (v) => { $('eggLayer').style.transform = `rotate(${v}deg)`; });
-const eggOpacity = motion(1, (v) => { $('eggLayer').style.opacity = v; $('header').style.opacity = v; });
+const tilt = motion(0, (v) => { $('egg').style.transform = `rotate(${v}deg)`; });
+const intro = motion(1, (v) => { $('shadow').style.opacity = v; $('header').style.opacity = v; });
+const burst = motion(0, (v) => {
+  const spread = Math.min(1, v / C.flare[0]);
+  const flare = $('flare').firstElementChild;
+  if (flare) { flare.style.opacity = 1 - spread; flare.style.transform = `scale(${1 + spread * C.flare[1]})`; }
+  [...($('shards').firstElementChild?.children ?? [])].forEach((node, i) => {
+    const pose = shardPose(current.shards[i], v);
+    node.style.opacity = pose.opacity;
+    node.style.transform = `translate(${pose.x * C.shellScale}px,${pose.y * C.shellScale}px) rotate(${pose.rotate}deg)`;
+  });
+});
+const habitat = motion(0, (v) => {
+  $('habitat').style.opacity = v;
+  $('dots').style.opacity = $('form').style.opacity = 1 - Math.min(1, v * 2);
+});
 const scale = motion(C.startScale, (v) => { $('animal').style.transform = `scale(${v})`; });
 const opacity = motion(0, (v) => { $('animal').style.opacity = v; });
+$('scene').style.paddingTop = `${C.topBar}px`;
+$('topbar').style.height = `${C.topBar}px`;
+$('stage').style.height = `${C.stageHeight}px`;
+document.querySelectorAll('.layer').forEach((node) => { node.style.bottom = `${C.eggBottom}px`; });
+$('egg').style.transformOrigin = `50% ${C.eggBase}px`;
+$('animal').style.cssText += `width:${C.figure.size}px;height:${C.figure.size}px;margin-left:${-C.figure.size / 2}px;transform-origin:50% ${C.figure.size - C.figure.feet}px`;
 
 const cue = (tap) => (tap >= C.taps ? 'hatch_call' : tap % 2 === 0 ? 'shell_crack' : 'pip_tap');
-const CUE_NAME = { pip_tap: 'leises Picken', shell_crack: 'Schale knackt', hatch_call: 'Schlüpfruf' };
+const CUE_NAME = { pip_tap: 'leises Picken', shell_crack: 'Schale knackt', hatch_call: 'Schale knackt und Schlüpfruf' };
 const haptic = (tap) => (tap >= C.taps ? 'Erfolg' : tap === C.taps - 1 ? 'leicht' : 'mittel');
 const what = (tap) =>
-  tap >= C.taps ? 'Ei verschwindet, Jungtier erscheint' : tap === C.taps - 1 ? 'Schale bricht auf, Licht pulsiert' : 'Riss, das Ei kippt';
+  tap >= C.taps ? 'Schale zerbricht, Jungtier erscheint' : tap === C.taps - 1 ? 'Schale bricht auf, Licht pulsiert' : 'Riss, das Ei kippt';
 
 function playCue(id) {
   if (!sound) return;
@@ -163,16 +198,24 @@ function assist() {
   if (taps >= C.taps) return;
   taps++;
   playCue(cue(taps));
+  if (taps >= C.taps) playCue('shell_crack');
   render();
   if (taps < C.taps) {
     if (!reduceMotion) tilt.timing(taps % 2 === 0 ? -C.tiltDegrees : C.tiltDegrees, C.tiltOutMs, outQuad, () => tilt.spring(0, C.tiltBack));
     return armTimers();
   }
   clearTimers();
-  if (reduceMotion) { eggOpacity.set(0); opacity.set(1); scale.set(1); return; }
-  eggOpacity.timing(0, C.eggFadeMs, outCubic);
+  if (reduceMotion) { intro.set(0); burst.set(C.burstSeconds); opacity.set(1); scale.set(1); return; }
+  intro.timing(0, C.introMs, inOutQuad);
+  burst.timing(C.burstSeconds, C.burstSeconds * 1000, linear);
   opacity.timing(1, C.creatureFadeMs, inOutQuad);
-  scale.spring(1, C.scale);
+  emergeTimer = setTimeout(() => scale.spring(1, C.scale), C.emergeDelayMs);
+}
+
+function leave() {
+  if (leaving) return;
+  leaving = true;
+  habitat.timing(1, C.habitatMs, inOutQuad, () => { $('reveal').style.visibility = 'hidden'; $('topbar').style.opacity = 1; });
 }
 
 function clearTimers() { clearTimeout(hintTimer); clearTimeout(autoTimer); $('assist').classList.remove('hint'); }
@@ -187,8 +230,14 @@ function reset() {
   stopPlaying();
   clearTimers();
   taps = 0;
-  tilt.set(0); eggOpacity.set(1); scale.set(C.startScale); opacity.set(0);
+  clearTimeout(emergeTimer);
+  leaving = false;
+  $('reveal').style.visibility = '';
+  $('topbar').style.opacity = 0;
   $('animal').innerHTML = current.animal;
+  $('shadow').innerHTML = current.shadow;
+  $('shards').innerHTML = current.pieces;
+  tilt.set(0); intro.set(1); scale.set(C.startScale); opacity.set(0); habitat.set(0); burst.set(0);
   $('name').value = current.nickname;
   render();
 }
@@ -200,7 +249,16 @@ function render() {
   document.body.className = theme;
   const [high, glowMs, low] = C.glow, { left, top } = current.glowOrigin;
   const glow = open ? `<span class="glow" style="left:${left}px;top:${top}px;--low:${low};--high:${high};animation:glow ${glowMs}ms ease-in-out infinite alternate">${current.glow}</span>` : '';
-  $('egg').innerHTML = current.egg + glow + current.shells[taps];
+  $('egg').innerHTML = out ? '' : current.egg + glow + current.shells[taps];
+  $('shards').style.visibility = out ? 'visible' : 'hidden';
+  if (out && !$('flare').firstChild) $('flare').innerHTML = `<span class="glow" style="left:${left}px;top:${top}px">${current.glow}</span>`;
+  if (!out) $('flare').innerHTML = '';
+  $('habitat').innerHTML = current.habitat[theme];
+  $('achievement').hidden = !first;
+  $('first').setAttribute('aria-pressed', first);
+  $('repeat').setAttribute('aria-pressed', !first);
+  $('petName').textContent = $('name').value.trim() || current.nickname;
+  $('petMeta').textContent = `${current.name} · ${t['rearing.stage.juvenile']}`;
   $('kicker').textContent = t['hatch.help'];
   $('title').textContent = open ? t['rearing.hatchPeek'] : t['hatch.cracking'];
   $('progress').textContent = fill('hatch.tapProgress', { current: taps, total: C.taps });
@@ -247,6 +305,9 @@ $('play').onclick = () => {
   playTimer = setTimeout(next, 400);
 };
 $('reset').onclick = reset;
+$('begin').onclick = leave;
+$('first').onclick = () => { first = true; reset(); };
+$('repeat').onclick = () => { first = false; reset(); };
 $('sound').onclick = () => { sound = !sound; render(); };
 $('theme').onclick = () => { theme = theme === 'light' ? 'dark' : 'light'; render(); };
 $('name').oninput = render;

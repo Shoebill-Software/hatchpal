@@ -6,6 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimalAlbumModal } from '@/components/rearing/AnimalAlbumModal';
 import { RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
 import { HabitatBackdrop } from '@/components/rearing/HabitatBackdrop';
+import {
+  REARING_FIGURE_SIZE,
+  REARING_TOP_BAR_FONT_SCALE,
+  REARING_TOP_BAR_HEIGHT,
+  rearingStage,
+} from '@/components/rearing/rearingStage';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SpeciesRewardCelebration } from '@/components/rewards/SpeciesRewardCelebration';
 import { hexToRgba, useNestPalette } from '@/constants/nest';
@@ -40,15 +46,21 @@ const HYGIENE_LABEL_KEY: Record<RearingHygieneKind, TranslationKey> = {
   clean_habitat: 'rearing.care.clean_habitat',
 };
 
+/** Lets the ceremony fade out completely first. Two sheets at once would block each other. */
+const REWARD_AFTER_HATCH_MS = 1600;
+
 export default function RearingScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ specimenId?: string | string[] }>();
+  const params = useLocalSearchParams<{ specimenId?: string | string[]; from?: string }>();
   const specimenId = Array.isArray(params.specimenId) ? params.specimenId[0] : params.specimenId ?? '';
   const palette = useNestPalette();
   const { t, locale } = useTranslation();
   const { play } = useSoundEffects();
 
   const specimen = useCollectionStore((s) => s.hatchedArchive.find((entry) => entry.id === specimenId));
+  const isFirstOfSpecies = useCollectionStore(
+    (s) => s.hatchedArchive.findLast((entry) => entry.speciesId === specimen?.speciesId)?.id === specimenId
+  );
   const speciesRewards = useCollectionStore((s) => s.speciesRewards);
   const claimSpeciesReward = useCollectionStore((s) => s.claimSpeciesReward);
 
@@ -62,6 +74,14 @@ export default function RearingScreen() {
   const [nowEpoch, setNowEpoch] = useState(() => Date.now());
   const [feedback, setFeedback] = useState<string | null>(null);
   const [albumOpen, setAlbumOpen] = useState(false);
+  /** Straight from the egg, the reward waits until the hatchling has arrived here. */
+  const [settled, setSettled] = useState(params.from !== 'hatch');
+
+  useEffect(() => {
+    if (settled) return;
+    const timer = setTimeout(() => setSettled(true), REWARD_AFTER_HATCH_MS);
+    return () => clearTimeout(timer);
+  }, [settled]);
 
   // Ensure a rearing record exists if opening a supported archived specimen directly
   useEffect(() => {
@@ -99,7 +119,7 @@ export default function RearingScreen() {
   }
 
   // Strictly once-per-species pending reward
-  const pendingRewardKind: SpeciesRewardKind | null = canClaimHatchedReward(speciesRewards, specimen.speciesId)
+  const pendingRewardKind: SpeciesRewardKind | null = canClaimHatchedReward(speciesRewards, specimen.speciesId) && isFirstOfSpecies
     ? 'species_hatched'
     : canClaimRearedReward(speciesRewards, {
           speciesId: specimen.speciesId,
@@ -175,10 +195,10 @@ export default function RearingScreen() {
               <Text style={[styles.navLabel, { color: palette.action }]}>←</Text>
             </Pressable>
             <View style={styles.flex}>
-              <Text numberOfLines={1} style={[styles.name, { color: palette.text, fontFamily: Fonts?.serif }]}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE} style={[styles.name, { color: palette.text, fontFamily: Fonts?.serif }]}>
                 {specimen.nickname}
               </Text>
-              <Text numberOfLines={1} style={[styles.meta, { color: palette.textMuted }]}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE} style={[styles.meta, { color: palette.textMuted }]}>
                 {species.commonName} · {t(stageLabelKey)}
               </Text>
             </View>
@@ -196,7 +216,7 @@ export default function RearingScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('rearing.tapAnimalA11y', { name: specimen.nickname })}
               onPress={() => handleAction('observe')}
-              style={[styles.stageCard, { borderColor: palette.border }]}>
+              style={[rearingStage.card, { borderColor: palette.border }]}>
               <HabitatBackdrop scene={profile.habitatScene} stage={snapshot.stage} />
               <View style={styles.figureWrap}>
                 <RearingAnimalFigure
@@ -205,7 +225,7 @@ export default function RearingScreen() {
                   sex={record.sex}
                   condition={snapshot.condition}
                   visualScale={snapshot.visualScale}
-                  size={236}
+                  size={REARING_FIGURE_SIZE}
                   animated
                 />
               </View>
@@ -286,7 +306,7 @@ export default function RearingScreen() {
 
       {/* Stage-up celebration (shown for every animal, not a reward) */}
       <Modal
-        visible={snapshot.hasUnseenStageUp && pendingRewardKind === null}
+        visible={settled && snapshot.hasUnseenStageUp && pendingRewardKind === null}
         transparent
         animationType="fade"
         onRequestClose={() => markStageSeen(specimen.id, snapshot.stage)}>
@@ -320,7 +340,7 @@ export default function RearingScreen() {
 
       {/* Once-per-species reward celebration */}
       <SpeciesRewardCelebration
-        visible={pendingRewardKind !== null}
+        visible={settled && pendingRewardKind !== null}
         kind={pendingRewardKind ?? 'species_hatched'}
         speciesId={specimen.speciesId}
         nickname={specimen.nickname}
@@ -389,8 +409,8 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
+    height: REARING_TOP_BAR_HEIGHT,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.one,
     gap: Spacing.two,
   },
   navBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
@@ -406,15 +426,6 @@ const styles = StyleSheet.create({
   },
   albumBtnLabel: { fontSize: 14, fontWeight: '700' },
   scrollContent: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.four, gap: Spacing.three },
-  stageCard: {
-    height: 360,
-    borderRadius: 28,
-    borderWidth: 1,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    paddingBottom: 24,
-  },
   figureWrap: { alignItems: 'center', justifyContent: 'flex-end' },
   toast: {
     position: 'absolute',

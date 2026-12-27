@@ -214,7 +214,15 @@ export function createCollectionSlice(
       return specimen;
     },
     removeSpecimen: (id) => {
-      set({ hatchedArchive: get().hatchedArchive.filter((entry) => entry.id !== id) });
+      const { hatchedArchive, speciesRewards } = get();
+      set({
+        hatchedArchive: hatchedArchive.filter((entry) => entry.id !== id),
+        // Remembers the species, so hatching it again is never announced as new.
+        speciesRewards: migrateArchiveToHatchedRewards(
+          hatchedArchive.filter((entry) => entry.id === id),
+          speciesRewards
+        ),
+      });
     },
     clearCollection: () => {
       set({ hatchedArchive: [] });

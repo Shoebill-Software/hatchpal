@@ -25,8 +25,10 @@ export function useNativeLoop(steps: readonly LoopStep[], rest: number, enabled:
 
   useEffect(() => {
     if (!running) {
-      value.setValue(rest);
-      return;
+      // Eases back, so stopping mid-loop never shows as a jump.
+      const settle = Animated.timing(value, { toValue: rest, duration: 200, useNativeDriver: true, isInteraction: false });
+      settle.start();
+      return () => settle.stop();
     }
     const loop = Animated.loop(
       Animated.sequence(
@@ -44,7 +46,6 @@ export function useNativeLoop(steps: readonly LoopStep[], rest: number, enabled:
     loop.start();
     return () => {
       loop.stop();
-      value.setValue(rest);
     };
   }, [rest, running, steps, value]);
 

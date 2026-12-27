@@ -12,7 +12,6 @@ import { CradlePager } from '@/components/CradlePager';
 import { ClimateControls, describeClimate } from '@/components/ClimateControls';
 import { EGG_FRAME, EGG_POLE_Y, EggContainer, MIN_EGG_SCALE } from '@/components/EggContainer';
 import { EmptyNestView } from '@/components/EmptyNestView';
-import { HatchingCeremony } from '@/components/HatchingCeremony';
 import { HeartBurst, NestAlmanac, WishBubble } from '@/components/NestCareHud';
 import { CRADLE, CradleBack, CradleFront } from '@/components/NestCradle';
 import { NestPresence } from '@/components/NestPresence';
@@ -57,6 +56,7 @@ import { syncNotificationsForStoredPets } from '@/services/notificationLifecycle
 import { isPurchaseCancelled } from '@/services/purchaseErrors';
 import { selectCradlePets } from '@/store/createPetStore';
 import { useCollectionStore } from '@/store/useCollectionStore';
+import { useHatchCeremonyStore } from '@/store/useHatchCeremonyStore';
 import { usePetStore } from '@/store/usePetStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { usePurchasesStore } from '@/store/usePurchasesStore';
@@ -185,6 +185,71 @@ export default function NestScreen() {
       });
   };
 
+  const placeInSanctuary = (name: string, fromEgg = false) => {
+    if (!pet || !species) return;
+    const taxonOf = (speciesId: typeof species.id) => getSpeciesConfig(speciesId).taxon;
+    const before = keeperMilestones(toHatchCredits(useCollectionStore.getState().hatchedArchive, taxonOf));
+    const specimen = archiveSpecimen({
+      speciesId: species.id,
+      nickname: name,
+      commonName: species.commonName,
+      scientificName: species.scientificName,
+      hatchDateEpoch: resolveHatchEpoch(pet, species),
+      incubationDurationDays: species.incubationDays,
+      adultSilhouette: species.id,
+      temperament: resolveTemperament(pet.care),
+      hearts: careLogOf(pet).hearts,
+    });
+    const supportsRearing = isRearingSupported(species.id);
+    if (supportsRearing) {
+      useRearingStore.getState().startRearing({
+        specimenId: specimen.id,
+        speciesId: species.id,
+        hatchEpoch: specimen.hatchDateEpoch,
+      });
+    }
+    const unlocked = newlyUnlockedMilestones(
+      before,
+      keeperMilestones(toHatchCredits(useCollectionStore.getState().hatchedArchive, taxonOf))
+    )
+      .map((milestone) => milestone.id)
+      .join(',');
+    abandonActivePet();
+    if (supportsRearing) {
+      router.push(`/rearing/${specimen.id}${fromEgg ? '?from=hatch' : ''}` as Href);
+      return;
+    }
+    if (unlocked.length > 0) {
+      router.push({ pathname: '/sanctuary', params: { reward: unlocked } });
+      return;
+    }
+    router.push('/sanctuary');
+  };
+
+  const completeHatch = useRef<(name: string) => void>(() => undefined);
+  useEffect(() => {
+    completeHatch.current = (name) => {
+      markHatched();
+      placeInSanctuary(name, true);
+    };
+  });
+  const hatchingId = ceremony && nestFocused ? pet?.id : undefined;
+  const hatchingSpecies = species?.id;
+  const hatchingName = pet?.nickname;
+  const hatchEpoch = pet && species ? resolveHatchEpoch(pet, species) : 0;
+  useEffect(() => {
+    if (!hatchingId || !hatchingSpecies || !hatchingName) return;
+    const { present, withdraw } = useHatchCeremonyStore.getState();
+    present({
+      petId: hatchingId,
+      nickname: hatchingName,
+      speciesId: hatchingSpecies,
+      hatchEpoch,
+      complete: (name) => completeHatch.current(name),
+    });
+    return withdraw;
+  }, [hatchEpoch, hatchingId, hatchingName, hatchingSpecies]);
+
   return (
     <TutorialAnchorProvider>
       <View style={[styles.flex, { backgroundColor: palette.background }]}>
@@ -224,10 +289,9 @@ export default function NestScreen() {
                       isClockTampered={isClockTampered}
                       nowEpoch={nowEpoch}
                       performCare={performCare}
-                      markHatched={markHatched}
                       onStepCradle={cradles.length > 1 ? stepCradle : undefined}
-                      abandonActivePet={abandonActivePet}
-                      archiveSpecimen={archiveSpecimen}
+                      placeInSanctuary={placeInSanctuary}
+                      onClear={abandonActivePet}
                     />
                   ) : (
                     <View style={styles.flex} />
@@ -285,10 +349,9 @@ function OccupiedNest({
   isClockTampered,
   nowEpoch,
   performCare,
-  markHatched,
   onStepCradle,
-  abandonActivePet,
-  archiveSpecimen,
+  placeInSanctuary,
+  onClear,
 }: {
   pet: PetInstance;
   species: SpeciesConfig;
@@ -296,10 +359,9 @@ function OccupiedNest({
   isClockTampered: boolean;
   nowEpoch: number;
   performCare: ActivePetView['performCare'];
-  markHatched: ActivePetView['markHatched'];
   onStepCradle?: (direction: -1 | 1) => void;
-  abandonActivePet: ActivePetView['abandonActivePet'];
-  archiveSpecimen: ReturnType<typeof useCollectionStore.getState>['archiveSpecimen'];
+  placeInSanctuary: (name: string) => void;
+  onClear: () => void;
 }) {
   const router = useRouter();
   const palette = useNestPalette();
@@ -356,46 +418,6 @@ function OccupiedNest({
   });
   const heartValue = heartDetected ? `${heartRate} ${t('common.bpm')}` : t('metric.none');
 
-  const placeInSanctuary = (name: string) => {
-    const taxonOf = (speciesId: typeof species.id) => getSpeciesConfig(speciesId).taxon;
-    const before = keeperMilestones(toHatchCredits(useCollectionStore.getState().hatchedArchive, taxonOf));
-    const specimen = archiveSpecimen({
-      speciesId: species.id,
-      nickname: name,
-      commonName: species.commonName,
-      scientificName: species.scientificName,
-      hatchDateEpoch: resolveHatchEpoch(pet, species),
-      incubationDurationDays: species.incubationDays,
-      adultSilhouette: species.id,
-      temperament: resolveTemperament(pet.care),
-      hearts: careLogOf(pet).hearts,
-    });
-    const supportsRearing = isRearingSupported(species.id);
-    if (supportsRearing) {
-      useRearingStore.getState().startRearing({
-        specimenId: specimen.id,
-        speciesId: species.id,
-        hatchEpoch: specimen.hatchDateEpoch,
-      });
-    }
-    const unlocked = newlyUnlockedMilestones(
-      before,
-      keeperMilestones(toHatchCredits(useCollectionStore.getState().hatchedArchive, taxonOf))
-    )
-      .map((milestone) => milestone.id)
-      .join(',');
-    abandonActivePet();
-    if (supportsRearing) {
-      router.push(`/rearing/${specimen.id}` as Href);
-      return;
-    }
-    if (unlocked.length > 0) {
-      router.push({ pathname: '/sanctuary', params: { reward: unlocked } });
-      return;
-    }
-    router.push('/sanctuary');
-  };
-
   const cradlePan = Gesture.Pan()
     .enabled(onStepCradle != null)
     .activeOffsetX([-28, 28])
@@ -415,7 +437,7 @@ function OccupiedNest({
       <ScrollView key={pet.id} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
         <GestureDetector gesture={cradlePan}>
           <View style={styles.content}>
-            <ClosedNest nickname={pet.nickname} onClear={abandonActivePet} />
+            <ClosedNest nickname={pet.nickname} onClear={onClear} />
           </View>
         </GestureDetector>
       </ScrollView>
@@ -567,16 +589,6 @@ function OccupiedNest({
           }}
         />
       </View>
-
-      <HatchingCeremony
-        visible={snapshot.isReadyToHatch && !pet.isHatched && !snapshot.isUnviable}
-        nickname={pet.nickname}
-        speciesId={species.id}
-        onComplete={(name) => {
-          markHatched();
-          placeInSanctuary(name);
-        }}
-      />
     </ScrollView>
   );
 }

@@ -1,7 +1,7 @@
 # Vorschau der Entwicklungsstadien
 
 - `index.html`: interaktiv im Browser. Art wählen, Wachstum abspielen oder schieben, Henne/Hahn, hell/dunkel.
-- `schlupf.html`: die Schlüpf-Zeremonie zum Tippen oder automatisch, mit Ton. Erzeugt mit `node scripts/rearing/render-hatching-preview.cjs`; Zeiten, Federn, Risse, Texte und Lautstärken kommen aus dem App-Code. Haptik wird nur angezeigt.
+- `schlupf.html`: die Schlüpf-Zeremonie bis in den Lebensraum, zum Tippen oder automatisch, mit Ton, als erster Schlupf oder Wiederholung. Erzeugt mit `node scripts/rearing/render-hatching-preview.cjs`; Schale, Bruchstücke, Bühne, Zeiten, Texte und Lautstärken kommen aus dem App-Code. Haptik wird nur angezeigt, die Aufzuchtansicht nur angedeutet.
 - `alle-stadien.png`, `alle-stadien-dunkel.png`: alle Arten auf einen Blick.
 - `silkie_chicken.png`, `bearded_dragon.png`, `corn_snake.png`: je Art.
 - `befinden.png`: dünn, rundlich, schmutzig und geschwächt.
@@ -21,3 +21,9 @@ Alles wird aus den echten App-Figuren erzeugt: `node scripts/rearing/render-stag
 | Kornnatter | eckige Sattelflecken, stumpfer Schwanz | runde Flecken, spitz auslaufender Schwanz |
 | Geschwächte Tiere | Hintergrund schien durch den Körper | blassere Farben statt Transparenz |
 | Hintergrund | schwebendes Blatt, Knick im Hügel, Tiere neben Stein und Nest | Pflanze am Boden, weiche Hügel, Tiere stehen richtig auf |
+
+## Schlupf
+
+- Am 27.12.2026 im iOS-Simulator aufgezeichnet: Seidenhuhn, Kornnatter und Wachtel. Zwischen Zeremonie und Aufzucht bleibt das Tier an derselben Stelle. Auf einem iPhone noch nicht geprüft.
+- Alle 20 Eier haben eigene Risse und Bruchstücke, berechnet aus ihrer Form.
+- Die Zeremonie liegt als Ebene über allen Ansichten. Als Systemfenster ließ iOS kurz das leere Nest durchscheinen.

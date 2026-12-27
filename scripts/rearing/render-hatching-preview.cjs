@@ -3,22 +3,27 @@
  *
  *   node scripts/rearing/render-hatching-preview.cjs
  *
- * Egg, cracks, light and animal are the app's own components. Timings, springs and cracks are read from
- * HatchingCeremony.tsx, and the build stops if that file no longer matches.
+ * Egg, cracks, shell pieces, light, animal and habitat are the app's own components, and the pieces fly
+ * by the app's own function. Timings and springs are read from HatchingCeremony.tsx, and the build stops if that file no longer matches.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 
-require('./app-in-node.cjs');
+const { setScheme } = require('./app-in-node.cjs');
 
 const root = path.resolve(__dirname, '../..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 const { RearingAnimalFigure } = require('@/components/rearing/figures/RearingAnimalFigure');
-const { HATCH_CRACKS, HatchCracks, HatchGlow, hatchGlowOrigin } = require('@/components/HatchShell');
-const { SpeciesEggArt } = require('@/components/SpeciesEggArt');
+const { HabitatBackdrop } = require('@/components/rearing/HabitatBackdrop');
+const stage = require('@/components/rearing/rearingStage');
+const { HATCH_SCALE, HatchCracks, HatchGlow, hatchGlowOrigin, HatchShards } = require('@/components/HatchShell');
+const { BURST_SECONDS, shardPose, shellFracture } = require('@/components/hatchShellGeometry');
+const { resolveVisualScale } = require('@/domain/rearing/phases');
+const { getRearingProfile } = require('@/data/rearing');
+const { SpeciesEggArt, SpeciesEggShadow } = require('@/components/SpeciesEggArt');
 const { NestPalette } = require('@/constants/nest');
 const { getSpeciesConfig } = require('@/data/species');
 const { de } = require('@/i18n/de');
@@ -37,7 +42,9 @@ const spring = (name) => {
 };
 
 const [taps] = pick(ceremony, /HATCH_BREAKTHROUGH_TAPS = (\d+)/);
-if (HATCH_CRACKS.length !== taps) throw new Error('Expected one crack per tap');
+/** A prefix per layer keeps gradient and clip IDs apart on one page. */
+const draw = (component, props, identifierPrefix) =>
+  renderToStaticMarkup(React.createElement(component, props), { identifierPrefix });
 
 const config = {
   taps,
@@ -47,11 +54,22 @@ const config = {
   tiltOutMs: pick(ceremony, /TILT_OUT_MS = (\d+)/)[0],
   tiltBack: spring('TILT_BACK'),
   glow: pick(ceremony, /to: ([\d.]+), duration: (\d+)[\s\S]*?to: ([\d.]+), duration: (\d+)/),
+  burstSeconds: BURST_SECONDS,
+  shellScale: HATCH_SCALE,
+  shardPose: shardPose.toString(),
+  eggBottom: pick(ceremony, /EGG_BOTTOM = (\d+)/)[0],
+  eggBase: 144 * HATCH_SCALE,
+  figure: { size: stage.REARING_FIGURE_SIZE, feet: pick(ceremony, /FEET = (\d+)/)[0] },
+  stageHeight: stage.REARING_STAGE_HEIGHT,
+  topBar: stage.REARING_TOP_BAR_HEIGHT,
+  habitatMs: pick(ceremony, /HABITAT_MS = (\d+)/)[0],
+  introMs: pick(ceremony, /intro\.value = withTiming\(0, \{ duration: (\d+)/)[0],
+  flare: pick(ceremony, /burst\.value \/ ([\d.]+)\)[\s\S]*?spread \* ([\d.]+)/),
+  emergeDelayMs: pick(ceremony, /withDelay\((\d+), withSpring\(1, EMERGE_SPRING/)[0],
   headerHeight: pick(ceremony, /HEADER_HEIGHT = (\d+)/)[0],
   reveal: pick(ceremony, /FadeIn\.duration\((\d+)\)\.delay\((\d+)\)/),
   startScale: pick(ceremony, /creatureScale = useSharedValue\(([\d.]+)\)/)[0],
   scale: spring('EMERGE_SPRING'),
-  eggFadeMs: pick(ceremony, /eggOpacity\.value = withTiming\(0, \{ duration: (\d+)/)[0],
   creatureFadeMs: pick(ceremony, /creatureOpacity\.value = withTiming\(1, \{ duration: (\d+)/)[0],
   sounds: Object.fromEntries(
     ['pip_tap', 'shell_crack', 'hatch_call'].map((id) => [
@@ -64,7 +82,7 @@ const config = {
   ),
   palette: NestPalette,
   text: Object.fromEntries(
-    ['hatch.help', 'hatch.cracking', 'rearing.hatchPeek', 'hatch.tapProgress', 'hatch.tapToAssist', 'hatch.achievement', 'hatch.welcome', 'hatch.emerged', 'hatch.nameLabel', 'rearing.beginRearing'].map((key) => [key, de[key]])
+    ['hatch.help', 'hatch.cracking', 'rearing.hatchPeek', 'hatch.tapProgress', 'hatch.tapToAssist', 'hatch.achievement', 'hatch.welcome', 'hatch.emerged', 'hatch.nameLabel', 'rearing.beginRearing', 'rearing.stage.juvenile'].map((key) => [key, de[key]])
   ),
   species: [
     ['silkie_chicken', 'Seidenhuhn', 'Pünktchen'],
@@ -76,14 +94,32 @@ const config = {
       name,
       nickname,
       // One overlay per tap count, drawn by the app's own component.
-      shells: Array.from({ length: taps + 1 }, (_, count) =>
-        renderToStaticMarkup(React.createElement(HatchCracks, { species, taps: count, open: count >= taps - 1 }))
+      shells: Array.from({ length: taps }, (_, count) =>
+        draw(HatchCracks, { species, taps: count, open: count >= taps - 1 }, 'crack')
       ),
-      glow: renderToStaticMarkup(React.createElement(HatchGlow)),
+      glow: draw(HatchGlow, {}, 'glow'),
       glowOrigin: hatchGlowOrigin(species),
-      egg: renderToStaticMarkup(React.createElement(SpeciesEggArt, { species, width: 196, height: 248 })),
-      animal: renderToStaticMarkup(
-        React.createElement(RearingAnimalFigure, { speciesId: id, stage: 'juvenile', sex: 'unknown', condition: 'thriving', visualScale: 1, size: 210 })
+      egg: draw(SpeciesEggArt, { species, width: 196, height: 248, shadow: false }, 'egg'),
+      shadow: draw(SpeciesEggShadow, { species, width: 196, height: 248 }, 'shadow'),
+      shards: shellFracture(species).shards.map(({ tip, vx, vy, spin, landsAt }) => ({ tip, vx, vy, spin, landsAt })),
+      pieces: draw(HatchShards, { species, seconds: { value: 0 } }, 'piece'),
+      animal: draw(
+        RearingAnimalFigure,
+        {
+          speciesId: id,
+          stage: 'juvenile',
+          sex: 'unknown',
+          condition: 'thriving',
+          visualScale: resolveVisualScale(0, getRearingProfile(id).adultScaleMultiplier),
+          size: stage.REARING_FIGURE_SIZE,
+        },
+        'animal'
+      ),
+      habitat: Object.fromEntries(
+        ['light', 'dark'].map((scheme) => {
+          setScheme(scheme);
+          return [scheme, draw(HabitatBackdrop, { scene: getRearingProfile(id).habitatScene, stage: 'juvenile' }, 'habitat')];
+        })
       ),
     };
   }),

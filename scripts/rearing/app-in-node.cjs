@@ -23,7 +23,15 @@ const Group = ({ origin, x = 0, y = 0, rotation = 0, scale = 1, scaleX = scale, 
   return h('g', { ...rest, transform }, children);
 };
 const svgTags = { Svg: 'svg', Circle: 'circle', Defs: 'defs', Ellipse: 'ellipse', G: Group, LinearGradient: 'linearGradient', RadialGradient: 'radialGradient', Path: 'path', Rect: 'rect', Stop: 'stop', ClipPath: 'clipPath' };
+// Shared values are read once. The previews move these layers with their own script.
+const Still = ({ style, children }) => {
+  const { transform, transformOrigin, ...rest } = flat(style);
+  const origin = Array.isArray(transformOrigin) ? transformOrigin.map((v) => (typeof v === 'number' ? `${v}px` : v)).join(' ') : transformOrigin;
+  const move = (transform ?? []).map((step) => Object.entries(step).map(([key, v]) => `${key}(${typeof v === 'number' && key.startsWith('translate') ? `${v}px` : v})`)).join(' ');
+  return h('div', { style: { ...rest, transformOrigin: origin, transform: move || undefined } }, children);
+};
 const stubs = {
+  'react-native-reanimated': { __esModule: true, default: { View: Still }, useAnimatedStyle: (style) => style() },
   'react-native': {
     View,
     Animated: { View: Breathing },

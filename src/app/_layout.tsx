@@ -4,6 +4,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { HatchingCeremonyHost } from '@/components/HatchingCeremonyHost';
 import { NestPalette } from '@/constants/nest';
 import { BondRewardCelebration } from '@/components/BondRewardCelebration';
 import { LanguageWelcome } from '@/components/language-choice';
@@ -117,13 +118,15 @@ function RootNavigator({ needsLanguage }: { needsLanguage: boolean }) {
         />
         <Stack.Screen
           name="rearing/[specimenId]"
-          options={{
+          options={({ route }) => ({
             headerShown: false,
-            animation: 'fade',
+            // The hatching ceremony covers this arrival and fades out itself.
+            animation: (route.params as { from?: string } | undefined)?.from === 'hatch' ? 'none' : 'fade',
             contentStyle: { backgroundColor: canvas },
-          }}
+          })}
         />
       </Stack>
+      <HatchingCeremonyHost />
       <BondRewardCelebration />
       <FirstRunWelcome />
       </SettingsMenuProvider>
