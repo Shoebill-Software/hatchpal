@@ -653,7 +653,6 @@ function FormStage({
         importantForAccessibility={mode === 'adult' ? 'no-hide-descendants' : 'yes'}
         style={[styles.figureAnchor, babyShift]}>
         <Animated.View style={[styles.scaler, babyScaleStyle]}>
-          <View style={[styles.shadow, { backgroundColor: palette.amber }]} />
           <GrowthSilhouette
             speciesId={species.id}
             stage="juvenile"
@@ -671,7 +670,6 @@ function FormStage({
         importantForAccessibility={mode === 'baby' ? 'no-hide-descendants' : 'yes'}
         style={[styles.figureAnchor, adultShift]}>
         <Animated.View style={[styles.scaler, adultScaleStyle]}>
-          <View style={[styles.shadow, { backgroundColor: accent }]} />
           <GrowthSilhouette
             speciesId={species.id}
             stage="adult"
@@ -1169,14 +1167,6 @@ const styles = StyleSheet.create({
   scaler: {
     alignItems: 'center',
     transformOrigin: 'bottom',
-  },
-  shadow: {
-    position: 'absolute',
-    bottom: -2,
-    width: '72%',
-    height: 5,
-    borderRadius: '50%',
-    opacity: 0.25,
   },
   captionRow: {
     flexDirection: 'row',
