@@ -66,11 +66,16 @@ svg{display:block}
 /* Noon */
 .grow{background:var(--land);transition:background-color .7s;padding-top:clamp(70px,10vw,150px);padding-bottom:clamp(50px,7vw,110px)}
 .grow header{display:grid;grid-template-columns:1.15fr 1fr;gap:24px clamp(32px,6vw,110px);align-items:end}
+.about{display:grid}
+.about p{grid-area:1/1;visibility:hidden}
+.about .now{visibility:visible}
 .picks{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:clamp(28px,4vw,52px)}
 .picks button{min-height:44px;font:400 clamp(18px,1.6vw,23px)/44px var(--serif);background:linear-gradient(currentColor,currentColor) 0 82%/0 2px no-repeat;transition:background-size .35s cubic-bezier(.2,.8,.2,1)}
 .picks button[aria-pressed=true]{background-size:100% 2px}
 @media(hover:hover){.picks button:hover{background-size:100% 2px}}
 .lineup{--u:min(31vw,500px);display:flex;justify-content:space-between;align-items:flex-end;margin-top:clamp(10px,2vw,30px)}
+/* Low animals leave the top third of their drawing empty. */
+.lineup.low{margin-top:calc(var(--u)*-.27)}
 .lineup figure{width:calc(var(--u)*var(--size))}
 .lineup .breathe>svg{width:100%;height:auto;overflow:visible}
 .lineup figcaption{text-align:center;font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums;margin-top:-2%}
@@ -84,6 +89,7 @@ svg{display:block}
 .sand .plants{opacity:0}
 .plants svg{position:absolute;width:clamp(52px,6vw,88px);overflow:visible}
 .grow>:not(.plants){position:relative}
+.picks{z-index:1}
 
 /* Afternoon: a walk along the breeding time. Every egg lies at the day it hatches. */
 .walk{padding:0;background:#DCEEF0;color:var(--ink);--day:max(5.6vw,38px);--line:38vw;--fig:clamp(170px,23vw,350px)}
@@ -164,8 +170,9 @@ footer>*{line-height:44px}footer span{margin-right:auto}
   .nest,.say{left:50%}.nest{--s:1.16;bottom:100px}
   .grow header,.more,.pass,.private{grid-template-columns:1fr}
   .grow{padding-top:44px}
-  .picks{justify-content:space-between;gap:0 8px}.picks button{font-size:17px}
-  .lineup{--u:36vw;margin-inline:-8px;margin-top:26px}
+  .picks{gap:0 clamp(10px,4vw,22px)}.picks button{font-size:15px}
+  .plants svg:nth-child(1),.plants svg:nth-child(5){display:none}
+  .lineup{--u:36vw;margin-inline:-8px;margin-top:26px}.lineup.low{margin-top:calc(26px - var(--u)*.27)}
   .lineup figcaption{font-size:14px}
   .free .clutch{grid-template-columns:repeat(3,1fr)}
   .more .clutch{grid-template-columns:repeat(2,1fr)}
@@ -219,7 +226,7 @@ footer>*{line-height:44px}footer span{margin-right:auto}
   <div class="plants" aria-hidden="true"><svg viewBox="0 0 80 50" style="left:44%;top:9%"><path d="M20 44q-3-20-12-31M24 44q1-24-1-39M28 44q6-18 17-26" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/><circle cx="66" cy="36" r="6" fill="#FFFDF5"/><circle cx="66" cy="36" r="2.4" fill="#F0B94A"/></svg><svg viewBox="0 0 80 50" style="left:91%;top:15%"><path d="M20 44q-3-20-12-31M24 44q1-24-1-39M28 44q6-18 17-26" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/><circle cx="66" cy="36" r="6" fill="#FFFDF5"/><circle cx="66" cy="36" r="2.4" fill="#F0B94A"/></svg><svg viewBox="0 0 80 50" style="left:26%;top:60%"><path d="M20 44q-3-20-12-31M24 44q1-24-1-39M28 44q6-18 17-26" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/><circle cx="66" cy="36" r="6" fill="#FFFDF5"/><circle cx="66" cy="36" r="2.4" fill="#F0B94A"/></svg><svg viewBox="0 0 80 50" style="left:57%;top:57%"><path d="M20 44q-3-20-12-31M24 44q1-24-1-39M28 44q6-18 17-26" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/><circle cx="66" cy="36" r="6" fill="#FFFDF5"/><circle cx="66" cy="36" r="2.4" fill="#F0B94A"/></svg><svg viewBox="0 0 80 50" style="left:2%;top:88%"><path d="M20 44q-3-20-12-31M24 44q1-24-1-39M28 44q6-18 17-26" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/><circle cx="66" cy="36" r="6" fill="#FFFDF5"/><circle cx="66" cy="36" r="2.4" fill="#F0B94A"/></svg><svg viewBox="0 0 80 50" style="left:56%;top:92%"><path d="M20 44q-3-20-12-31M24 44q1-24-1-39M28 44q6-18 17-26" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/><circle cx="66" cy="36" r="6" fill="#FFFDF5"/><circle cx="66" cy="36" r="2.4" fill="#F0B94A"/></svg><svg viewBox="0 0 80 50" style="left:88%;top:89%"><path d="M20 44q-3-20-12-31M24 44q1-24-1-39M28 44q6-18 17-26" fill="none" stroke="#6C9A60" stroke-width="3.6" stroke-linecap="round"/><circle cx="66" cy="36" r="6" fill="#FFFDF5"/><circle cx="66" cy="36" r="2.4" fill="#F0B94A"/></svg></div>
   <header>
     <h2>Schlüpfen ist erst der Anfang.</h2>
-    <p>Danach fütterst du, machst sauber und schaust zu, wie dein Tier wächst. Vom Schlupf bis zum erwachsenen Tier vergehen <span id="days">{{REARING_DAYS}}</span> Tage.</p>
+    <div class="about" aria-live="polite">{{ABOUT}}</div>
   </header>
   <div class="picks" role="group" aria-label="Tierart">{{PICKS}}</div>
   {{LINEUPS}}
@@ -416,9 +423,9 @@ picks.forEach((button) => {
       const on = other === button, lineup = $(other.dataset.for);
       other.setAttribute('aria-pressed', on);
       lineup.hidden = !on;
+      $(other.dataset.for.replace('lineup', 'about')).classList.toggle('now', on);
       if (!on) return;
       lineup.classList.add('enter');
-      $('days').textContent = lineup.dataset.days;
       $('grow').classList.toggle('sand', lineup.dataset.land === 'sand');
       document.documentElement.style.setProperty('--land', LAND[lineup.dataset.land]);
     });

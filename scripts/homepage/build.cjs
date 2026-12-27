@@ -26,8 +26,14 @@ const { speciesText } = require('@/i18n/species-text');
 
 const { SPECIES_FIGURES } = require('@/components/rearing/figures/speciesFigures');
 
-const RAISED = ['silkie_chicken', 'bearded_dragon', 'corn_snake'];
 const STAGE = { juvenile: 'Jungtier', subadult: 'Halbwüchsig', adult: 'Erwachsen' };
+// The app can raise the silkie today. The other two are drawn but cannot be raised yet, so the page
+// says so and shows no weights. Their days come from docs/rearing-phase-plan.md, chapter 4.1 and 5.
+const GROWN = [
+  { id: 'silkie_chicken', land: 'meadow' },
+  { id: 'saltwater_crocodile', land: 'sand', days: 1095, last: 'Selbstständig', until: 'Ein Leistenkrokodil braucht 1095 Tage, bis es allein zurechtkommt.' },
+  { id: 'platypus', land: 'meadow', days: 365, until: 'Ein Schnabeltier ist nach 365 Tagen erwachsen.' },
+];
 const TAPS = 6;
 
 let layer = 0;
@@ -56,19 +62,28 @@ const cracks = Array.from({ length: TAPS }, (_, taps) =>
 ).join('');
 
 // --- Growth ------------------------------------------------------------------------------------
-const lineup = (id, index) => {
+const RAISABLE = GROWN.filter(({ id }) => getRearingProfile(id)).map(({ id }) => id);
+if (RAISABLE.join() !== 'silkie_chicken') throw new Error('More of these animals can be raised now. Update GROWN first.');
+const lineup = ({ id, land, days, last }, index) => {
   const profile = getRearingProfile(id);
   const animals = [0, 0.5, 1].map((progress) => {
     const stage = resolveRearingStage(progress);
-    const size = figureScale(resolveVisualScale(progress, profile.adultScaleMultiplier));
-    const figure = animal(id, stage, 'female');
-    return `<figure style="--size:${size.toFixed(3)}"><div class="breathe" role="img" aria-label="${name(id)}, ${STAGE[stage]}">${figure}</div><figcaption><b>${STAGE[stage]}</b>Tag ${Math.round(progress * profile.rearingDays)}<br>${weight(interpolateWeightGrams(progress, profile.weightAnchors))}</figcaption></figure>`;
+    const label = (progress === 1 && last) || STAGE[stage];
+    const size = figureScale(resolveVisualScale(progress, profile?.adultScaleMultiplier));
+    const grams = profile ? `<br>${weight(interpolateWeightGrams(progress, profile.weightAnchors))}` : '';
+    return `<figure style="--size:${size.toFixed(3)}"><div class="breathe" role="img" aria-label="${name(id)}, ${label}">${animal(id, stage, 'female')}</div><figcaption><b>${label}</b>Tag ${Math.round(progress * (profile?.rearingDays ?? days))}${grams}</figcaption></figure>`;
   });
-  return `<div class="lineup" id="lineup-${id}" data-days="${profile.rearingDays}" data-land="${profile.habitatScene === 'terrarium' ? 'sand' : 'meadow'}"${index ? ' hidden' : ''}>${animals.join('')}</div>`;
+  return `<div class="lineup${profile ? '' : ' low'}" id="lineup-${id}" data-land="${land}"${index ? ' hidden' : ''}>${animals.join('')}</div>`;
 };
-const picks = RAISED
-  .map((id, index) => `<button type="button" data-for="lineup-${id}" aria-pressed="${!index}">${name(id)}</button>`)
+const picks = GROWN
+  .map(({ id }, index) => `<button type="button" data-for="lineup-${id}" aria-pressed="${!index}">${name(id)}</button>`)
   .join('');
+const about = GROWN.map(({ id, until }, index) => {
+  const text = until
+    ? `${until} Aufziehen kannst du es noch nicht. Den Anfang machen Seidenhuhn, Bartagame und Kornnatter.`
+    : `Danach fütterst du, machst sauber und schaust zu, wie dein Tier wächst. Ein Seidenhuhn ist nach ${getRearingProfile(id).rearingDays} Tagen erwachsen.`;
+  return `<p id="about-${id}"${index ? '' : ' class="now"'}>${text}</p>`;
+}).join('');
 
 // --- Walk along the breeding time ---------------------------------------------------------------
 const WALK = ['platypus', 'mandarin_duck', 'green_sea_turtle', 'emperor_penguin', 'saltwater_crocodile'];
@@ -93,7 +108,7 @@ const values = {
   FONT: fs.readFileSync(path.join(__dirname, 'font/young-serif.woff2')).toString('base64'),
   SILKIE_DAYS: silkie.incubationDays,
   TURTLE_DAYS: getSpeciesConfig('green_sea_turtle').incubationDays,
-  REARING_DAYS: getRearingProfile('silkie_chicken').rearingDays,
+  ABOUT: about,
   EGG_SHADOW: draw(SpeciesEggShadow, { species: silkie, width: 196, height: 248 }),
   EGG: egg('silkie_chicken', 196, 248, false),
   CRACKS: cracks,
@@ -101,7 +116,7 @@ const values = {
   CHICK: animal('silkie_chicken', 'juvenile', 'unknown', 244),
   SHARDS: draw(HatchShards, { species: silkie, seconds: { value: 0 } }),
   PICKS: picks,
-  LINEUPS: RAISED.map(lineup).join(''),
+  LINEUPS: GROWN.map(lineup).join(''),
   FREE: clutch(FREE_STARTER_IDS),
   EARNED: clutch(EARNABLE_SPECIES_IDS),
   RESERVE: clutch(RESERVE_SPECIES_IDS),
