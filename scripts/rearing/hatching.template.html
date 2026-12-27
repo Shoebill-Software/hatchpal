@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HatchPal · Schlupf</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:32px 20px;font:16px/1.45 -apple-system,system-ui,sans-serif;background:#ECE6D8;color:#33291E}
+body.dark{background:#0A1514;color:#F1E9DB}
+main{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;align-items:flex-start;max-width:900px;margin:auto}
+.phone{width:390px;max-width:100%;min-height:720px;border-radius:44px;background:var(--background);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:48px 24px;text-align:center}
+.phone p{margin:0}
+.kicker{font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--textMuted)}
+.title{font:700 28px/34px Georgia,serif}
+.progress{font-size:13px;font-weight:700;color:var(--textMuted)}
+.stage{position:relative;width:240px;height:270px;margin-top:8px;padding:0;border:0;background:none;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}
+.stage:disabled{cursor:default}
+.layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.egg{position:relative;width:196px;height:248px}
+.egg svg{position:absolute;inset:0}
+@keyframes breathe{50%{transform:scaleY(1.028)}}
+.breathe{animation:breathe 3.8s ease-in-out infinite}
+.dots{display:flex;gap:8px;margin-top:4px}
+.dots i{width:10px;height:10px;border-radius:5px;background:var(--progressTrack)}
+.dots i.on{background:var(--progressFill)}
+.assist{margin-top:16px!important;font-size:18px;font-weight:700}
+.assist.hint{color:var(--action)}
+.reveal{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:8px;width:100%}
+.achievement{font-size:12px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--action)}
+.welcome{font:700 24px/30px Georgia,serif}
+.emerged{font-size:14px;font-weight:600;color:var(--textMuted)}
+.reveal label{margin-top:4px;font-size:12px;font-weight:700;color:var(--textMuted);width:100%}
+.reveal input{display:block;width:100%;min-height:48px;margin-top:8px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:700 16px system-ui;text-align:center}
+.begin{display:flex;align-items:center;justify-content:center;min-width:240px;min-height:52px;margin-top:8px;border-radius:14px;background:var(--action);color:var(--actionText);font-weight:700;text-decoration:none}
+[hidden]{display:none!important}
+aside{flex:1 1 300px;max-width:400px}
+h1{font:700 32px/1.2 Georgia,serif;margin:0 0 20px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+aside button{font:600 15px system-ui;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #B8A88C;background:none;color:inherit;cursor:pointer}
+aside button[aria-pressed=true],#play{background:#A65F2B;border-color:#A65F2B;color:#fff}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #4B8FA3;outline-offset:2px}
+ol{list-style:none;margin:24px 0;padding:0}
+li{display:grid;grid-template-columns:28px 1fr;padding:9px 0;border-top:1px solid #B8A88C66;opacity:.5}
+li.done{opacity:1}
+li b{display:block}
+aside a{color:inherit}
+@media(prefers-reduced-motion:reduce){.breathe{animation:none}}
+</style>
+<body>
+<main>
+<div class="phone" id="phone">
+  <p class="kicker before" id="kicker"></p>
+  <p class="title before" id="title"></p>
+  <p class="progress before" id="progress"></p>
+  <button class="stage" id="stage">
+    <span class="layer" id="eggLayer"><span class="egg" id="egg"></span></span>
+    <span class="layer" id="animal"></span>
+  </button>
+  <div class="dots" id="dots"></div>
+  <p class="assist before" id="assist"></p>
+  <div class="reveal" id="reveal" hidden>
+    <p class="achievement" id="achievement"></p>
+    <p class="welcome" id="welcome" aria-live="polite"></p>
+    <p class="emerged" id="emerged"></p>
+    <label><span id="nameLabel"></span><input id="name" maxlength="24" autocomplete="off"></label>
+    <a class="begin" id="begin" href="index.html"></a>
+  </div>
+</div>
+<aside>
+  <h1>Schlupf</h1>
+  <div class="bar" id="species"></div>
+  <div class="bar"><button id="play">Automatisch abspielen</button><button id="reset">Von vorn</button></div>
+  <div class="bar"><button id="sound" aria-pressed="true">Ton an</button><button id="theme">Dunkel</button></div>
+  <ol id="log"></ol>
+  <a href="index.html">Wachstum ansehen</a>
+</aside>
+</main>
+<script>
+const C = /*DATA*/;
+const $ = (id) => document.getElementById(id);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let current = C.species[0], taps = 0, theme = 'light', sound = true;
+let hintTimer, autoTimer, playTimer;
+
+// --- Same motion as Reanimated: a spring with mass, and eased timing -------------------------
+function motion(value, paint) {
+  let frame = 0, velocity = 0;
+  const stop = () => cancelAnimationFrame(frame);
+  const run = (tick) => {
+    stop();
+    let last = performance.now();
+    const loop = (now) => {
+      const dt = Math.min(Math.max(now - last, 0), 64) / 1000;
+      last = now;
+      const finished = tick(dt);
+      paint(value);
+      if (!finished) frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+  };
+  return {
+    set(next) { stop(); velocity = 0; value = next; paint(value); },
+    spring(to, { damping, stiffness, mass }, done) {
+      if ((to - value) * velocity < 0) velocity = 0;
+      const energy = () => stiffness * (value - to) ** 2 + mass * velocity ** 2;
+      const start = stiffness * (value - to) ** 2;
+      const omega0 = Math.sqrt(stiffness / mass);
+      const zeta = damping / (2 * Math.sqrt(stiffness * mass));
+      const omega1 = omega0 * Math.sqrt(1 - zeta * zeta);
+      run((dt) => {
+        const x = value - to, k = zeta * omega0;
+        const e = Math.exp(-k * dt), s = Math.sin(omega1 * dt), c = Math.cos(omega1 * dt);
+        const moved = e * (s * ((velocity + k * x) / omega1) + x * c);
+        velocity = -k * moved + e * (c * (velocity + k * x) - omega1 * x * s);
+        value = to + moved;
+        if (start && energy() / start > 6e-9) return false;
+        value = to; velocity = 0;
+        if (done) { paint(value); done(); }
+        return !done;
+      });
+    },
+    timing(to, duration, easing) {
+      const from = value;
+      let elapsed = 0;
+      run((dt) => {
+        elapsed = Math.min(elapsed + dt * 1000, duration);
+        value = from + (to - from) * easing(elapsed / duration);
+        return elapsed === duration;
+      });
+    },
+  };
+}
+const outCubic = (t) => 1 - (1 - t) ** 3;
+const inOutQuad = (t) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2);
+const tilt = motion(0, (v) => { $('eggLayer').style.transform = `rotate(${v}deg)`; });
+const eggOpacity = motion(1, (v) => { $('eggLayer').style.opacity = v; });
+const scale = motion(C.startScale, (v) => { $('animal').style.transform = `scale(${v})`; });
+const opacity = motion(0, (v) => { $('animal').style.opacity = v; });
+
+const cue = (tap) => (tap >= C.taps ? 'hatch_call' : tap % 2 === 0 ? 'shell_crack' : 'pip_tap');
+const CUE_NAME = { pip_tap: 'leises Picken', shell_crack: 'Schale knackt', hatch_call: 'Schlüpfruf' };
+const haptic = (tap) => (tap >= C.taps ? 'Erfolg' : tap === C.taps - 1 ? 'leicht' : 'mittel');
+const what = (tap) =>
+  tap >= C.taps ? 'Ei verschwindet, Jungtier erscheint' : tap === C.taps - 1 ? 'Riss und Lichtpunkt' : 'Riss, das Ei kippt';
+
+function playCue(id) {
+  if (!sound) return;
+  const audio = new Audio(C.sounds[id].src);
+  audio.volume = C.sounds[id].volume;
+  audio.play().catch(() => undefined);
+}
+
+function assist() {
+  if (taps >= C.taps) return;
+  taps++;
+  playCue(cue(taps));
+  render();
+  if (taps < C.taps) {
+    if (!reduceMotion) tilt.spring(taps % 2 === 0 ? -5 : 5, C.tilt, () => tilt.spring(0, C.tiltBack));
+    return armTimers();
+  }
+  clearTimers();
+  if (reduceMotion) { eggOpacity.set(0); opacity.set(1); scale.set(1); return; }
+  eggOpacity.timing(0, C.eggFadeMs, outCubic);
+  opacity.timing(1, C.creatureFadeMs, inOutQuad);
+  scale.spring(1, C.scale);
+}
+
+function clearTimers() { clearTimeout(hintTimer); clearTimeout(autoTimer); $('assist').classList.remove('hint'); }
+function armTimers() {
+  clearTimers();
+  hintTimer = setTimeout(() => $('assist').classList.add('hint'), C.hintMs);
+  autoTimer = setTimeout(assist, C.autoMs);
+}
+function stopPlaying() { clearTimeout(playTimer); playTimer = null; $('play').textContent = 'Automatisch abspielen'; }
+
+function reset() {
+  stopPlaying();
+  clearTimers();
+  taps = 0;
+  tilt.set(0); eggOpacity.set(1); scale.set(C.startScale); opacity.set(0);
+  $('animal').innerHTML = current.animal;
+  $('name').value = current.nickname;
+  render();
+}
+
+function render() {
+  const out = taps >= C.taps, peek = taps === C.taps - 1, t = C.text;
+  const fill = (key, values) => t[key].replace(/{{(\w+)}}/g, (_, name) => values[name]);
+  for (const [key, value] of Object.entries(C.palette[theme])) $('phone').style.setProperty(`--${key}`, value);
+  document.body.className = theme;
+  $('egg').innerHTML = `${current.egg}<svg width="196" height="248" viewBox="0 0 196 248">${C.cracks
+    .slice(0, taps)
+    .map((d, i) => `<path d="${d}" stroke="${current.crack}" stroke-width="${i > 3 ? 2.6 : 1.8}" stroke-linecap="round" fill="none"/>`)
+    .join('')}${peek ? '<circle cx="98" cy="76" r="10" fill="#FFF7D6" opacity=".85"/>' : ''}</svg>`;
+  $('kicker').textContent = t['hatch.help'];
+  $('title').textContent = peek ? t['rearing.hatchPeek'] : t['hatch.cracking'];
+  $('progress').textContent = fill('hatch.tapProgress', { current: taps, total: C.taps });
+  $('assist').textContent = t['hatch.tapToAssist'];
+  $('stage').disabled = out;
+  $('stage').setAttribute('aria-label', t['hatch.tapToAssist']);
+  document.querySelectorAll('.before').forEach((node) => { node.hidden = out; });
+  $('reveal').hidden = !out;
+  $('achievement').textContent = t['hatch.achievement'];
+  const nickname = $('name').value.trim() || current.nickname;
+  $('welcome').textContent = fill('hatch.welcome', { nickname });
+  $('emerged').textContent = fill('hatch.emerged', { nickname });
+  $('nameLabel').textContent = t['hatch.nameLabel'];
+  $('begin').textContent = t['rearing.beginRearing'];
+  $('dots').innerHTML = C.cracks.map((_, i) => `<i class="${i < taps ? 'on' : ''}"></i>`).join('');
+  $('log').innerHTML = C.cracks
+    .map((_, i) => `<li class="${i < taps ? 'done' : ''}"><span>${i + 1}</span><span><b>${what(i + 1)}</b>Ton: ${CUE_NAME[cue(i + 1)]} · Haptik: ${haptic(i + 1)}</span></li>`)
+    .join('');
+  $('sound').textContent = sound ? 'Ton an' : 'Ton aus';
+  $('sound').setAttribute('aria-pressed', sound);
+  $('theme').textContent = theme === 'light' ? 'Dunkel' : 'Hell';
+  C.species.forEach((item) => item.button.setAttribute('aria-pressed', item === current));
+}
+
+C.species.forEach((item) => {
+  item.button = document.createElement('button');
+  item.button.textContent = item.name;
+  item.button.onclick = () => { current = item; reset(); };
+  $('species').append(item.button);
+});
+$('stage').onclick = () => { stopPlaying(); assist(); };
+$('play').onclick = () => {
+  if (playTimer) return stopPlaying();
+  if (taps >= C.taps) reset();
+  $('play').textContent = 'Pause';
+  const next = () => {
+    assist();
+    if (taps >= C.taps) return stopPlaying();
+    playTimer = setTimeout(next, taps === C.taps - 1 ? 1800 : 1100);
+  };
+  playTimer = setTimeout(next, 400);
+};
+$('reset').onclick = reset;
+$('sound').onclick = () => { sound = !sound; render(); };
+$('theme').onclick = () => { theme = theme === 'light' ? 'dark' : 'light'; render(); };
+$('name').oninput = render;
+reset();
+</script>

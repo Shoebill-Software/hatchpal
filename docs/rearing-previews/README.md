@@ -1,6 +1,7 @@
 # Vorschau der Entwicklungsstadien
 
 - `index.html`: interaktiv im Browser. Art wählen, Wachstum abspielen oder schieben, Henne/Hahn, hell/dunkel.
+- `schlupf.html`: die Schlüpf-Zeremonie zum Tippen oder automatisch, mit Ton. Erzeugt mit `node scripts/rearing/render-hatching-preview.cjs`; Zeiten, Federn, Risse, Texte und Lautstärken kommen aus dem App-Code. Haptik wird nur angezeigt.
 - `alle-stadien.png`, `alle-stadien-dunkel.png`: alle Arten auf einen Blick.
 - `silkie_chicken.png`, `bearded_dragon.png`, `corn_snake.png`: je Art.
 - `befinden.png`: dünn, rundlich, schmutzig und geschwächt.
