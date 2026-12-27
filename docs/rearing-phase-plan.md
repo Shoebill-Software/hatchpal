@@ -1,5 +1,23 @@
 # HatchPal: Plan für die Aufzuchtphase
 
+> ## Oberste Vorgabe: Weltklasse
+>
+> **Die Aufzuchtphase und die gesamte App MÜSSEN extrem hochwertig sein und in der Top-Liga der besten Apps weltweit mitspielen. Jede Design-, Technik- und Gameplay-Entscheidung wird an diesem Anspruch gemessen. Diese Vorgabe steht über allen anderen Anforderungen in dieser Datei.**
+>
+> - **Bei Konflikten** gewinnt die hochwertigere Lösung. Umfang, Tempo und Termin geben nach, nicht die Qualität. Lieber weniger Arten in Spitzenqualität als viele mittelmäßige.
+> - **Prüffrage vor jeder Freigabe:** Würde dieses Detail neben den besten Apps der Welt bestehen? Bei Nein oder Unsicherheit wird es überarbeitet oder weggelassen.
+> - **Der Maßstab umfasst alles:** Bild, Bewegung, Ton, Haptik, Texte, Bedienung, Leistung, Stabilität, Barrierefreiheit und Fairness.
+> - **Bestehende Bereiche**, die an die Aufzucht anschließen, werden auf dasselbe Niveau gebracht.
+> - Hochwertig heißt auch ehrlich, sicher und zuverlässig. Der Anspruch rechtfertigt keine Abstriche bei Datenschutz, Tierwohl, Offline-Nutzung oder fairen Käufen.
+
+> ## Zweite übergeordnete Vorgabe: Expertenniveau der Umsetzung
+>
+> **Der Agent, der diese Planung umsetzt, ist ein absoluter Experte für UI- und UX-Design und zugleich Softwareingenieur für Apps auf höchstem Niveau. Alle Umsetzungsentscheidungen MÜSSEN diesem Kompetenzniveau entsprechen.**
+>
+> - **Als Designer** beherrscht er Komposition, Typografie, Farbe, Bewegung, Ton, Haptik, Barrierefreiheit und die Plattformregeln. Er prüft sein Ergebnis im laufenden Produkt und überarbeitet es, statt den ersten brauchbaren Entwurf zu akzeptieren.
+> - **Als Ingenieur** liefert er klare Architektur, strikte Typen, verlässliche Daten, flüssige Leistung und aussagekräftige Tests. Er misst, statt zu vermuten.
+> - **Als Verantwortlicher** denkt er mit: Er erkennt schwache Vorgaben, begründet Abweichungen und legt wesentliche Änderungen Bastian vor. Er meldet offen, was nicht geprüft ist oder den Anspruch noch nicht erfüllt.
+
 Stand: 27.12.2026, Codebasis v1.0.14. Dies ist eine Spezifikation ohne Implementierungscode. Sie richtet sich an den Agenten, der das Feature baut.
 
 **Lesehilfe:** „MUSS“ ist verbindlich. „Standard“ ist die empfohlene Vorgabe, solange Bastian nichts anderes entscheidet (Abschnitt 15). **[A]** markiert Annahmen: Spielwerte oder Fachwissen ohne in dieser Recherche belegte Quelle. Sie sind vor dem Release fachlich zu prüfen. Quellen stehen in Abschnitt 17. Abschnitt 16 widerspricht einzelnen Vorgaben bewusst und sollte vor Beginn der Umsetzung gelesen werden.
@@ -794,7 +812,7 @@ Ohne Antwort gelten die Standards.
 | Eigene Pflege für die Aufzucht-Belohnung | drei von fünf Phasen |
 | Bestehende Bewohner | freiwillig fortsetzen, keine rückwirkende Aufzucht-Belohnung |
 | Technik | Skia; Rive nur bei nicht überzeugendem Prototyp |
-| Veröffentlichung | erst mit allen 20 Arten |
+| Veröffentlichung | erst mit allen 20 Arten; reicht die Qualität nicht für alle, geht nach der obersten Vorgabe Qualität vor Umfang (Vorschlag in 16.6) |
 | Preis „Refugium für immer“ | 9,99 € wie im Code; 12,99 € nur nach ausdrücklicher Entscheidung |
 | Kauf-Extras der Aufzucht | Naturfilm und drei Lichtstimmungen im bestehenden Einmalkauf |
 | Einwände aus Abschnitt 16 | vor Phase 2 der Umsetzung annehmen oder ablehnen |
