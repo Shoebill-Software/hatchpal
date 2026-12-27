@@ -13,7 +13,6 @@ import { SpeciesEggArt } from '@/components/SpeciesEggArt';
 import { hexToRgba, useNestPalette, type NestPaletteTokens } from '@/constants/nest';
 import { BottomTabInset, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { visibleArchiveCare } from '@/domain/archiveCare';
-import { isRearingSupported } from '@/data/rearing';
 import { cradleAllowance, SANCTUARY_CRADLE_LIMIT } from '@/domain/cradleCapacity';
 import { priceStringFor, productIdForSpecies, SANCTUARY_PASS_PRODUCT_ID } from '@/domain/entitlements';
 import {
@@ -256,11 +255,7 @@ export default function SanctuaryGalleryScreen() {
                 key={specimen.id}
                 specimen={specimen}
                 palette={palette}
-                onOpenRearing={
-                  isRearingSupported(specimen.speciesId)
-                    ? () => router.push(`/rearing/${specimen.id}` as Href)
-                    : undefined
-                }
+                onOpenRearing={() => router.push(`/rearing/${specimen.id}` as Href)}
               />
             ))}
           </View>
@@ -596,7 +591,7 @@ function ResidentRow({
 }: {
   specimen: HatchedSpecimen;
   palette: NestPaletteTokens;
-  onOpenRearing?: () => void;
+  onOpenRearing: () => void;
 }) {
   const { t, locale } = useTranslation();
   const { commonName } = localizedSpecies(specimen.speciesId, locale);
@@ -638,11 +633,9 @@ function ResidentRow({
         <Text style={[styles.residentMeta, { color: palette.textMuted }]}>
           {t('sanctuary.incubation', { days: specimen.incubationDurationDays })}
         </Text>
-        {onOpenRearing ? (
-          <Text style={[styles.residentMeta, { color: palette.action, fontWeight: '700' }]}>
-            {t('rearing.openRearing')} →
-          </Text>
-        ) : null}
+        <Text style={[styles.residentMeta, { color: palette.action, fontWeight: '700' }]}>
+          {t('rearing.openRearing')} →
+        </Text>
         {temperamentLabel || care.hearts > 0 ? (
           <View style={styles.traits}>
             {temperamentLabel && care.temperament ? (
@@ -682,28 +675,17 @@ function ResidentRow({
     .filter(Boolean)
     .join('. ');
 
-  if (onOpenRearing) {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={a11yLabel}
-        onPress={onOpenRearing}
-        style={({ pressed }) => [
-          styles.resident,
-          { backgroundColor: palette.surface, borderColor: palette.border, opacity: pressed ? 0.86 : 1 },
-        ]}>
-        {content}
-      </Pressable>
-    );
-  }
-
   return (
-    <View
-      accessible
+    <Pressable
+      accessibilityRole="button"
       accessibilityLabel={a11yLabel}
-      style={[styles.resident, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+      onPress={onOpenRearing}
+      style={({ pressed }) => [
+        styles.resident,
+        { backgroundColor: palette.surface, borderColor: palette.border, opacity: pressed ? 0.86 : 1 },
+      ]}>
       {content}
-    </View>
+    </Pressable>
   );
 }
 

@@ -80,6 +80,8 @@ Die Szene ersetzt den Inhalt von `HatchingCeremony`. Sie verwendet das echte Ei 
 
 ### 4.1 Zeitraum je Art
 
+> Überholt, soweit Zahlen abweichen. Es gilt Kapitel 6.6.
+
 `rearingDays` ist unabhängig von `adultMaturationDays`. Bei 16 Arten sind beide gleich. Vier Arten erhalten einen eigenen Wert:
 
 | Art | Bisher | Aufzucht | Abschluss | Begründung |
@@ -109,6 +111,8 @@ Die Szene ersetzt den Inhalt von `HatchingCeremony`. Sie verwendet das echte Ei 
 Der Rückstand ist auf 15 % von `rearingDays` begrenzt. Ein erreichter Schwellenwert geht nie wieder verloren.
 
 ### 4.3 Drei klare Stadien in Echtzeit
+
+> Überholt, soweit Zahlen abweichen. Es gilt Kapitel 6.6.
 
 1. **Drei Entwicklungsstadien:**
    - **Jungtier (0 % bis unter 50 %):** Direkt nach dem Schlupf; klein, rundliche Proportionen, typische Jugendfärbung.
@@ -177,6 +181,8 @@ Vier Grundszenen mit einfacher, artspezifischer Ausstattung: **Stall und Wiese**
 - Bastian gibt den Seidenhuhn-Prototyp frei; danach jede Artengruppe.
 
 ### 5.6 Entwicklungsstadien aller 20 Arten
+
+> Überholt, soweit Zahlen abweichen. Es gilt Kapitel 6.6.
 
 Die Tage zeigen das Erreichen des jeweiligen Stadiums in Echtzeit bei planmäßigem Wachstum (`0 %` = Schlupf, `50 %` = halbwüchsig, `100 %` = erwachsen bzw. selbstständig). Die Beschreibung konzentriert sich bewusst auf **Größe, Proportionen und Grundfärbung**.
 
@@ -354,6 +360,8 @@ Kein Geschlecht anzeigen, wenn es optisch nicht einfach erkennbar ist.
 
 ### 6.1 Reale Fütterung und App-Rhythmus
 
+> Überholt, soweit Zahlen abweichen. Es gilt Kapitel 6.6.
+
 Die unterstützten Arten sind elf Vögel, acht Reptilien und ein Säugetier. Hunde gehören nicht dazu. Reale Fütterungen, die mehrmals pro Stunde stattfinden, werden zu höchstens drei kurzen App-Besuchen pro Tag gebündelt. Eine App-Mahlzeit steht dann für mehrere echte Portionen.
 
 | Art | Reale Gewohnheit | Futterdarstellung | App-Rhythmus |
@@ -382,6 +390,8 @@ Die unterstützten Arten sind elf Vögel, acht Reptilien und ein Säugetier. Hun
 Dottervorrat: Krokodil, Schildkröten und Schlangen bekommen in den ersten Tagen keine Hungeranzeige. Die Texte erklären warum. Lebende Wirbeltiere und blutige Darstellungen sind ausgeschlossen.
 
 ### 6.2 Hygiene
+
+> Überholt, soweit Zahlen abweichen. Es gilt Kapitel 6.6.
 
 „Waschen“ bedeutet je Art etwas anderes. Falsches Waschen wird nicht angeboten.
 
@@ -426,6 +436,8 @@ Dottervorrat: Krokodil, Schildkröten und Schlangen bekommen in den ersten Tagen
 
 ### 6.4 Zustandsmodell
 
+> Überholt, soweit Zahlen abweichen. Es gilt Kapitel 6.6.
+
 Alle Werte sind intern. Die Oberfläche zeigt Sprache und Körperzeichen statt Zahlen.
 
 - **Sättigung 0–100:** Nach einer normalen Mahlzeit 100. Sie sinkt linear und erreicht am nächsten Fütterungszeitpunkt 35. Danach sinkt sie mit gleichem Tempo auf 0.
@@ -458,10 +470,70 @@ Alle Werte sind intern. Die Oberfläche zeigt Sprache und Körperzeichen statt Z
 **Schutzregeln**
 
 - Kein Tod, kein Weglaufen, kein Verlust von Phase, Namen, Belohnung oder Erinnerungen.
-- Nach 72 h ohne Besuch übernimmt die Station: Reserve fällt nicht unter −50, Tempo mindestens 0,8.
+- Nach 72 h ohne Besuch (bei seltener Fütterung später, siehe 6.6) übernimmt die Station: Reserve fällt nicht unter −50, Tempo mindestens 0,8.
 - Urlaubsmodus bis 30 Tage: Bedürfnisse ruhen im guten Zustand, Wachstum läuft mit 1,0 weiter. Zeit im Urlaub zählt nicht als eigene Pflege.
 - Rückkehrtext: „Schön, dass du da bist.“ Niemals „Du hast mich vergessen“.
 - Keine Diagnose und kein Haltungsratgeber für echte Tiere. In den Einstellungen steht ein kurzer Hinweis auf fachkundige Beratung. Wildtiere werden als Tiere einer Aufzuchtstation gezeigt, nicht als Haustiere.
+
+### 6.6 Geprüfte Pflegepläne aller 20 Arten (27.12.2026)
+
+**Dieses Kapitel gilt.** Wo 4.1, 4.3, 5.6, 6.1, 6.2, 6.4, 6.5 oder Kapitel 16 andere Zahlen nennen, sind sie überholt. Die Werte stehen in `src/data/rearing/index.ts`.
+
+Es sind Spielwerte auf Grundlage von Fachquellen, keine Haltungsanleitung. Eine Prüfung durch eine Tierärztin oder einen Tierpfleger steht noch aus.
+
+**Was sich geändert hat und warum**
+
+| Vorher | Jetzt | Grund |
+|---|---|---|
+| „Halbwüchsig“ bei jeder Art nach der Hälfte der Zeit | eigener Tag je Art | Eine Drossel fliegt nach zwei Wochen, ein Wanderfalke nach 40 Tagen. Die Hälfte der Zeit traf fast nie zu. |
+| Größe wuchs gleichmäßig mit der Zeit | Größe folgt dem Gewicht (Kubikwurzel) | Ein Falke ist beim ersten Flug ausgewachsen, ein Krokodil noch lange nicht. |
+| Eine Hygieneart je Tier | Hygiene wechselt mit dem Alter | Ein nacktes Küken badet nicht. Junge Küken fressen Sand oder können ertrinken. |
+| Futter und Hygiene nach Alter in Tagen | nach Wachstumstagen | Ein Tier, das zurückliegt, wird wie das jüngere Tier versorgt, das es noch ist. |
+| Hungerreserve nach Tiergruppen | eigene Reserve je Art | Eine Drossel verliert in Tagen an Gewicht, ein Python in Monaten. |
+| Station übernimmt immer nach 72 h | Fütterungsabstand + 24 h, mindestens 72 h (höchstens 15 Tage) | Pünktlich gefütterte Schlangen galten als verlassen und verloren ihre Belohnung. |
+| Stockente 365 Tage | 180 Tage | Das Prachtkleid kommt im ersten Herbst. |
+| Strauß und Emu mit Dotterpause | Futter ab dem ersten Tag | Küken sollen früh fressen, damit der Dotter abgebaut wird. |
+| Allgemeine Futternamen | Futter nach Art und Alter | Küken, Junghenne und Ente brauchen unterschiedlich viel Eiweiß. |
+| Keine Erklärung | zwei kurze Pflegehinweise je Art in der Aufzuchtansicht | Man versteht, warum ein Tier etwas braucht. |
+
+Mehr als zwei Besuche am Tag verlangt die App nie. Bei Nestlingen steht ein Besuch deshalb für mehrere echte Fütterungen.
+
+**Die Pläne**
+
+„Reserve“ ist die Zeit in Tagen, in der die Körperreserve nach Ende der Schonfrist von 0 auf −100 fällt.
+
+| Art | Halbwüchsig / fertig (Tag) | Futter | Hygiene | Reserve | Warum |
+|---|---|---|---|---|---|
+| Seidenhuhn | 42 / 126 | ab Schlupf: Kükenstarter, 2× täglich<br>ab Tag 42: Junghennenfutter und Grünes, alle 16 h | Säubern, alle 3,5 Tage<br>ab Tag 21: Staubbad, alle 2 Tage | 8 | Mit sechs Wochen befiedert. Zu früh nur Körner: zu wenig Eiweiß. |
+| Japanwachtel | 21 / 49 | ab Schlupf: Feine Krümel, 2× täglich<br>ab Tag 21: Krümel und Grünes, alle 16 h | Säubern, alle 2 Tage<br>ab Tag 14: Staubbad, täglich | 4 | Mit drei Wochen befiedert. Winzig, kaum Reserven. Ganz junge Küken fressen den Sand, deshalb Staubbad erst später. |
+| Wanderfalke | 40 / 365 | ab Schlupf: Fleischstücke, 2× täglich<br>ab Tag 20: Beuteportion, alle 16 h<br>ab Tag 40: Beuteportion, täglich | Nest säubern, alle 3 Tage<br>ab Tag 45: Badeschale, alle 3,5 Tage | 8 | Fliegt mit etwa 40 Tagen und wiegt dann schon so viel wie ein Altvogel. Danach reifen Gefieder und Können. |
+| Schleiereule | 56 / 300 | ab Schlupf: Beuteportion, 2× täglich<br>ab Tag 28: Beuteportion, alle 16 h<br>ab Tag 60: Beuteportion, täglich | Nest säubern, alle 7 Tage<br>ab Tag 60: Säubern, alle 7 Tage | 6 | Am schwersten um Tag 40, wird vor dem ersten Flug (etwa Tag 56) wieder leichter. Speichert wenig Fett. |
+| Schnee-Eule | 50 / 730 | ab Schlupf: Beuteportion, 2× täglich<br>ab Tag 25: Beuteportion, alle 16 h<br>ab Tag 50: Beuteportion, täglich | Nest säubern, alle 5 Tage<br>ab Tag 55: Badeschale, alle 7 Tage | 14 | Fliegt mit etwa 50 Tagen. Verträgt magere Wochen. |
+| Mandarinente | 45 / 180 | ab Schlupf: Entenstarter, 2× täglich<br>ab Tag 49: Entenfutter und Eicheln, alle 16 h | Frisches Wasser, täglich<br>ab Tag 7: Schwimmen, täglich | 7 | Waldente: Eicheln und Insekten statt Weide. Schwimmen erst nach der ersten Woche und nur kurz, weil ohne Mutter das Gefieder nicht dicht ist. |
+| Stockente | 56 / 180 | ab Schlupf: Entenstarter, 2× täglich<br>ab Tag 21: Aufzuchtfutter, 2× täglich<br>ab Tag 56: Entenfutter und Grünes, alle 16 h | Frisches Wasser, täglich<br>ab Tag 7: Schwimmen, täglich | 9 | Prachtkleid schon im ersten Herbst, deshalb 180 statt 365 Tage. Ab Woche drei weniger Eiweiß, sonst drohen Kippflügel. |
+| Wanderdrossel | 14 / 90 | ab Schlupf: Würmer und Insekten, 2× täglich<br>ab Tag 14: Würmer und Beeren, 2× täglich<br>ab Tag 28: Würmer und Beeren, alle 16 h | Nest säubern, täglich<br>ab Tag 20: Badeschale, alle 2 Tage | 3 | Verlässt das Nest nach zwei Wochen. Hoher Energiebedarf, fehlendes Futter zeigt sich schnell. |
+| Kaiserpinguin | 50 / 150 (selbstständig) | ab Schlupf: Fischbrei, täglich<br>ab Tag 50: Fisch und Krill, alle 2 Tage<br>ab Tag 110: Fisch und Krill, alle 3 Tage | Eis säubern, alle 2 Tage | 20 | Eltern bringen große Mahlzeiten im Abstand von ein bis zwei Tagen, in der Mauser noch seltener. Geht mit etwa halbem Erwachsenengewicht ins Meer. |
+| Afrikanischer Strauß | 120 / 912 | ab Schlupf: Starterfutter, 2× täglich<br>ab Tag 21: Aufzuchtfutter und Luzerne, 2× täglich<br>ab Tag 60: Luzerne und Grünes, alle 16 h | Säubern, alle 2 Tage<br>ab Tag 21: Staubbad, alle 3 Tage | 12 | Frisst ab den ersten Tagen, obwohl noch Dotter da ist. Staubbad ist Pflicht, Wasserbad nicht. |
+| Emu | 100 / 540 | ab Schlupf: Starterfutter, 2× täglich<br>ab Tag 30: Aufzuchtfutter und Luzerne, 2× täglich<br>ab Tag 84: Gräser und Früchte, alle 16 h | Säubern, alle 3,5 Tage<br>ab Tag 90: Wasserbad, alle 3,5 Tage | 16 | Streifen verblassen ab Woche zwölf. Emus baden gern, junge Küken können aber ertrinken. |
+| Leopardgecko | 150 / 330 | bis Tag 4 Dottervorrat<br>ab Tag 4: Insekten mit Kalzium, täglich<br>ab Tag 180: Insekten mit Kalzium, alle 2 Tage<br>ab Tag 330: Insekten mit Kalzium, alle 3 Tage | Feuchtes Versteck, alle 3 Tage<br>ab Tag 180: Feuchtes Versteck, alle 7 Tage | 30 | Frisst erst nach der ersten Häutung. Der Schwanz speichert Fett für Wochen. Jungtiere häuten sich öfter. |
+| Bartagame | 180 / 548 | bis Tag 1 Dottervorrat<br>ab Tag 1: Kleine Insekten, 2× täglich<br>ab Tag 30: Insekten und Grünes, alle 16 h<br>ab Tag 120: Grünes und Insekten, täglich | Warmes Bad, alle 3,5 Tage<br>ab Tag 180: Warmes Bad, alle 7 Tage | 18 | Wird vom Insektenjäger zum Pflanzenfresser. Größere Tiere brauchen seltener ein Bad. |
+| Jemenchamäleon | 120 / 270 | bis Tag 1 Dottervorrat<br>ab Tag 1: Kleine Insekten, 2× täglich<br>ab Tag 60: Insekten mit Kalzium, täglich<br>ab Tag 180: Insekten und Grünes, alle 2 Tage | Blätter besprühen, 2× täglich | 10 | Trinkt nur Tropfen von Blättern, deshalb zweimal täglich sprühen. |
+| Königspython | 365 / 1.095 | bis Tag 14 Dottervorrat<br>ab Tag 14: Aufgetaute Portion, alle 6 Tage<br>ab Tag 180: Aufgetaute Portion, alle 9 Tage<br>ab Tag 540: Aufgetaute Portion, alle 14 Tage | Feuchtes Versteck, alle 4 Tage<br>ab Tag 365: Feuchtes Versteck, alle 7 Tage | 90 | Frisst erst nach der ersten Häutung, etwa Tag 14. Übersteht lange Pausen. |
+| Kornnatter | 270 / 548 (selbstständig) | bis Tag 9 Dottervorrat<br>ab Tag 9: Aufgetaute Portion, alle 5 Tage<br>ab Tag 120: Aufgetaute Portion, alle 7 Tage<br>ab Tag 270: Aufgetaute Portion, alle 10 Tage | Frisches Wasser, alle 5 Tage<br>ab Tag 180: Frisches Wasser, alle 7 Tage | 45 | Erste Häutung nach etwa neun Tagen, dann erst Futter. |
+| Grüne Meeresschildkröte | 180 / 365 (selbstständig) | bis Tag 6 Dottervorrat<br>ab Tag 6: Pellets und Algen, 2× täglich | Becken säubern, 3× pro Woche | 25 | Lebt die ersten Tage vom Dotter. Becken etwa dreimal pro Woche säubern. |
+| Zierschildkröte | 365 / 1.095 | bis Tag 5 Dottervorrat<br>ab Tag 5: Pellets und Würmer, täglich<br>ab Tag 180: Pellets und Pflanzen, alle 2 Tage | Becken säubern, alle 3 Tage<br>ab Tag 365: Becken säubern, alle 7 Tage | 40 | Bis sechs Monate täglich, danach seltener, sonst Übergewicht und Panzerschäden. |
+| Leistenkrokodil | 365 / 1.095 (selbstständig) | bis Tag 3 Dottervorrat<br>ab Tag 3: Fisch oder Fleisch, täglich<br>ab Tag 365: Fisch oder Fleisch, alle 2 Tage | Becken säubern, täglich<br>ab Tag 90: Becken säubern, 3× pro Woche<br>ab Tag 365: Becken säubern, alle 3,5 Tage | 35 | Frisst im ersten Jahr täglich. Futterreste verderben das Wasser schnell, deshalb anfangs täglich säubern. |
+| Schnabeltier | 118 / 365 | ab Schlupf: Milch, täglich<br>ab Tag 40: Milch, alle 2 Tage<br>ab Tag 118: Würmer und Krebschen, 2× täglich | Nest säubern, alle 10 Tage<br>ab Tag 118: Frisches Wasser, alle 3 Tage | 6 | Trinkt Milch, später nur etwa jeden zweiten Tag. Verlässt den Bau um Tag 118 und frisst dann viel. Im Bau möglichst wenig stören. |
+
+**Quellen der Prüfung**
+
+- Schnabeltier: [Universität Melbourne](https://hdl.handle.net/11343/217187), [Australian Journal of Zoology](https://www.publish.csiro.au/zo/ZO09090)
+- Schleiereule: [Journal of Zoology](https://doi.org/10.1017/s0952836998006037), BTO
+- Krokodil: FAO-Handbuch t0226e, südafrikanische Leitlinien zur Krokodilhaltung
+- Strauß und Emu: IVIS, Merck Veterinary Manual, Europarat
+- Pinguin: NZ Birds Online, US Fish and Wildlife Service
+- Meeresschildkröte: NOAA NMFS-SEFC-158
+- Schlangen, Gecko und Chamäleon: Vetfolio, VCA, PetMD
 
 ## 7. Echtzeit
 

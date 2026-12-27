@@ -11,7 +11,50 @@ export type RearingSex = 'female' | 'male' | 'unknown';
 
 export type RearingActionKind = 'feed' | 'hygiene' | 'observe';
 
-export type RearingHygieneKind = 'dust_bath' | 'warm_soak' | 'humid_hide' | 'clean_habitat';
+export type RearingHygieneKind =
+  | 'clean_habitat'
+  | 'dust_bath'
+  | 'warm_soak'
+  | 'humid_hide'
+  | 'clean_nest'
+  | 'swim'
+  | 'bird_bath'
+  | 'water_bath'
+  | 'misting'
+  | 'fresh_water'
+  | 'clean_ice'
+  | 'clean_pool';
+
+export type RearingFoodKey =
+  | 'chick_starter'
+  | 'quail_crumble'
+  | 'crumble_greens'
+  | 'meat_strips'
+  | 'duck_starter'
+  | 'duck_feed_greens'
+  | 'worms_insects'
+  | 'worms_berries'
+  | 'fish_mash'
+  | 'fish_krill'
+  | 'ratite_starter'
+  | 'lucerne_greens'
+  | 'grasses_fruit'
+  | 'calcium_insects'
+  | 'tiny_insects'
+  | 'insects_greens'
+  | 'greens_insects'
+  | 'pellets_algae'
+  | 'pellets_worms'
+  | 'pellets_plants'
+  | 'fish_meat'
+  | 'raptor_portion'
+  | 'thawed_portion'
+  | 'grower_greens'
+  | 'duck_grower'
+  | 'duck_feed_acorns'
+  | 'ratite_grower'
+  | 'hand_milk'
+  | 'worms_crayfish';
 
 export type RearingHabitatScene = 'coop_meadow' | 'terrarium' | 'woodland' | 'water_shore' | 'ice';
 
@@ -29,10 +72,16 @@ export interface FeedingTier {
   upToDay: number;
   /** Hours between normal meals (soft daily window). */
   intervalHours: number;
-  /** Target pleasant daily visits (1–2 for daily feeders, <1 for snakes). */
-  softDailyVisits: number;
   /** Translation key suffix for species-appropriate food. */
-  foodKey: string;
+  foodKey: RearingFoodKey;
+}
+
+/** What keeping clean means at a certain age. A nestling cannot bathe yet. */
+export interface HygieneTier {
+  /** Age in days from which this care applies. The first tier starts at 0. */
+  fromDay: number;
+  kind: RearingHygieneKind;
+  intervalHours: number;
 }
 
 export interface WeightAnchor {
@@ -45,15 +94,13 @@ export interface WeightAnchor {
 export interface RearingProfile {
   speciesId: SpeciesId;
   rearingDays: number;
+  /** Growth day on which it leaves the hatchling stage: fledged, feathered or first adult pattern. */
+  subadultFromDay: number;
   completionKind: RearingCompletionKind;
   /** Initial days after hatch with yolk reserve (no hunger shown). */
   yolkReserveDays: number;
   feedingTiers: readonly FeedingTier[];
-  hygieneKind: RearingHygieneKind;
-  /** Hours between hygiene care moments. */
-  hygieneIntervalHours: number;
-  /** Age in days when the primary hygiene ritual (e.g. dust bath) begins. */
-  hygieneMinDay: number;
+  hygieneTiers: readonly HygieneTier[];
   /** Days for reserve to drop from 0 to -100 after grace period ends. */
   reserveDepletionDays: number;
   /** Reserve recovery points per day toward 0 when well-fed. */
@@ -126,7 +173,7 @@ export interface RearingSnapshot {
   stage: RearingStage;
   completionKind: RearingCompletionKind;
   isComplete: boolean;
-  /** Smooth height scale multiplier in [1, adultScaleMultiplier]. */
+  /** Smooth height scale multiplier in [1, adultScaleMultiplier], following the weight. */
   visualScale: number;
   weightGrams: number;
   satiety: number;

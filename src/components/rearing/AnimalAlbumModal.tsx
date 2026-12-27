@@ -8,7 +8,8 @@ import { Fonts, Spacing } from '@/constants/theme';
 import { priceStringFor, SANCTUARY_PASS_PRODUCT_ID } from '@/domain/entitlements';
 import type { RearingRecord, RearingSnapshot } from '@/domain/rearing/types';
 import { formatLocaleDate, useTranslation } from '@/i18n';
-import type { TranslationKey } from '@/i18n/en';
+import { massLabel } from '@/components/GrowthLog';
+import { stageLabelKey } from '@/domain/rearing/phases';
 import { isPurchaseCancelled } from '@/services/purchaseErrors';
 import { usePurchasesStore } from '@/store/usePurchasesStore';
 
@@ -80,7 +81,6 @@ export function AnimalAlbumModal({
           </Text>
           <View style={styles.timeline}>
             {record.album.map((entry) => {
-              const stageKey = `rearing.stage.${entry.stage}` as TranslationKey;
               return (
                 <View
                   key={entry.stage}
@@ -95,12 +95,12 @@ export function AnimalAlbumModal({
                     animated={false}
                   />
                   <View style={styles.cardCopy}>
-                    <Text style={[styles.cardStage, { color: palette.text }]}>{t(stageKey)}</Text>
+                    <Text style={[styles.cardStage, { color: palette.text }]}>{t(stageLabelKey(entry.stage, snapshot.completionKind))}</Text>
                     <Text style={[styles.cardMeta, { color: palette.textMuted }]}>
                       {formatLocaleDate(entry.capturedAtEpoch)} · {t('metric.ageDay', { day: entry.ageDays })}
                     </Text>
                     <Text style={[styles.cardMeta, { color: palette.textMuted }]}>
-                      {entry.weightGrams} g
+                      {massLabel(entry.weightGrams, t)}
                     </Text>
                   </View>
                 </View>

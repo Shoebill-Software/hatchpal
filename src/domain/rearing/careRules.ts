@@ -1,5 +1,6 @@
 import type {
   FeedingTier,
+  HygieneTier,
   RearingActionKind,
   RearingCondition,
   RearingProfile,
@@ -18,18 +19,37 @@ export const OVERWEIGHT_RESERVE_THRESHOLD = 70;
 
 export const DIRTY_CLEANLINESS_THRESHOLD = 40;
 
+export const STATION_TAKEOVER_HOURS = 72;
+
 export const MIN_GRACE_HOURS = 12;
 export const MAX_GRACE_HOURS = 5 * 24; // 5 days
 
-/** Returns the active feeding tier for the animal's current age in days. */
-export function resolveFeedingTier(ageDays: number, profile: RearingProfile): FeedingTier {
-  const safeAge = Number.isFinite(ageDays) ? Math.max(0, ageDays) : 0;
+/**
+ * Returns the feeding tier for how far the animal has grown. Growth days, not age: an animal that
+ * fell behind still eats and is cleaned like the younger one it is.
+ */
+export function resolveFeedingTier(growthDays: number, profile: RearingProfile): FeedingTier {
+  const day = Number.isFinite(growthDays) ? Math.max(0, growthDays) : 0;
   for (const tier of profile.feedingTiers) {
-    if (safeAge <= tier.upToDay) {
+    if (day < tier.upToDay) {
       return tier;
     }
   }
   return profile.feedingTiers[profile.feedingTiers.length - 1];
+}
+
+/** Returns the hygiene care that suits how far the animal has grown. */
+export function resolveHygieneTier(growthDays: number, profile: RearingProfile): HygieneTier {
+  const day = Number.isFinite(growthDays) ? Math.max(0, growthDays) : 0;
+  return profile.hygieneTiers.findLast((tier) => day >= tier.fromDay) ?? profile.hygieneTiers[0];
+}
+
+/**
+ * Hours without a visit until the station steps in. Animals that eat rarely need rare visits: a
+ * snake fed on time every twelve days must not count as abandoned after three.
+ */
+export function resolveStationTakeoverHours(feedingIntervalHours: number): number {
+  return Math.max(STATION_TAKEOVER_HOURS, feedingIntervalHours + 24);
 }
 
 /**

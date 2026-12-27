@@ -3,8 +3,8 @@
  *
  *   node scripts/rearing/render-stage-previews.cjs
  *
- * Writes docs/rearing-previews: arten.html with all 20 species, index.html with the growth of the three
- * species that can be raised, plus PNG sheets (PNG needs Google Chrome).
+ * Writes docs/rearing-previews: arten.html with all 20 species, index.html with the growth of three
+ * example species, plus PNG sheets (PNG needs Google Chrome).
  * It loads the same components, scenes and growth curve as the app and only swaps React Native
  * for plain HTML, so the previews always follow the source.
  */
@@ -26,10 +26,9 @@ const h = React.createElement;
 const { RearingAnimalFigure } = require('@/components/rearing/figures/RearingAnimalFigure');
 const { HabitatBackdrop } = require('@/components/rearing/HabitatBackdrop');
 const { getRearingProfile } = require('@/data/rearing');
-const { getSpeciesConfig } = require('@/data/species');
 const { SPECIES_IDS } = require('@/domain/types');
 const { speciesText } = require('@/i18n/species-text');
-const { interpolateWeightGrams, resolveRearingStage, resolveVisualScale } = require('@/domain/rearing/phases');
+const { interpolateWeightGrams, resolveRearingStage, resolveVisualScale, stageLabelKey } = require('@/domain/rearing/phases');
 
 // --- Scenes -----------------------------------------------------------------------------------
 const SPECIES = [
@@ -45,37 +44,24 @@ const PAIRS = {
   common_ostrich: { female: 'Henne', male: 'Hahn' },
 };
 const ALL = SPECIES_IDS.map((id) => ({ id, name: speciesText[id].de.name, sexes: PAIRS[id] ? Object.keys(PAIRS[id]) : ['unknown'] }));
-/** Scenes for species that cannot be raised yet. The others bring their own. */
-const HABITAT = {
-  peregrine_falcon: 'woodland', barn_owl: 'woodland', american_robin: 'woodland', emperor_penguin: 'ice',
-  mallard: 'water_shore', mandarin_duck: 'water_shore', green_sea_turtle: 'water_shore', painted_turtle: 'water_shore',
-  saltwater_crocodile: 'water_shore', platypus: 'water_shore', common_ostrich: 'terrarium', emu: 'terrarium',
-  leopard_gecko: 'terrarium', veiled_chameleon: 'woodland', ball_python: 'terrarium',
-};
 const kilos = (grams) =>
   grams >= 1000 ? `${(grams / 1000).toLocaleString('de-DE', { maximumFractionDigits: grams >= 10000 ? 0 : 2 })} kg` : `${Math.round(grams)} g`;
-const STAGE_NAME = { juvenile: 'Jungtier', subadult: 'Halbwüchsig', adult: 'Erwachsen' };
+const STAGE_NAME = { juvenile: 'Jungtier', subadult: 'Halbwüchsig', adult: 'Erwachsen', independent: 'Selbstständig' };
 
 function scene(id, progress, sex, theme, condition = 'thriving') {
   setScheme(theme);
   const profile = getRearingProfile(id);
-  const stage = resolveRearingStage(progress);
-  const species = getSpeciesConfig(id);
-  const days = profile ? profile.rearingDays : species.adultMaturationDays;
-  // Without a rearing profile only the weights at hatch and full growth are known.
-  const grams = profile
-    ? interpolateWeightGrams(progress, profile.weightAnchors)
-    : progress === 0 ? species.hatchWeightGrams : progress === 1 ? species.adultWeightGrams : null;
+  const stage = resolveRearingStage(progress * profile.rearingDays, profile);
   return {
-    stage: STAGE_NAME[stage],
-    day: Math.round(progress * days),
-    weight: grams === null ? '' : kilos(grams),
+    stage: STAGE_NAME[stageLabelKey(stage, profile.completionKind).split('.').at(-1)],
+    day: Math.round(progress * profile.rearingDays),
+    weight: kilos(interpolateWeightGrams(progress, profile.weightAnchors)),
     html: renderToStaticMarkup(
       h(
         'div',
         { className: 'scene' },
-        h(HabitatBackdrop, { scene: profile?.habitatScene ?? HABITAT[id] ?? 'coop_meadow', stage }),
-        h('div', { className: 'animal' }, h(RearingAnimalFigure, { speciesId: id, stage, sex, condition, visualScale: resolveVisualScale(progress, profile?.adultScaleMultiplier ?? 2.2), size: 236 }))
+        h(HabitatBackdrop, { scene: profile.habitatScene, stage }),
+        h('div', { className: 'animal' }, h(RearingAnimalFigure, { speciesId: id, stage, sex, condition, visualScale: resolveVisualScale(progress, profile), size: 236 }))
       )
     ),
   };
@@ -95,7 +81,8 @@ h1,h2{font-family:Georgia,serif;margin:0 0 14px}h1{font-size:32px}h2{font-size:2
 const card = (item, note = '') => `<figure>${item.html}<figcaption><b>${item.stage}${note}</b>${[`Tag ${item.day.toLocaleString('de-DE')}`, item.weight].filter(Boolean).join(' · ')}</figcaption></figure>`;
 
 function stageRow(species, theme) {
-  const cards = [0, 0.5].map((p) => card(scene(species.id, p, species.sexes[0], theme)));
+  const { subadultFromDay, rearingDays } = getRearingProfile(species.id);
+  const cards = [0, subadultFromDay / rearingDays].map((p) => card(scene(species.id, p, species.sexes[0], theme)));
   for (const sex of species.sexes) {
     cards.push(card(scene(species.id, 1, sex, theme), PAIRS[species.id] ? ` · ${PAIRS[species.id][sex]}` : ''));
   }

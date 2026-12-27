@@ -80,7 +80,6 @@ export function sanitizeRearingRecord(value: unknown): RearingRecord | null {
   const raw = value as Record<string, unknown>;
   if (typeof raw.specimenId !== 'string' || raw.specimenId.length === 0) return null;
   if (typeof raw.speciesId !== 'string' || !isSpeciesId(raw.speciesId)) return null;
-  if (!getRearingProfile(raw.speciesId)) return null;
 
   const hatchEpoch = finite(raw.hatchEpoch, 0);
   const startedEpoch = Math.max(hatchEpoch, finite(raw.startedEpoch, hatchEpoch));
@@ -212,7 +211,6 @@ export function createRearingSlice(deps: RearingStoreDeps = defaultDeps): StateC
       const existing = get().records[specimenId];
       if (existing) return existing;
       const profile = getRearingProfile(speciesId);
-      if (!profile) return null;
       const record = createRearingRecord({
         specimenId,
         speciesId,
@@ -228,7 +226,6 @@ export function createRearingSlice(deps: RearingStoreDeps = defaultDeps): StateC
       const current = get().records[specimenId];
       if (!current) return null;
       const profile = getRearingProfile(current.speciesId);
-      if (!profile) return null;
       const { record } = advanceRearingRecord(current, profile, nowEpoch ?? deps.now());
       set({ records: { ...get().records, [specimenId]: record } });
       return record;
@@ -237,7 +234,6 @@ export function createRearingSlice(deps: RearingStoreDeps = defaultDeps): StateC
       const current = get().records[specimenId];
       if (!current) return null;
       const profile = getRearingProfile(current.speciesId);
-      if (!profile) return null;
       const { record, outcome } = applyCareAction(current, profile, action, nowEpoch ?? deps.now());
       set({ records: { ...get().records, [specimenId]: record } });
       return outcome;
@@ -246,7 +242,6 @@ export function createRearingSlice(deps: RearingStoreDeps = defaultDeps): StateC
       const current = get().records[specimenId];
       if (!current) return;
       const profile = getRearingProfile(current.speciesId);
-      if (!profile) return;
       const { record } = advanceRearingRecord(current, profile, nowEpoch ?? deps.now());
       set({
         records: {
@@ -264,7 +259,6 @@ export function createRearingSlice(deps: RearingStoreDeps = defaultDeps): StateC
       const current = get().records[specimenId];
       if (!current) return;
       const profile = getRearingProfile(current.speciesId);
-      if (!profile) return;
       const updated = startVacation(current, profile, days, nowEpoch ?? deps.now());
       set({ records: { ...get().records, [specimenId]: updated } });
     },

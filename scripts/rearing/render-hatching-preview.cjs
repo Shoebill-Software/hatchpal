@@ -111,7 +111,7 @@ const config = {
           stage: 'juvenile',
           sex: 'unknown',
           condition: 'thriving',
-          visualScale: resolveVisualScale(0, getRearingProfile(id).adultScaleMultiplier),
+          visualScale: resolveVisualScale(0, getRearingProfile(id)),
           size: stage.REARING_FIGURE_SIZE,
         },
         'animal'

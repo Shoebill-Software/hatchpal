@@ -1,20 +1,16 @@
-import type { RearingProfile, RearingStage, WeightAnchor } from './types';
+import type { RearingCompletionKind, RearingProfile, RearingStage, WeightAnchor } from './types';
 
-export const SUBADULT_THRESHOLD = 0.5;
-export const ADULT_THRESHOLD = 1.0;
+type StageDays = Pick<RearingProfile, 'rearingDays' | 'subadultFromDay'>;
 
 /**
- * Resolves the current growth stage from biological progress in [0, 1].
- * Three clear stages: Jungtier (0%), Halbwüchsig (50%), Erwachsen/Selbstständig (100%).
+ * Resolves the growth stage from growth days. The middle stage starts when the species really
+ * changes: a robin leaves the nest after two weeks, a python is a juvenile for a year.
  */
-export function resolveRearingStage(progress: number): RearingStage {
-  if (!Number.isFinite(progress) || progress < SUBADULT_THRESHOLD) {
+export function resolveRearingStage(growthDays: number, profile: StageDays): RearingStage {
+  if (!Number.isFinite(growthDays) || growthDays < profile.subadultFromDay) {
     return 'juvenile';
   }
-  if (progress < ADULT_THRESHOLD) {
-    return 'subadult';
-  }
-  return 'adult';
+  return growthDays < profile.rearingDays ? 'subadult' : 'adult';
 }
 
 export function stageOrder(stage: RearingStage): number {
@@ -40,13 +36,17 @@ export function nextRearingStage(stage: RearingStage): RearingStage | null {
 }
 
 /**
- * Smooth natural size scaling from 1.0 (hatchling) to `adultScaleMultiplier` (default 2.2)
- * using a gentle ease-out curve so growth feels organic between the three stages.
+ * Size from 1.0 (hatchling) to `adultScaleMultiplier`. Length grows with the cube root of weight,
+ * so a falcon is full-sized after six weeks while a crocodile keeps growing for years.
  */
-export function resolveVisualScale(progress: number, adultScaleMultiplier = 2.2): number {
-  const clamped = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
-  const eased = 1 - Math.pow(1 - clamped, 1.45);
-  return 1 + (adultScaleMultiplier - 1) * eased;
+export function resolveVisualScale(
+  progress: number,
+  profile: Pick<RearingProfile, 'weightAnchors' | 'adultScaleMultiplier'>
+): number {
+  const length = (at: number) => Math.cbrt(interpolateWeightGrams(at, profile.weightAnchors));
+  const start = length(0);
+  const grown = Math.max(0, Math.min(1, (length(progress) - start) / (length(1) - start)));
+  return 1 + (profile.adultScaleMultiplier - 1) * grown;
 }
 
 /**
@@ -75,15 +75,16 @@ export function interpolateWeightGrams(
   return last.grams;
 }
 
-export function approxDaysToNextStage(
-  growthDays: number,
-  profile: Pick<RearingProfile, 'rearingDays'>
-): number {
-  const progress = profile.rearingDays > 0 ? growthDays / profile.rearingDays : 1;
-  if (progress >= ADULT_THRESHOLD) return 0;
-  const targetDays =
-    progress < SUBADULT_THRESHOLD
-      ? profile.rearingDays * SUBADULT_THRESHOLD
-      : profile.rearingDays;
-  return Math.max(1, Math.ceil(targetDays - growthDays));
+export function approxDaysToNextStage(growthDays: number, profile: StageDays): number {
+  const stage = resolveRearingStage(growthDays, profile);
+  if (stage === 'adult') return 0;
+  const target = stage === 'juvenile' ? profile.subadultFromDay : profile.rearingDays;
+  return Math.max(1, Math.ceil(target - growthDays));
+}
+
+/** Some species leave us before they are fully grown, so they are never called adult. */
+export function stageLabelKey(stage: RearingStage, completionKind: RearingCompletionKind) {
+  return stage === 'adult' && completionKind === 'independent'
+    ? ('rearing.stage.independent' as const)
+    : (`rearing.stage.${stage}` as const);
 }

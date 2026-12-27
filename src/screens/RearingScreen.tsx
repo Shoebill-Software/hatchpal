@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnimalAlbumModal } from '@/components/rearing/AnimalAlbumModal';
@@ -18,8 +18,10 @@ import { hexToRgba, useNestPalette } from '@/constants/nest';
 import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { NEST_DECORATION_IDS } from '@/data/nestDecorations';
 import { getRearingProfile } from '@/data/rearing';
+import { resolveFeedingTier, resolveHygieneTier } from '@/domain/rearing/careRules';
+import { stageLabelKey } from '@/domain/rearing/phases';
 import { resolveRearingSnapshot } from '@/domain/rearing/rearingEngine';
-import type { CareActionOutcome, RearingActionKind, RearingHygieneKind } from '@/domain/rearing/types';
+import type { CareActionOutcome, RearingActionKind } from '@/domain/rearing/types';
 import {
   availableNestDecorations,
   canClaimHatchedReward,
@@ -29,6 +31,7 @@ import {
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n/en';
+import { careNote } from '@/i18n/care-notes';
 import { localizedSpecies } from '@/i18n/species-text';
 import {
   ImpactFeedbackStyle,
@@ -39,19 +42,12 @@ import {
 import { useCollectionStore } from '@/store/useCollectionStore';
 import { useRearingStore } from '@/store/useRearingStore';
 
-const HYGIENE_LABEL_KEY: Record<RearingHygieneKind, TranslationKey> = {
-  dust_bath: 'rearing.care.dust_bath',
-  warm_soak: 'rearing.care.warm_soak',
-  humid_hide: 'rearing.care.humid_hide',
-  clean_habitat: 'rearing.care.clean_habitat',
-};
-
 /** Lets the ceremony fade out completely first. Two sheets at once would block each other. */
 const REWARD_AFTER_HATCH_MS = 1600;
 
 export default function RearingScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ specimenId?: string | string[]; from?: string }>();
+  const params = useLocalSearchParams<{ specimenId?: string | string[]; from?: string; reward?: string }>();
   const specimenId = Array.isArray(params.specimenId) ? params.specimenId[0] : params.specimenId ?? '';
   const palette = useNestPalette();
   const { t, locale } = useTranslation();
@@ -86,7 +82,6 @@ export default function RearingScreen() {
   // Ensure a rearing record exists if opening a supported archived specimen directly
   useEffect(() => {
     if (!specimen || record) return;
-    if (!getRearingProfile(specimen.speciesId)) return;
     startRearing({
       specimenId: specimen.id,
       speciesId: specimen.speciesId,
@@ -130,16 +125,14 @@ export default function RearingScreen() {
       ? 'species_reared'
       : null;
 
-  const stageLabelKey = (
-    snapshot.stage === 'adult' && snapshot.completionKind === 'independent'
-      ? 'rearing.stage.independent'
-      : `rearing.stage.${snapshot.stage}`
-  ) as TranslationKey;
+  const stageLabel = t(stageLabelKey(snapshot.stage, snapshot.completionKind));
+  // Raised animals live in the sanctuary without duties. Only a weakened one still shows it.
+  const condition = snapshot.isComplete && snapshot.condition !== 'weakened' ? 'thriving' : snapshot.condition;
 
   const statusSentence = (() => {
     if (snapshot.isClockTampered) return t('clock.paused');
     if (snapshot.isComplete) {
-      return t('rearing.status.complete', { name: specimen.nickname });
+      return t(profile.completionKind === 'independent' ? 'rearing.status.independent' : 'rearing.status.complete', { name: specimen.nickname });
     }
     if (snapshot.stationTookOver) {
       return t('rearing.status.welcomeBack', { name: specimen.nickname });
@@ -150,6 +143,15 @@ export default function RearingScreen() {
     const key = `rearing.status.${snapshot.condition}` as TranslationKey;
     return t(key, { name: specimen.nickname });
   })();
+
+  /** A nest or species earned with this hatch is announced in the sanctuary, once the hatchling is settled. */
+  const leave = () => {
+    if (params.reward) {
+      router.replace({ pathname: '/sanctuary', params: { reward: params.reward } } as Href);
+      return;
+    }
+    router.back();
+  };
 
   const handleAction = (action: RearingActionKind) => {
     const now = Date.now();
@@ -177,7 +179,8 @@ export default function RearingScreen() {
     });
   };
 
-  const hygieneLabel = t(HYGIENE_LABEL_KEY[profile.hygieneKind]);
+  const feedingTier = resolveFeedingTier(snapshot.growthDays, profile);
+  const hygieneTier = resolveHygieneTier(snapshot.growthDays, profile);
   const freeDecorations = availableNestDecorations(NEST_DECORATION_IDS, speciesRewards);
 
   return (
@@ -190,7 +193,7 @@ export default function RearingScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('sanctuary.title')}
-              onPress={() => router.back()}
+              onPress={leave}
               style={styles.navBtn}>
               <Text style={[styles.navLabel, { color: palette.action }]}>←</Text>
             </Pressable>
@@ -199,7 +202,7 @@ export default function RearingScreen() {
                 {specimen.nickname}
               </Text>
               <Text numberOfLines={1} maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE} style={[styles.meta, { color: palette.textMuted }]}>
-                {species.commonName} · {t(stageLabelKey)}
+                {species.commonName} · {stageLabel}
               </Text>
             </View>
             <Pressable
@@ -223,7 +226,7 @@ export default function RearingScreen() {
                   speciesId={specimen.speciesId}
                   stage={snapshot.stage}
                   sex={record.sex}
-                  condition={snapshot.condition}
+                  condition={condition}
                   visualScale={snapshot.visualScale}
                   size={REARING_FIGURE_SIZE}
                   animated
@@ -241,10 +244,15 @@ export default function RearingScreen() {
               <Text accessibilityLiveRegion="polite" style={[styles.statusText, { color: palette.text }]}>
                 {statusSentence}
               </Text>
+              {snapshot.isComplete ? null : (
+                <Text style={[styles.careNote, { color: palette.text }]}>
+                  {careNote(specimen.speciesId, snapshot.stage, locale)}
+                </Text>
+              )}
               {snapshot.nextStage ? (
                 <Text style={[styles.nextStageHint, { color: palette.textMuted }]}>
                   {t('rearing.nextStageHint', {
-                    stage: t(`rearing.stage.${snapshot.nextStage}` as TranslationKey),
+                    stage: t(stageLabelKey(snapshot.nextStage, snapshot.completionKind)).toLocaleLowerCase(locale),
                     days: snapshot.approxDaysToNextStage,
                   })}
                 </Text>
@@ -255,12 +263,13 @@ export default function RearingScreen() {
             <View style={styles.actionsRow}>
               <CareActionButton
                 label={t('rearing.care.feed')}
+                detail={t(`rearing.food.${feedingTier.foodKey}`)}
                 highlighted={snapshot.nextAction === 'feed'}
                 palette={palette}
                 onPress={() => handleAction('feed')}
               />
               <CareActionButton
-                label={hygieneLabel}
+                label={t(`rearing.care.${hygieneTier.kind}`)}
                 highlighted={snapshot.nextAction === 'hygiene'}
                 palette={palette}
                 onPress={() => handleAction('hygiene')}
@@ -314,7 +323,7 @@ export default function RearingScreen() {
           <View style={[styles.stageModal, { backgroundColor: palette.surface, borderColor: palette.border }]}>
             <Text style={[styles.stageKicker, { color: palette.action }]}>{t('rearing.stageUpKicker')}</Text>
             <Text style={[styles.stageTitle, { color: palette.text, fontFamily: Fonts?.serif }]}>
-              {t('rearing.stageUpTitle', { name: specimen.nickname, stage: t(stageLabelKey) })}
+              {t('rearing.stageUpTitle', { name: specimen.nickname, stage: stageLabel.toLocaleLowerCase(locale) })}
             </Text>
             <RearingAnimalFigure
               speciesId={specimen.speciesId}
@@ -344,6 +353,7 @@ export default function RearingScreen() {
         kind={pendingRewardKind ?? 'species_hatched'}
         speciesId={specimen.speciesId}
         nickname={specimen.nickname}
+        sex={record.sex}
         availableDecorationIds={freeDecorations}
         onConfirm={handleClaimReward}
       />
@@ -363,11 +373,13 @@ export default function RearingScreen() {
 
 function CareActionButton({
   label,
+  detail,
   highlighted,
   palette,
   onPress,
 }: {
   label: string;
+  detail?: string;
   highlighted: boolean;
   palette: ReturnType<typeof useNestPalette>;
   onPress: () => void;
@@ -389,6 +401,13 @@ function CareActionButton({
         style={[styles.actionLabel, { color: highlighted ? palette.actionText : palette.text }]}>
         {label}
       </Text>
+      {detail ? (
+        <Text
+          numberOfLines={2}
+          style={[styles.actionDetail, { color: highlighted ? palette.actionText : palette.textMuted }]}>
+          {detail}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -437,6 +456,7 @@ const styles = StyleSheet.create({
   toastText: { fontSize: 14, fontWeight: '700' },
   statusBox: { alignItems: 'center', gap: 4, paddingHorizontal: Spacing.two },
   statusText: { fontSize: 18, lineHeight: 24, fontWeight: '700', textAlign: 'center' },
+  careNote: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
   nextStageHint: { fontSize: 13, fontWeight: '500', textAlign: 'center' },
   actionsRow: { flexDirection: 'row', gap: Spacing.two },
   actionBtn: {
@@ -450,6 +470,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionLabel: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
+  actionDetail: { fontSize: 12, lineHeight: 15, fontWeight: '500', textAlign: 'center', marginTop: 2 },
   modeStrip: {
     flexDirection: 'row',
     justifyContent: 'space-around',

@@ -1,7 +1,7 @@
 # Vorschau der Entwicklungsstadien
 
 - `arten.html`: alle 20 Arten in drei Stadien auf einer Seite.
-- `index.html`: Wachstum der drei Arten mit Aufzucht, interaktiv im Browser. Art wählen, Wachstum abspielen oder schieben, Henne/Hahn, hell/dunkel.
+- `index.html`: Wachstum von drei Beispielarten, interaktiv im Browser. Art wählen, Wachstum abspielen oder schieben, Henne/Hahn, hell/dunkel.
 - `schlupf.html`: die Schlüpf-Zeremonie bis in den Lebensraum, zum Tippen oder automatisch, mit Ton. Erzeugt mit `node scripts/rearing/render-hatching-preview.cjs`; Schale, Bruchstücke, Bühne, Zeiten, Texte und Lautstärken kommen aus dem App-Code. Haptik wird nur angezeigt, die Aufzuchtansicht nur angedeutet.
 - `alle-stadien.png`, `alle-stadien-dunkel.png`: alle Arten auf einen Blick.
 - `<art>.png`: je Art ein Bild, zum Beispiel `snowy_owl.png`.
@@ -30,7 +30,7 @@ Alles wird aus den echten App-Figuren erzeugt: `node scripts/rearing/render-stag
 - Seidenhuhn (halbwüchsig), Bartagame und Kornnatter wurden nachgeschärft.
 - Zweite Runde: Flügel der halbwüchsigen Schnee-Eule, Mauser des Pinguins, Straußenküken, Schwanz des jungen Schnabeltiers, eigene Haltungen für Wachtel-, Stockenten- und Mandarinentenküken, wärmeres Drosselküken, eigene Haltungen der Schildkröten.
 - Alle Tiere stehen auf derselben Bodenlinie, keines schwebt.
-- Die Aufzucht gibt es weiter nur für Seidenhuhn, Bartagame und Kornnatter. Bei den anderen Arten zeigt das Blatt für „Halbwüchsig“ den halben Weg bis zum erwachsenen Tier.
+- Die Aufzucht läuft für alle 20 Arten. Das mittlere Bild zeigt den Tag, an dem die Art wirklich halbwüchsig wird (Plan, Kapitel 6.6).
 
 ## Schlupf
 

@@ -9,6 +9,8 @@ import { hexToRgba, useNestPalette } from '@/constants/nest';
 import { Fonts, Spacing } from '@/constants/theme';
 import { NEST_DECORATIONS, type NestDecoration } from '@/data/nestDecorations';
 import { getSpeciesConfig } from '@/data/species';
+import { getRearingProfile } from '@/data/rearing';
+import type { RearingSex } from '@/domain/rearing/types';
 import type { SpeciesRewardKind } from '@/domain/speciesRewards';
 import type { SpeciesId } from '@/domain/types';
 import { useTranslation } from '@/i18n';
@@ -21,6 +23,7 @@ export interface SpeciesRewardCelebrationProps {
   kind: SpeciesRewardKind;
   speciesId: SpeciesId;
   nickname: string;
+  sex: RearingSex;
   availableDecorationIds: readonly string[];
   onConfirm: (decorationId: string | null) => void;
 }
@@ -35,6 +38,7 @@ export function SpeciesRewardCelebration({
   kind,
   speciesId,
   nickname,
+  sex,
   availableDecorationIds,
   onConfirm,
 }: SpeciesRewardCelebrationProps) {
@@ -70,7 +74,12 @@ export function SpeciesRewardCelebration({
           <Text accessibilityRole="header" style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
             {kind === 'species_hatched'
               ? t('speciesReward.hatchedTitle', { first: firstOfSpecies(speciesId, locale) })
-              : t('speciesReward.rearedTitle', { name: nickname })}
+              : t(
+                  getRearingProfile(speciesId).completionKind === 'independent'
+                    ? 'speciesReward.independentTitle'
+                    : 'speciesReward.rearedTitle',
+                  { name: nickname }
+                )}
           </Text>
 
           <View
@@ -87,7 +96,7 @@ export function SpeciesRewardCelebration({
               <RearingAnimalFigure
                 speciesId={speciesId}
                 stage="adult"
-                sex="unknown"
+                sex={sex}
                 condition="thriving"
                 visualScale={2.0}
                 size={164}

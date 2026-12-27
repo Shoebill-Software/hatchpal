@@ -24,7 +24,6 @@ import { NEST_ANCHOR, NEST_TUTORIAL_STEPS } from '@/constants/tutorial';
 import { useNestPalette } from '@/constants/nest';
 import { adjacentCradle, chooseCradleSlot, cradleAllowance, cradleOffer } from '@/domain/cradleCapacity';
 import { priceStringFor, SANCTUARY_PASS_PRODUCT_ID } from '@/domain/entitlements';
-import { isRearingSupported } from '@/data/rearing';
 import { getSpeciesConfig } from '@/data/species';
 import { keeperMilestones, newlyUnlockedMilestones, toHatchCredits } from '@/domain/keeperRewards';
 import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -201,14 +200,11 @@ export default function NestScreen() {
       temperament: resolveTemperament(pet.care),
       hearts: careLogOf(pet).hearts,
     });
-    const supportsRearing = isRearingSupported(species.id);
-    if (supportsRearing) {
-      useRearingStore.getState().startRearing({
-        specimenId: specimen.id,
-        speciesId: species.id,
-        hatchEpoch: specimen.hatchDateEpoch,
-      });
-    }
+    useRearingStore.getState().startRearing({
+      specimenId: specimen.id,
+      speciesId: species.id,
+      hatchEpoch: specimen.hatchDateEpoch,
+    });
     const unlocked = newlyUnlockedMilestones(
       before,
       keeperMilestones(toHatchCredits(useCollectionStore.getState().hatchedArchive, taxonOf))
@@ -216,15 +212,10 @@ export default function NestScreen() {
       .map((milestone) => milestone.id)
       .join(',');
     abandonActivePet();
-    if (supportsRearing) {
-      router.push(`/rearing/${specimen.id}${fromEgg ? '?from=hatch' : ''}` as Href);
-      return;
-    }
-    if (unlocked.length > 0) {
-      router.push({ pathname: '/sanctuary', params: { reward: unlocked } });
-      return;
-    }
-    router.push('/sanctuary');
+    router.push({
+      pathname: `/rearing/${specimen.id}`,
+      params: { ...(fromEgg ? { from: 'hatch' } : {}), ...(unlocked ? { reward: unlocked } : {}) },
+    } as Href);
   };
 
   const completeHatch = useRef<(name: string) => void>(() => undefined);

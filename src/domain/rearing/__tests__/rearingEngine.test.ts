@@ -1,4 +1,4 @@
-import { getRearingProfile, PROTOTYPE_REARING_SPECIES } from '@/data/rearing';
+import { getRearingProfile } from '@/data/rearing';
 import {
   advanceRearingRecord,
   applyCareAction,
@@ -10,12 +10,13 @@ import {
   STATION_RESERVE_FLOOR,
 } from '@/domain/rearing/rearingEngine';
 import { MS_PER_DAY } from '@/domain/timeEngine';
+import { SPECIES_IDS } from '@/domain/types';
 
 const T0 = 1_750_000_000_000;
 
 describe('rearingEngine', () => {
-  it('provides valid complete profiles for all 3 prototype species', () => {
-    for (const id of PROTOTYPE_REARING_SPECIES) {
+  it('provides valid complete profiles for every species', () => {
+    for (const id of SPECIES_IDS) {
       const profile = getRearingProfile(id);
       expect(profile).not.toBeNull();
       expect(profile!.rearingDays).toBeGreaterThan(0);
@@ -96,17 +97,17 @@ describe('rearingEngine', () => {
       profile: snake,
     });
 
-    // Day 2: still in 5-day yolk reserve
+    // Day 2: lives on yolk until its first shed on day 9
     const yolkFeed = applyCareAction(initial, snake, 'feed', T0 + 2 * MS_PER_DAY);
     expect(yolkFeed.outcome).toBe('yolk_reserve');
 
-    // Day 6: normal feeding window, then 2 reluctant extra meals, then polite refusal
-    let rec = advanceRearingRecord(initial, snake, T0 + 6 * MS_PER_DAY).record;
-    const extra1 = applyCareAction(rec, snake, 'feed', T0 + 6 * MS_PER_DAY + 1000);
+    // Day 10: normal feeding window, then 2 reluctant extra meals, then polite refusal
+    let rec = advanceRearingRecord(initial, snake, T0 + 10 * MS_PER_DAY).record;
+    const extra1 = applyCareAction(rec, snake, 'feed', T0 + 10 * MS_PER_DAY + 1000);
     expect(extra1.outcome).toBe('fed_reluctant');
-    const extra2 = applyCareAction(extra1.record, snake, 'feed', T0 + 6 * MS_PER_DAY + 2000);
+    const extra2 = applyCareAction(extra1.record, snake, 'feed', T0 + 10 * MS_PER_DAY + 2000);
     expect(extra2.outcome).toBe('fed_reluctant');
-    const refused = applyCareAction(extra2.record, snake, 'feed', T0 + 6 * MS_PER_DAY + 3000);
+    const refused = applyCareAction(extra2.record, snake, 'feed', T0 + 10 * MS_PER_DAY + 3000);
     expect(refused.outcome).toBe('refused_full');
   });
 

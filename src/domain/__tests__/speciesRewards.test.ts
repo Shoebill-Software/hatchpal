@@ -4,7 +4,6 @@ import {
   canClaimHatchedReward,
   canClaimRearedReward,
   deriveRearingGoals,
-  isFirstHatchOfSpecies,
   migrateArchiveToHatchedRewards,
   sanitizeSpeciesRewards,
   type SpeciesReward,
@@ -80,15 +79,6 @@ describe('speciesRewards', () => {
     expect(migrated).toHaveLength(2);
     expect(migrated.every((r) => r.kind === 'species_hatched' && r.source === 'migrated')).toBe(true);
     expect(migrated.find((r) => r.speciesId === 'silkie_chicken')?.specimenId).toBe('sp-a');
-  });
-
-  it('announces a new species only for its very first hatch', () => {
-    const silkie = { id: 'a', speciesId: 'silkie_chicken', hatchDateEpoch: 1 } as const;
-    expect(isFirstHatchOfSpecies([], [], 'silkie_chicken')).toBe(true);
-    expect(isFirstHatchOfSpecies([silkie], [], 'corn_snake')).toBe(true);
-    expect(isFirstHatchOfSpecies([silkie], [], 'silkie_chicken')).toBe(false);
-    // The animal was removed, its reward stays.
-    expect(isFirstHatchOfSpecies([], migrateArchiveToHatchedRewards([silkie], []), 'silkie_chicken')).toBe(false);
   });
 
   it('tracks available nest decorations and overarching rearing goals by distinct species', () => {

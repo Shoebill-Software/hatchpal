@@ -41,7 +41,6 @@ import { useNestPalette } from '@/constants/nest';
 import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { getRearingProfile } from '@/data/rearing';
 import { getSpeciesConfig } from '@/data/species';
-import { isFirstHatchOfSpecies } from '@/domain/speciesRewards';
 import type { SpeciesId } from '@/domain/types';
 import { useNativeLoop, type LoopStep } from '@/hooks/useNativeLoop';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -54,7 +53,6 @@ import {
   triggerNotification,
 } from '@/services/hapticFeedback';
 import type { SoundEffectId } from '@/services/soundCues';
-import { useCollectionStore } from '@/store/useCollectionStore';
 
 
 /** Rhythmic assists required before the shell cap releases. */
@@ -117,14 +115,6 @@ export function HatchingCeremony({ nickname, speciesId, onLeave, onComplete, onG
   const [name, setName] = useState(nickname);
   const [leaving, setLeaving] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
-  /**
-   * Species with a rearing phase get the full reward page right after this, so the first hatch is
-   * announced there. Read once, because completing the ceremony archives this animal.
-   */
-  const [announceSpecies] = useState(() => {
-    const { hatchedArchive, speciesRewards } = useCollectionStore.getState();
-    return !getRearingProfile(speciesId) && isFirstHatchOfSpecies(hatchedArchive, speciesRewards, speciesId);
-  });
   const profile = getRearingProfile(speciesId);
   const tapsRef = useRef(0);
 
@@ -209,12 +199,10 @@ export function HatchingCeremony({ nickname, speciesId, onLeave, onComplete, onG
     onLeave();
     Keyboard.dismiss();
     scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
-    const wait = profile ? HABITAT_MS + 40 : 0;
-    if (profile) {
-      const timing = { duration: HABITAT_MS, easing: Easing.inOut(Easing.quad) };
-      habitat.value = withTiming(1, timing);
-      camera.set(withTiming(1, timing));
-    }
+    const wait = HABITAT_MS + 40;
+    const timing = { duration: HABITAT_MS, easing: Easing.inOut(Easing.quad) };
+    habitat.value = withTiming(1, timing);
+    camera.set(withTiming(1, timing));
     timers.current.push(
       setTimeout(() => onComplete(resolvedName), wait),
       setTimeout(() => {
@@ -297,11 +285,6 @@ export function HatchingCeremony({ nickname, speciesId, onLeave, onComplete, onG
               entering={reduceMotion ? undefined : FadeIn.duration(360).delay(260)}
               style={styles.header}>
               <Animated.View style={[styles.form, formStyle]}>
-                {announceSpecies ? (
-                  <Text maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE} style={[styles.achievement, { color: palette.action }]}>
-                    {t('hatch.achievement')}
-                  </Text>
-                ) : null}
                 <Text
                   accessibilityLiveRegion="polite"
                   maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE}
@@ -316,13 +299,11 @@ export function HatchingCeremony({ nickname, speciesId, onLeave, onComplete, onG
           ) : null}
 
           <View style={styles.stage}>
-            {profile ? (
-              <Animated.View
-                pointerEvents="none"
-                style={[rearingStage.card, StyleSheet.absoluteFill, { borderColor: palette.border }, habitatStyle]}>
-                <HabitatBackdrop scene={profile.habitatScene} stage="juvenile" />
-              </Animated.View>
-            ) : null}
+            <Animated.View
+              pointerEvents="none"
+              style={[rearingStage.card, StyleSheet.absoluteFill, { borderColor: palette.border }, habitatStyle]}>
+              <HabitatBackdrop scene={profile.habitatScene} stage="juvenile" />
+            </Animated.View>
 
             <View style={styles.eggBox} pointerEvents="none">
               <Animated.View style={[StyleSheet.absoluteFill, headerStyle]}>
@@ -431,7 +412,7 @@ export function HatchingCeremony({ nickname, speciesId, onLeave, onComplete, onG
                   { backgroundColor: palette.action, opacity: pressed ? 0.88 : 1 },
                 ]}>
                 <Text style={[styles.completeLabel, { color: palette.actionText }]}>
-                  {profile ? t('rearing.beginRearing') : t('hatch.placeInSanctuary')}
+                  {t('rearing.beginRearing')}
                 </Text>
               </Pressable>
             </Animated.View>
@@ -541,12 +522,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     textAlign: 'center',
-  },
-  achievement: {
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
   },
   nameLabel: {
     marginTop: Spacing.one,

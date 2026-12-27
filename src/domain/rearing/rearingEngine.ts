@@ -18,6 +18,8 @@ import {
   resolveFeedingTier,
   resolveGraceHours,
   resolveGrowthRate,
+  resolveHygieneTier,
+  resolveStationTakeoverHours,
   satietyDecayPerHour,
   suggestNextAction,
   THIN_RESERVE_THRESHOLD,
@@ -43,7 +45,6 @@ import type {
 } from './types';
 
 export const MS_PER_HOUR = 3_600_000;
-export const STATION_TAKEOVER_HOURS = 72;
 export const STATION_RESERVE_FLOOR = -50;
 export const MAX_VACATION_DAYS = 30;
 export const MAX_CARE_LOG_ENTRIES = 60;
@@ -91,7 +92,7 @@ export function createRearingRecord(input: {
 }): RearingRecord {
   const seed = input.seed ?? Math.abs(hashString(input.specimenId));
   const startedEpoch = Math.max(input.hatchEpoch, input.nowEpoch);
-  const initialStage = resolveRearingStage(0);
+  const initialStage = resolveRearingStage(0, input.profile);
   const initialWeight = interpolateWeightGrams(0, input.profile.weightAnchors);
 
   return {
@@ -171,9 +172,7 @@ export function advanceRearingRecord(
     adult: { ...record.phaseStats.adult },
   };
   const album = [...record.album];
-  let highestStage = resolveRearingStage(
-    profile.rearingDays > 0 ? growthDays / profile.rearingDays : 1
-  );
+  let highestStage = resolveRearingStage(growthDays, profile);
 
   const maxLag = maxGrowthLagDays(profile.rearingDays);
 
@@ -206,14 +205,16 @@ export function advanceRearingRecord(
     const inVacation =
       careMode === 'vacation' && vacationUntilEpoch != null && cursor < vacationUntilEpoch;
     const hoursSinceVisit = (cursor - record.lastVisitEpoch) / MS_PER_HOUR;
+    const tierDay = growthDays;
+    const tier = resolveFeedingTier(tierDay, profile);
     const stationActive =
-      careMode === 'station' || (!inVacation && hoursSinceVisit >= STATION_TAKEOVER_HOURS);
+      careMode === 'station' ||
+      (!inVacation && hoursSinceVisit >= resolveStationTakeoverHours(tier.intervalHours));
 
-    const progressBefore = profile.rearingDays > 0 ? growthDays / profile.rearingDays : 1;
-    const stageBefore = maxStage(highestStage, resolveRearingStage(progressBefore));
+    const stageBefore = maxStage(highestStage, resolveRearingStage(growthDays, profile));
 
     // Record care-mode time stats before completion
-    if (progressBefore < 1) {
+    if (growthDays < profile.rearingDays) {
       if (inVacation) {
         phaseStats[stageBefore].vacationDays += dtDays;
       } else if (stationActive) {
@@ -232,7 +233,6 @@ export function advanceRearingRecord(
       const targetGrowth = Math.min(ageDaysAtEnd, growthDays + dtDays);
       growthDays = Math.min(profile.rearingDays, targetGrowth);
     } else {
-      const tier = resolveFeedingTier(ageDaysAtStart, profile);
       const yolk = isInYolkReserve(ageDaysAtStart, profile);
 
       if (yolk) {
@@ -252,7 +252,8 @@ export function advanceRearingRecord(
       }
 
       // Cleanliness decay
-      const cleanDecay = cleanlinessDecayPerHour(profile.hygieneIntervalHours) * dtHours;
+      const cleanDecay = 
+        cleanlinessDecayPerHour(resolveHygieneTier(tierDay, profile).intervalHours) * dtHours;
       cleanliness = Math.max(0, cleanliness - cleanDecay);
 
       // Reserve dynamics
@@ -298,7 +299,7 @@ export function advanceRearingRecord(
     }
 
     const progressAfter = profile.rearingDays > 0 ? growthDays / profile.rearingDays : 1;
-    const stageAfter = maxStage(highestStage, resolveRearingStage(progressAfter));
+    const stageAfter = maxStage(highestStage, resolveRearingStage(growthDays, profile));
 
     if (stageAfter !== highestStage) {
       highestStage = stageAfter;
@@ -369,7 +370,7 @@ export function resolveRearingSnapshot(
   const ageDays = Math.max(0, (settled.settledEpoch - settled.hatchEpoch) / MS_PER_DAY);
   const progress =
     profile.rearingDays > 0 ? clamp(settled.growthDays / profile.rearingDays, 0, 1) : 1;
-  const stage = maxStage(settled.seenStage, resolveRearingStage(progress));
+  const stage = maxStage(settled.seenStage, resolveRearingStage(settled.growthDays, profile));
   const yolk = isInYolkReserve(ageDays, profile);
   const condition = resolveCondition(settled, yolk);
   const wellbeing = computeWellbeing(settled.reserve, settled.cleanliness);
@@ -380,7 +381,8 @@ export function resolveRearingSnapshot(
   const hoursSinceVisit = (settled.settledEpoch - record.lastVisitEpoch) / MS_PER_HOUR;
   const stationTookOver =
     settled.careMode === 'station' ||
-    (settled.careMode === 'self' && hoursSinceVisit >= STATION_TAKEOVER_HOURS);
+    (settled.careMode === 'self' &&
+      hoursSinceVisit >= resolveStationTakeoverHours(resolveFeedingTier(settled.growthDays, profile).intervalHours));
 
   return {
     ageDays,
@@ -389,7 +391,7 @@ export function resolveRearingSnapshot(
     stage,
     completionKind: profile.completionKind,
     isComplete,
-    visualScale: resolveVisualScale(progress, profile.adultScaleMultiplier),
+    visualScale: resolveVisualScale(progress, profile),
     weightGrams: Math.round(interpolateWeightGrams(progress, profile.weightAnchors) * 10) / 10,
     satiety: Math.round(settled.satiety),
     reserve: Math.round(settled.reserve),
