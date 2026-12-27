@@ -6,6 +6,13 @@ import { getSpeciesConfig } from '@/data/species';
 import { isBondGiftSpecies, type BondGift } from '@/domain/bondReward';
 import { registerHatchReader } from '@/domain/cradleCapacity';
 import { toHatchCredits } from '@/domain/keeperRewards';
+import {
+  hasSpeciesReward,
+  migrateArchiveToHatchedRewards,
+  sanitizeSpeciesRewards,
+  type SpeciesReward,
+  type SpeciesRewardKind,
+} from '@/domain/speciesRewards';
 import type { SpeciesId, Temperament } from '@/domain/types';
 import { isSpeciesId, resolveSpeciesId } from '@/domain/petIntegrity';
 import {
@@ -66,6 +73,8 @@ export type CollectionPersistedState = {
   hatchedArchive: HatchedSpecimen[];
   /** Free animals chosen for eggs whose bond stars were all lit. */
   bondGifts: BondGift[];
+  /** Strictly once-per-species rewards (`species_hatched`, `species_reared`). Never cleared on specimen removal. */
+  speciesRewards: SpeciesReward[];
 };
 
 export type CollectionStore = CollectionPersistedState & {
@@ -74,6 +83,16 @@ export type CollectionStore = CollectionPersistedState & {
   clearCollection: () => void;
   /** Hands over an egg's gift. Each egg can only ever give one. */
   claimBondGift: (petId: string, speciesId: SpeciesId | null) => void;
+  /** Idempotently records a once-per-species reward (`kind + speciesId`). */
+  claimSpeciesReward: (input: {
+    kind: SpeciesRewardKind;
+    speciesId: SpeciesId;
+    specimenId: string;
+    earnedAtEpoch: number;
+    decorationId?: string | null;
+  }) => boolean;
+  /** Silently backfills `species_hatched` (`source: 'migrated'`) for existing archived species. */
+  migrateHatchedRewards: () => void;
 };
 
 export type CollectionStoreDeps = {
@@ -133,7 +152,11 @@ export function sanitizeCollectionState(value: unknown): CollectionPersistedStat
   const hatchedArchive = list
     .map((entry) => sanitizeSpecimen(entry))
     .filter((entry): entry is HatchedSpecimen => entry !== null);
-  return { hatchedArchive, bondGifts: sanitizeBondGifts(nested.bondGifts) };
+  return {
+    hatchedArchive,
+    bondGifts: sanitizeBondGifts(nested.bondGifts),
+    speciesRewards: sanitizeSpeciesRewards(nested.speciesRewards),
+  };
 }
 
 function sanitizeBondGifts(value: unknown): BondGift[] {
@@ -167,6 +190,7 @@ export function createCollectionSlice(
   return (set, get) => ({
     hatchedArchive: [],
     bondGifts: [],
+    speciesRewards: [],
     archiveSpecimen: (input) => {
       const commonName =
         typeof input.commonName === 'string' && input.commonName.trim().length > 0
@@ -190,7 +214,15 @@ export function createCollectionSlice(
       return specimen;
     },
     removeSpecimen: (id) => {
-      set({ hatchedArchive: get().hatchedArchive.filter((entry) => entry.id !== id) });
+      const { hatchedArchive, speciesRewards } = get();
+      set({
+        hatchedArchive: hatchedArchive.filter((entry) => entry.id !== id),
+        // Remembers the species, so hatching it again is never announced as new.
+        speciesRewards: migrateArchiveToHatchedRewards(
+          hatchedArchive.filter((entry) => entry.id === id),
+          speciesRewards
+        ),
+      });
     },
     clearCollection: () => {
       set({ hatchedArchive: [] });
@@ -204,6 +236,29 @@ export function createCollectionSlice(
         set({ bondGifts: [...bondGifts, { petId, speciesId }] });
       }
     },
+    claimSpeciesReward: ({ kind, speciesId, specimenId, earnedAtEpoch, decorationId }) => {
+      const { speciesRewards } = get();
+      if (hasSpeciesReward(speciesRewards, kind, speciesId)) {
+        return false;
+      }
+      const next: SpeciesReward = {
+        kind,
+        speciesId,
+        specimenId,
+        earnedAtEpoch: finiteNumber(earnedAtEpoch, 0),
+        decorationId: kind === 'species_reared' && decorationId ? decorationId : null,
+        source: 'earned',
+      };
+      set({ speciesRewards: sanitizeSpeciesRewards([...speciesRewards, next]) });
+      return true;
+    },
+    migrateHatchedRewards: () => {
+      const { hatchedArchive, speciesRewards } = get();
+      const migrated = migrateArchiveToHatchedRewards(hatchedArchive, speciesRewards);
+      if (migrated.length !== speciesRewards.length) {
+        set({ speciesRewards: migrated });
+      }
+    },
   });
 }
 
@@ -215,6 +270,7 @@ function persistCollection(storage: StateStorage, deps: CollectionStoreDeps) {
     partialize: (state): CollectionPersistedState => ({
       hatchedArchive: state.hatchedArchive,
       bondGifts: state.bondGifts,
+      speciesRewards: state.speciesRewards,
     }),
     merge: (persistedState, currentState) => mergeCollectionState(persistedState, currentState),
     migrate: (persistedState) => sanitizeCollectionState(persistedState),

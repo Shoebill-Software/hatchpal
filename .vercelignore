@@ -1,0 +1,6 @@
+# Only the finished homepage goes to Vercel, never the app source.
+/*
+!/vercel.json
+!/docs
+/docs/*
+!/docs/homepage

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
@@ -251,7 +251,12 @@ export default function SanctuaryGalleryScreen() {
         ) : (
           <View style={styles.stack}>
             {archive.map((specimen) => (
-              <ResidentRow key={specimen.id} specimen={specimen} palette={palette} />
+              <ResidentRow
+                key={specimen.id}
+                specimen={specimen}
+                palette={palette}
+                onOpenRearing={() => router.push(`/rearing/${specimen.id}` as Href)}
+              />
             ))}
           </View>
         )}
@@ -579,7 +584,15 @@ function RewardChip({
   );
 }
 
-function ResidentRow({ specimen, palette }: { specimen: HatchedSpecimen; palette: NestPaletteTokens }) {
+function ResidentRow({
+  specimen,
+  palette,
+  onOpenRearing,
+}: {
+  specimen: HatchedSpecimen;
+  palette: NestPaletteTokens;
+  onOpenRearing: () => void;
+}) {
   const { t, locale } = useTranslation();
   const { commonName } = localizedSpecies(specimen.speciesId, locale);
   const hatchedOn = formatLocaleDate(specimen.hatchDateEpoch);
@@ -588,23 +601,8 @@ function ResidentRow({ specimen, palette }: { specimen: HatchedSpecimen; palette
     ? t('sanctuary.temperament', { temperament: t(TEMPERAMENT_LABEL[care.temperament]) })
     : null;
 
-  return (
-    <View
-      accessible
-      accessibilityLabel={[
-        t('sanctuary.cardA11y', {
-          name: specimen.nickname,
-          species: specimen.scientificName,
-          date: hatchedOn,
-        }),
-        commonName,
-        t('sanctuary.incubation', { days: specimen.incubationDurationDays }),
-        temperamentLabel,
-        care.hearts > 0 ? t('sanctuary.heartsA11y', { count: care.hearts }) : null,
-      ]
-        .filter(Boolean)
-        .join('. ')}
-      style={[styles.resident, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+  const content = (
+    <>
       <View style={[styles.disc, { backgroundColor: hexToRgba(palette.secondaryAction, 0.14) }]}>
         <Svg width={92} height={104} viewBox="0 0 92 104" style={StyleSheet.absoluteFill}>
           <Circle cx={46} cy={42} r={30} fill={palette.progressFill} opacity={0.32} />
@@ -635,6 +633,9 @@ function ResidentRow({ specimen, palette }: { specimen: HatchedSpecimen; palette
         <Text style={[styles.residentMeta, { color: palette.textMuted }]}>
           {t('sanctuary.incubation', { days: specimen.incubationDurationDays })}
         </Text>
+        <Text style={[styles.residentMeta, { color: palette.action, fontWeight: '700' }]}>
+          {t('rearing.openRearing')} →
+        </Text>
         {temperamentLabel || care.hearts > 0 ? (
           <View style={styles.traits}>
             {temperamentLabel && care.temperament ? (
@@ -657,7 +658,34 @@ function ResidentRow({ specimen, palette }: { specimen: HatchedSpecimen; palette
           </View>
         ) : null}
       </View>
-    </View>
+    </>
+  );
+
+  const a11yLabel = [
+    t('sanctuary.cardA11y', {
+      name: specimen.nickname,
+      species: specimen.scientificName,
+      date: hatchedOn,
+    }),
+    commonName,
+    t('sanctuary.incubation', { days: specimen.incubationDurationDays }),
+    temperamentLabel,
+    care.hearts > 0 ? t('sanctuary.heartsA11y', { count: care.hearts }) : null,
+  ]
+    .filter(Boolean)
+    .join('. ');
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a11yLabel}
+      onPress={onOpenRearing}
+      style={({ pressed }) => [
+        styles.resident,
+        { backgroundColor: palette.surface, borderColor: palette.border, opacity: pressed ? 0.86 : 1 },
+      ]}>
+      {content}
+    </Pressable>
   );
 }
 

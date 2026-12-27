@@ -4,6 +4,7 @@ export const birds = {
   silkie_chicken: {
     de: {
       name: 'Seidenhuhn',
+      first: 'Dein erstes Seidenhuhn',
       egg: 'Ovales Ei in warmem Beige mit einem feinen, kreidigen Belag.',
       habitat: 'Hühnerställe in ostasiatischen Gärten',
       temperament: 'Sanft & anhänglich',
@@ -53,6 +54,7 @@ export const birds = {
     },
     es: {
       name: 'Gallina sedosa',
+      first: 'Tu primera gallina sedosa',
       egg: 'Huevo ovalado de color beige cálido con una fina capa blanquecina.',
       habitat: 'Gallineros de jardín de Asia oriental',
       temperament: 'Dócil y cariñosa',
@@ -104,6 +106,7 @@ export const birds = {
   japanese_quail: {
     de: {
       name: 'Japanwachtel',
+      first: 'Deine erste Japanwachtel',
       egg: 'Winziges, beigefarbenes Ei mit dunklen, schokoladenbraunen Flecken.',
       habitat: 'Wiesen und Getreidefelder Ostasiens',
       temperament: 'Flink & schreckhaft',
@@ -153,6 +156,7 @@ export const birds = {
     },
     es: {
       name: 'Codorniz japonesa',
+      first: 'Tu primera codorniz japonesa',
       egg: 'Huevo diminuto y ovalado, de color beige con manchas de cacao oscuro.',
       habitat: 'Praderas y campos de cereal de Asia oriental',
       temperament: 'Veloz y asustadiza',
@@ -204,6 +208,7 @@ export const birds = {
   peregrine_falcon: {
     de: {
       name: 'Wanderfalke',
+      first: 'Dein erster Wanderfalke',
       egg: 'Ovales Ei mit rostroten Flecken und ziegelbraunen Sprenkeln.',
       habitat: 'Meeresklippen und Gebäudesimse in Städten',
       temperament: 'Pfeilschnell & einzelgängerisch',
@@ -253,6 +258,7 @@ export const birds = {
     },
     es: {
       name: 'Halcón peregrino',
+      first: 'Tu primer halcón peregrino',
       egg: 'Huevo ovalado con manchas rojizas y motas de color ladrillo.',
       habitat: 'Acantilados marinos y cornisas urbanas',
       temperament: 'Veloz y solitario',
@@ -304,6 +310,7 @@ export const birds = {
   barn_owl: {
     de: {
       name: 'Schleiereule',
+      first: 'Deine erste Schleiereule',
       egg: 'Glattes, elliptisches Ei mit reinweißer, matter Schale.',
       habitat: 'Offenes Ackerland und Scheunenböden',
       temperament: 'Nachtaktiv & zielsicher',
@@ -353,6 +360,7 @@ export const birds = {
     },
     es: {
       name: 'Lechuza común',
+      first: 'Tu primera lechuza común',
       egg: 'Huevo elíptico de cáscara lisa, de un blanco puro y mate.',
       habitat: 'Campos abiertos y desvanes de graneros',
       temperament: 'Nocturna y certera',
@@ -404,6 +412,7 @@ export const birds = {
   snowy_owl: {
     de: {
       name: 'Schnee-Eule',
+      first: 'Deine erste Schnee-Eule',
       egg: 'Breites, fast rundes weißes Ei mit kühlem Seidenglanz.',
       habitat: 'Offene arktische Tundra',
       temperament: 'Wachsam & kühn',
@@ -453,6 +462,7 @@ export const birds = {
     },
     es: {
       name: 'Búho nival',
+      first: 'Tu primer búho nival',
       egg: 'Huevo blanco, ancho y casi redondo, con un brillo satinado de tono frío.',
       habitat: 'Tundra ártica abierta',
       temperament: 'Vigilante y audaz',
@@ -504,6 +514,7 @@ export const birds = {
   mandarin_duck: {
     de: {
       name: 'Mandarinente',
+      first: 'Deine erste Mandarinente',
       egg: 'Glänzendes, cremebeiges Ei von ovaler Form.',
       habitat: 'Waldteiche Ostasiens',
       temperament: 'Farbenprächtig & paargebunden',
@@ -553,6 +564,7 @@ export const birds = {
     },
     es: {
       name: 'Pato mandarín',
+      first: 'Tu primer pato mandarín',
       egg: 'Huevo ovalado y brillante de color crema tostado.',
       habitat: 'Estanques de los bosques de Asia oriental',
       temperament: 'Vistoso y apegado a su pareja',
@@ -604,6 +616,7 @@ export const birds = {
   mallard: {
     de: {
       name: 'Stockente',
+      first: 'Deine erste Stockente',
       egg: 'Glatte, blass salbeigrüne Schale mit einem leicht zugespitzten Ende.',
       habitat: 'Schilfgürtel und flache Feuchtgebiete im Norden',
       temperament: 'Gesellig & neugierig',
@@ -653,6 +666,7 @@ export const birds = {
     },
     es: {
       name: 'Ánade azulón',
+      first: 'Tu primer ánade azulón',
       egg: 'Cáscara lisa de color verde salvia pálido, con un extremo algo más fino.',
       habitat: 'Carrizales y humedales poco profundos del norte',
       temperament: 'Sociable y curioso',

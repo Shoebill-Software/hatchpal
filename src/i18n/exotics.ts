@@ -4,6 +4,7 @@ export const exotics = {
   american_robin: {
     de: {
       name: 'Wanderdrossel',
+      first: 'Deine erste Wanderdrossel',
       egg: 'Ovales, türkisblaues Ei mit glatter, matter Schale ohne Flecken.',
       habitat: 'Rasenflächen und Waldränder Nordamerikas',
       temperament: 'Wachsam und sangesfreudig',
@@ -53,6 +54,7 @@ export const exotics = {
     },
     es: {
       name: 'Zorzal robín',
+      first: 'Tu primer zorzal robín',
       egg: 'Huevo ovalado de color azul turquesa, con cáscara lisa, mate y sin manchas.',
       habitat: 'Céspedes y bordes de bosque de Norteamérica',
       temperament: 'Alerta y cantor',
@@ -104,6 +106,7 @@ export const exotics = {
   emperor_penguin: {
     de: {
       name: 'Kaiserpinguin',
+      first: 'Dein erster Kaiserpinguin',
       egg: 'Großes, spitz zulaufendes Ei in Birnenform mit grünlich-weißer, kreidiger Schale.',
       habitat: 'Küsteneis der Antarktis',
       temperament: 'Ausdauernd und gesellig',
@@ -153,6 +156,7 @@ export const exotics = {
     },
     es: {
       name: 'Pingüino emperador',
+      first: 'Tu primer pingüino emperador',
       egg: 'Huevo grande en forma de pera, con punta estrecha y cáscara calcárea de color blanco verdoso.',
       habitat: 'Hielo costero de la Antártida',
       temperament: 'Perseverante y sociable',
@@ -204,6 +208,7 @@ export const exotics = {
   common_ostrich: {
     de: {
       name: 'Afrikanischer Strauß',
+      first: 'Dein erster Afrikanischer Strauß',
       egg: 'Riesiges, cremefarbenes Ei mit tiefen Poren und dem Glanz von Porzellan.',
       habitat: 'Afrikanische Savanne',
       temperament: 'Mutig und wachsam',
@@ -253,6 +258,7 @@ export const exotics = {
     },
     es: {
       name: 'Avestruz común',
+      first: 'Tu primer avestruz común',
       egg: 'Huevo enorme de color crema, con poros profundos y brillo de porcelana.',
       habitat: 'Sabana africana',
       temperament: 'Audaz y vigilante',
@@ -304,6 +310,7 @@ export const exotics = {
   emu: {
     de: {
       name: 'Emu',
+      first: 'Dein erster Emu',
       egg: 'Schweres, dunkelgrünes Ei mit dicker, körniger Schale.',
       habitat: 'Australisches Grasland',
       temperament: 'Neugierig und bodenständig',
@@ -353,6 +360,7 @@ export const exotics = {
     },
     es: {
       name: 'Emú',
+      first: 'Tu primer emú',
       egg: 'Huevo pesado de color verde oscuro, con cáscara gruesa y granulada.',
       habitat: 'Pastizales de Australia',
       temperament: 'Curioso y terrestre',
@@ -404,6 +412,7 @@ export const exotics = {
   platypus: {
     de: {
       name: 'Schnabeltier',
+      first: 'Dein erstes Schnabeltier',
       egg: 'Winziges, kugelrundes weißes Ei mit klebriger, lederartiger Schale.',
       habitat: 'Süßwasserbäche im Osten Australiens',
       temperament: 'Scheu und wasserliebend',
@@ -453,6 +462,7 @@ export const exotics = {
     },
     es: {
       name: 'Ornitorrinco',
+      first: 'Tu primer ornitorrinco',
       egg: 'Huevo blanco, diminuto y esférico, con cáscara pegajosa de textura similar al cuero.',
       habitat: 'Arroyos de agua dulce del este de Australia',
       temperament: 'Esquivo y acuático',
@@ -504,6 +514,7 @@ export const exotics = {
   saltwater_crocodile: {
     de: {
       name: 'Leistenkrokodil',
+      first: 'Dein erstes Leistenkrokodil',
       egg: 'Länglich ovales, weißes Ei mit harter, rauer Kalkschale.',
       habitat: 'Flussmündungen mit Mangroven im Indopazifik',
       temperament: 'Geduldig und kräftig',
@@ -553,6 +564,7 @@ export const exotics = {
     },
     es: {
       name: 'Cocodrilo de agua salada',
+      first: 'Tu primer cocodrilo de agua salada',
       egg: 'Huevo blanco de forma ovalada y alargada, con cáscara calcárea dura y áspera.',
       habitat: 'Estuarios con manglares del Indopacífico',
       temperament: 'Paciente y poderoso',

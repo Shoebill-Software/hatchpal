@@ -206,7 +206,7 @@ function curvePath(points: readonly { x: number; y: number }[]): string {
   return path;
 }
 
-function massLabel(grams: number, t: TranslateFn): string {
+export function massLabel(grams: number, t: TranslateFn): string {
   const weight = formatBiologicalWeight(grams);
   const unit = t(weight.unit === 'kg' ? 'weight.kilograms' : 'weight.grams');
   return `${weight.value} ${unit}`;

@@ -1,15 +1,8 @@
 import { useId } from 'react';
 import Svg, { ClipPath, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
 
-import { createEggPath } from '@/components/candlingGeometry';
+import { EGG_BOX, eggLayout } from '@/components/eggLayout';
 import type { SpeciesConfig, SpeckleStyle } from '@/domain/types';
-
-const VIEW_WIDTH = 120;
-const VIEW_HEIGHT = 160;
-const CX = VIEW_WIDTH / 2;
-const BOTTOM_Y = 144;
-const MAX_HEIGHT = 124;
-const MAX_WIDTH = 96;
 
 /** Normalized speckle coordinates relative to the egg center (dx in [-1,1], dy in [-1,1]). */
 const SPECKLES: Record<
@@ -46,30 +39,21 @@ export interface SpeciesEggArtProps {
   species: SpeciesConfig;
   width: number;
   height: number;
+  /** Off when the caller moves the egg and keeps the shadow on the ground. */
+  shadow?: boolean;
+  /** Draws only this piece of the shell, with a broken edge. */
+  part?: string;
 }
 
-export function SpeciesEggArt({ species, width, height }: SpeciesEggArtProps) {
-  const { nest, shape, speckle, widthMm, lengthMm } = species.egg;
+export function SpeciesEggArt({ species, width, height, shadow = true, part }: SpeciesEggArtProps) {
+  const { nest, speckle } = species.egg;
   const marks = speckle === 'none' ? [] : SPECKLES[speckle];
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const gradId = `shell${uid}`;
   const clipId = `clip${uid}`;
 
-  // Use the species' real biological width/length ratio so spherical eggs stay round
-  // and oval eggs never look vertically stretched.
-  const rawAspect = widthMm > 0 && lengthMm > 0 ? widthMm / lengthMm : 0.75;
-  const aspect = Math.min(0.98, Math.max(0.54, rawAspect));
-  let eggH = MAX_HEIGHT;
-  let eggW = eggH * aspect;
-  if (eggW > MAX_WIDTH) {
-    eggW = MAX_WIDTH;
-    eggH = eggW / aspect;
-  }
-  const rx = eggW / 2;
-  const ry = eggH / 2;
-  const cy = BOTTOM_Y - ry;
-  const taper = shape === 'oval' || shape === 'pitted' ? 0.55 : shape === 'elliptical' ? 0.25 : 0;
-  const shellPath = createEggPath(CX, cy, rx, ry, shape, taper);
+  const partId = `part${uid}`;
+  const { cx: CX, cy, rx, ry, path: shellPath } = eggLayout(species);
 
   const highlightX1 = CX - rx * 0.42;
   const highlightY1 = cy - ry * 0.54;
@@ -82,7 +66,7 @@ export function SpeciesEggArt({ species, width, height }: SpeciesEggArtProps) {
     <Svg
       width={width}
       height={height}
-      viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+      viewBox={`0 0 ${EGG_BOX.width} ${EGG_BOX.height}`}
       preserveAspectRatio="xMidYMid meet">
       <Defs>
         <RadialGradient id={gradId} cx="34%" cy="32%" r="73%">
@@ -94,8 +78,14 @@ export function SpeciesEggArt({ species, width, height }: SpeciesEggArtProps) {
         <ClipPath id={clipId}>
           <Path d={shellPath} />
         </ClipPath>
+        {part ? (
+          <ClipPath id={partId}>
+            <Path d={part} />
+          </ClipPath>
+        ) : null}
       </Defs>
-      <Ellipse cx={CX} cy={BOTTOM_Y + 4} rx={rx * 0.82} ry={5.5} fill={nest.castShadow} opacity={0.22} />
+      {shadow ? <EggShadow species={species} /> : null}
+      <G clipPath={part ? `url(#${partId})` : undefined}>
       <Path d={shellPath} fill={`url(#${gradId})`} stroke={nest.stroke} strokeWidth={1.3} />
       <Path
         d={`M${highlightX1} ${highlightY1} Q${highlightX2} ${highlightY1 + ry * 0.14} ${highlightX2} ${highlightY2} M${highlightDotX} ${highlightDotY} v1`}
@@ -120,6 +110,24 @@ export function SpeciesEggArt({ species, width, height }: SpeciesEggArtProps) {
           ))}
         </G>
       ) : null}
+      </G>
+      {part ? (
+        <Path d={part} stroke={nest.crack} strokeWidth={0.8} strokeLinejoin="round" fill="none" opacity={0.75} />
+      ) : null}
+    </Svg>
+  );
+}
+
+function EggShadow({ species }: { species: SpeciesConfig }) {
+  const { cx, rx, bottom } = eggLayout(species);
+  return <Ellipse cx={cx} cy={bottom + 4} rx={rx * 0.82} ry={5.5} fill={species.egg.nest.castShadow} opacity={0.22} />;
+}
+
+/** The ground shadow alone, for eggs that rock or break above it. */
+export function SpeciesEggShadow({ species, width, height }: Pick<SpeciesEggArtProps, 'species' | 'width' | 'height'>) {
+  return (
+    <Svg width={width} height={height} viewBox={`0 0 ${EGG_BOX.width} ${EGG_BOX.height}`}>
+      <EggShadow species={species} />
     </Svg>
   );
 }

@@ -4,6 +4,7 @@ export const reptiles = {
   leopard_gecko: {
     de: {
       name: 'Leopardgecko',
+      first: 'Dein erster Leopardgecko',
       egg: 'Ovales Ei mit weicher, kreideweißer Schale wie Pergament.',
       habitat: 'Felswüsten Südasiens',
       temperament: 'Ruhig & dämmerungsaktiv',
@@ -26,6 +27,7 @@ export const reptiles = {
     },
     es: {
       name: 'Gecko leopardo',
+      first: 'Tu primer gecko leopardo',
       egg: 'Huevo ovalado de cáscara blanda, blanca como la tiza y de textura apergaminada.',
       habitat: 'Desiertos rocosos del sur de Asia',
       temperament: 'Tranquilo y crepuscular',
@@ -50,6 +52,7 @@ export const reptiles = {
   bearded_dragon: {
     de: {
       name: 'Bartagame',
+      first: 'Deine erste Bartagame',
       egg: 'Pralles, biegsames Ei mit ovaler Form und einem Hauch von Rosa auf weißer Schale.',
       habitat: 'Trockenes Buschland und lichte Wälder im australischen Inland',
       temperament: 'Wachsam & ausdrucksstark',
@@ -72,6 +75,7 @@ export const reptiles = {
     },
     es: {
       name: 'Dragón barbudo',
+      first: 'Tu primer dragón barbudo',
       egg: 'Huevo ovalado, blanco y abultado, de cáscara flexible con un suave tono rosado.',
       habitat: 'Matorrales secos y bosques abiertos del interior de Australia',
       temperament: 'Alerta y expresivo',
@@ -96,6 +100,7 @@ export const reptiles = {
   veiled_chameleon: {
     de: {
       name: 'Jemenchamäleon',
+      first: 'Dein erstes Jemenchamäleon',
       egg: 'Kleines, weißes Ei mit weicher, ledriger Schale.',
       habitat: 'Bergterrassen der Arabischen Halbinsel',
       temperament: 'Wachsam & eigenständig',
@@ -118,6 +123,7 @@ export const reptiles = {
     },
     es: {
       name: 'Camaleón del Yemen',
+      first: 'Tu primer camaleón del Yemen',
       egg: 'Huevo pequeño y blanco de cáscara blanda y correosa.',
       habitat: 'Terrazas de montaña de la península arábiga',
       temperament: 'Vigilante e independiente',
@@ -142,6 +148,7 @@ export const reptiles = {
   ball_python: {
     de: {
       name: 'Königspython',
+      first: 'Dein erster Königspython',
       egg: 'Großes, ovales Ei mit cremeweißer, ledriger Schale, die an anderen Eiern haftet.',
       habitat: 'Savannenränder Westafrikas',
       temperament: 'Scheu & bedächtig',
@@ -164,6 +171,7 @@ export const reptiles = {
     },
     es: {
       name: 'Pitón real',
+      first: 'Tu primera pitón real',
       egg: 'Huevo grande y ovalado de color blanco crema, con una cáscara correosa que se adhiere a otros huevos.',
       habitat: 'Bordes de la sabana de África occidental',
       temperament: 'Tímida y pausada',
@@ -188,6 +196,7 @@ export const reptiles = {
   corn_snake: {
     de: {
       name: 'Kornnatter',
+      first: 'Deine erste Kornnatter',
       egg: 'Längliches, elfenbeinfarbenes Ei mit weicher, fein gekörnter Schale.',
       habitat: 'Kiefernwälder und Farmen im Südosten der USA',
       temperament: 'Zurückgezogen & neugierig',
@@ -210,6 +219,7 @@ export const reptiles = {
     },
     es: {
       name: 'Serpiente del maíz',
+      first: 'Tu primera serpiente del maíz',
       egg: 'Huevo alargado de color marfil, con cáscara blanda de grano fino.',
       habitat: 'Pinares y granjas del sureste de Estados Unidos',
       temperament: 'Reservada y curiosa',
@@ -234,6 +244,7 @@ export const reptiles = {
   green_sea_turtle: {
     de: {
       name: 'Grüne Meeresschildkröte',
+      first: 'Deine erste Grüne Meeresschildkröte',
       egg: 'Kugelrundes Ei mit weicher, heller Schale und kreidiger Oberfläche.',
       habitat: 'Tropische Seegraswiesen und Korallenriffe',
       temperament: 'Urtümlich & gelassen',
@@ -256,6 +267,7 @@ export const reptiles = {
     },
     es: {
       name: 'Tortuga verde',
+      first: 'Tu primera tortuga verde',
       egg: 'Huevo esférico de cáscara blanda, pálida y de aspecto calcáreo.',
       habitat: 'Praderas de pastos marinos y arrecifes de coral tropicales',
       temperament: 'Ancestral y serena',
@@ -280,6 +292,7 @@ export const reptiles = {
   painted_turtle: {
     de: {
       name: 'Zierschildkröte',
+      first: 'Deine erste Zierschildkröte',
       egg: 'Längliches, kreideweißes Ei mit feiner, pergamentartiger Oberfläche.',
       habitat: 'Teiche und langsam fließende Flüsse Nordamerikas',
       temperament: 'Sonnenliebend & vorsichtig',
@@ -302,6 +315,7 @@ export const reptiles = {
     },
     es: {
       name: 'Tortuga pintada',
+      first: 'Tu primera tortuga pintada',
       egg: 'Huevo alargado, blanco como la tiza, de superficie fina y apergaminada.',
       habitat: 'Estanques y ríos de corriente lenta de Norteamérica',
       temperament: 'Amante del sol y cautelosa',

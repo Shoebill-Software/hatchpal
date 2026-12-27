@@ -25,9 +25,9 @@ Stand: 27.12.2026, Codebasis v1.0.14. Dies ist eine Spezifikation ohne Implement
 ## 1. Leitlinien: gelten für alle visuellen und interaktiven Elemente
 
 1. **Bestmögliches Modell, kein Kompromiss.** Das gilt in beiden Bedeutungen:
-   - *Tiermodelle:* Jede Art erhält eine eigene, anatomisch stimmige Figur je Entwicklungsphase. Ein verkleinertes erwachsenes Tier, eine bloße Silhouette oder ein generischer Platzhalter ist keine zulässige Endfassung.
+   - *Tiermodelle:* Jede Art erhält drei eigene, liebevoll gestaltete Figuren (Jungtier, halbwüchsig, erwachsen), die sich klar in Größe, Proportionen und Grundfärbung unterscheiden. Ein bloß verkleinertes erwachsenes Tier, eine reine Silhouette oder ein Platzhalter ist keine zulässige Endfassung.
    - *KI-Modell für die Umsetzung:* Das stärkste zum Umsetzungszeitpunkt verfügbare Modell mit hoher Denkstufe verwenden, besonders für Figuren, Animation und Simulationslogik. Keine Herabstufung aus Kosten- oder Tempogründen.
-2. **So schön wie technisch möglich.** Licht, Material, Bewegung und Komposition haben Premium-Niveau. Eine Art wird erst freigegeben, wenn sie die Qualitätsprüfung in 5.5 besteht.
+2. **Schön, klar und natürlich – ohne Überladung.** Stilisierte, warme Illustration mit klarer Progression statt Fotorealismus oder extremer Detailtiefe. Eine Art wird erst freigegeben, wenn sie die Qualitätsprüfung in 5.5 besteht.
 3. **Spaßig und angenehm.** Jede Aktion fühlt sich körperlich an, reagiert sofort und endet mit einer liebenswerten Reaktion des Tiers. Pflege ist ein kurzer, schöner Moment, keine Pflichtliste.
 4. **Engagement durch Zuneigung und Neugier.** Sichtbares Wachstum, kleine Überraschungen und Vorfreude bringen Nutzer zurück. Verboten sind Schuldgefühle, Serien, die bei einer Pause verfallen, künstliche Verknappung und bezahlte Rettung.
 5. **Echte Zeit, offline.** Ein Tag ist ein Kalendertag. Kein Zeitraffer, kein Server.
@@ -43,7 +43,7 @@ Stand: 27.12.2026, Codebasis v1.0.14. Dies ist eine Spezifikation ohne Implement
 2. Name vergeben → Tier wird wie bisher archiviert, zusätzlich entsteht ein Aufzuchtdatensatz. Das Nest wird frei.
 3. Nur beim ersten Schlupf dieser Art: Schlupf-Belohnung (Abschnitt 9).
 4. Nahtloser Übergang in die neue Aufzuchtansicht `/rearing/[specimenId]`.
-5. Pflege und Wachstum in Echtzeit über die Phasen 0, 20, 40, 60, 80 und 100 %.
+5. Pflege und Wachstum in Echtzeit über drei klare Stadien: **Jungtier** (0 %), **halbwüchsig** (50 %) und **erwachsen** (100 %; bei drei Arten „selbstständig“).
 6. Abschlusszeremonie. Nur beim ersten erfolgreichen Abschluss dieser Art: Aufzucht-Belohnung.
 7. Das Tier lebt dauerhaft und ohne Pflegepflicht im Refugium.
 
@@ -80,6 +80,8 @@ Die Szene ersetzt den Inhalt von `HatchingCeremony`. Sie verwendet das echte Ei 
 
 ### 4.1 Zeitraum je Art
 
+> Überholt, soweit Zahlen abweichen. Es gilt Kapitel 6.6.
+
 `rearingDays` ist unabhängig von `adultMaturationDays`. Bei 16 Arten sind beide gleich. Vier Arten erhalten einen eigenen Wert:
 
 | Art | Bisher | Aufzucht | Abschluss | Begründung |
@@ -108,12 +110,17 @@ Die Szene ersetzt den Inhalt von `HatchingCeremony`. Sie verwendet das echte Ei 
 
 Der Rückstand ist auf 15 % von `rearingDays` begrenzt. Ein erreichter Schwellenwert geht nie wieder verloren.
 
-### 4.3 Zwei Ebenen der Darstellung
+### 4.3 Drei klare Stadien in Echtzeit
 
-1. **Fünf Meilensteine** bei 20, 40, 60, 80 und 100 % mit kleiner Zeremonie und Eintrag ins Tagebuch.
-2. **Stetige Entwicklung dazwischen:** Größe, Proportionen, Gefieder, Farbe und Verhalten ändern sich fließend anhand artspezifischer Stützpunkte in Tagen. Das ist nötig, weil große Veränderungen oft vor 20 % liegen. Eine Wanderdrossel fliegt nach etwa 13 Tagen aus, 20 % entsprechen aber 18 Tagen.
+> Überholt, soweit Zahlen abweichen. Es gilt Kapitel 6.6.
 
-Es gibt keine tägliche Fortschrittsanzeige. Nutzer sehen Phase, nächste Veränderung und eine ungefähre Zeit („in etwa drei Wochen“), keine Tagesliste.
+1. **Drei Entwicklungsstadien:**
+   - **Jungtier (0 % bis unter 50 %):** Direkt nach dem Schlupf; klein, rundliche Proportionen, typische Jugendfärbung.
+   - **Halbwüchsig (50 % bis unter 100 %):** Übergang mit kurzer Zeremonie und Tagebucheintrag; sichtbar größer, gestrecktere Proportionen, Grundfärbung im Wandel.
+   - **Erwachsen (100 %; bei Pinguin, Suppenschildkröte und Krokodil „selbstständig“):** Abschlusszeremonie; volle Proportionen und ausgereifte Grundfärbung.
+2. **Natürliches Wachstum dazwischen:** Zwischen den Stadien wächst die Figur sanft in Größe und Proportionen in Echtzeit mit, sodass der Fortschritt natürlich wirkt, ohne auf feine Einzeldetails angewiesen zu sein.
+
+Es gibt keine tägliche Fortschrittsanzeige. Nutzer sehen das aktuelle Stadium, das nächste Stadium und eine ungefähre Zeit („in etwa drei Wochen“), keine Tagesliste.
 
 ### 4.4 Gewicht und Größe
 
@@ -125,289 +132,235 @@ Da echte Größen auf dem Bildschirm unlesbar wären, wächst die Figur gedämpf
 
 ### 5.1 Stil
 
-Gemalte Naturkundeillustration mit weichem Studiolicht: naturnahe Anatomie, leicht vergrößerte Augen, feine Federn und Schuppen, warme Schatten. Kein Clipart, keine harten Comicumrisse, kein Fotorealismus. Palette und Typografie folgen `useNestPalette`.
+Schöne, stilisierte Naturkundeillustration mit weichem Licht und warmen Farben – **ausdrücklich nicht fotorealistisch** und ohne extreme Detailtiefe. Der Fokus liegt auf **klarer, sofort erkennbarer Progression** zwischen den drei Stadien durch einfache, deutliche Unterschiede:
 
-### 5.2 Technik
+- **Größe** (klarer, natürlicher Zuwachs von Jungtier zu erwachsen),
+- **Proportionen** (z. B. großer Kopf und runder Körper beim Jungtier → gestreckter Körper und längere Beine/Flügel beim halbwüchsigen Tier → ausgewogene, kräftige Form beim erwachsenen Tier),
+- **Grundfärbung** (z. B. Flaum- oder Tarnfarbe → Übergangsfärbung → typische Erwachsenenfärbung).
 
-**Standard: Skia-Figuren auf Basis von `@shopify/react-native-skia`**, das bereits im Projekt ist. Jede Figur ist ein parametrischer Aufbau aus Ebenen:
+Feine Detailänderungen wie einzelne Federn, genaue Schnabelformen oder kleinteilige Schuppenmuster sind **nicht** nötig. Palette und Typografie folgen `useNestPalette`.
 
-1. Bodenschatten und Umgebungslicht
-2. hintere Gliedmaßen, Schwanz, hinterer Flügel
-3. Körper, Hals, Kopf mit formbaren Pfaden
-4. Oberfläche: Haut, Flaum, Konturfedern, Fell oder Schuppen mit eigener Deckkraft
-5. Zeichnung und Farbe
-6. Gesicht: Augen, Lider, Schnabel oder Maul
-7. vorderer Flügel, Gliedmaßen, Kamm, Haube oder Helm
-8. Zustand: Schmutz, Wassertropfen, alte Haut, matter Glanz
-9. Licht: Kantenlicht, Augenreflex, feine Partikel
+### 5.2 Technik und Prototyp-Strategie
 
-Flaum, Federn und Schuppen entstehen aus festen, per Seed verteilten Strukturen. Sie dürfen nicht flimmern. Aufwendige statische Ebenen werden zwischengespeichert; nur bewegte Teile werden je Bild neu gezeichnet.
+**Standard: Klare, geschichtete Vektorfiguren mit `@shopify/react-native-skia` (oder `react-native-svg` für Listen/Vorschau)**, beides bereits im Projekt. Der Fokus liegt auf sauberer Formensprache und klarer Progression statt auf maximaler visueller Komplexität. Jede Figur besteht aus wenigen, gut wartbaren Ebenen:
+
+1. Bodenschatten
+2. Körper und Gliedmaßen (einfache, ausdrucksstarke Formen mit klaren Proportionen)
+3. Grundfärbung und einfache Hauptzeichnung (z. B. Streifen, Flecken oder Farbbereich)
+4. Gesicht (freundliche Augen, einfacher Schnabel oder Maul)
+5. Einfache Zustandszeichen (z. B. Schmutzflecken, Wassertropfen, matter Glanz)
+
+Komplexe prozedurale Feder- oder Schuppen-Generatoren entfallen. Statische Teile werden zwischengespeichert; nur bewegte Teile (Atmen, Blinzeln, einfache Eigenheiten) werden animiert.
 
 | Alternative | Bewertung |
 |---|---|
-| SVG | Für Vorschaubilder und Listen geeignet; für feine Oberflächen in Vollbild zu teuer |
-| Sprite-Sheets | Harte Phasenwechsel, viel Speicher; nicht verwenden |
-| Lottie | Neue Abhängigkeit, schlecht für stetige Parameter; nicht verwenden |
-| Rive | In den Projektregeln genannt, aber nicht installiert; sinnvoll nur mit professionell erstellten `.riv`-Dateien. Schnittstelle so bauen, dass es später möglich ist |
+| Skia / SVG-Vektoren | Leichtgewichtig, gestochen scharf, ideal für drei klare Stadien und sanfte Größenskalierung |
+| Sprite-Sheets | Viel Speicher, unflexibel; nicht verwenden |
+| Lottie | Neue Abhängigkeit, unnötig für diesen Stil; nicht verwenden |
+| Rive | Nicht installiert; erst erwägen, falls Vektoranimationen nicht ausreichen |
 
-Vor der Serienproduktion entsteht ein **Qualitätsprototyp mit dem Seidenhuhn**, alle sechs Zustände. Erst wenn er visuell und technisch überzeugt, folgen weitere Arten. Reicht Skia nicht aus, wird Rive mit Bastian neu entschieden, statt die Qualität zu senken.
+**Prototyp-Strategie:** Vor der Serienproduktion entsteht ein **Prototyp mit dem Seidenhuhn in allen drei Stadien** (Jungtier, halbwüchsig, erwachsen). Geprüft wird nicht maximale Detailfülle, sondern ob die drei Stadien auf einen Blick schön, charmant und klar voneinander unterscheidbar sind und sich der Fortschritt natürlich anfühlt. Erst nach Bastians Freigabe folgen die übrigen Arten.
 
 ### 5.3 Bewegung
 
-- Jede Figur hat Atmen, Blinzeln, Blickrichtung, eine Ruhepose und mindestens drei artspezifische Eigenheiten (etwa Scharren, Züngeln, Kopfkreisen).
+- Jede Figur hat Atmen, Blinzeln, Blickrichtung, eine Ruhepose und mindestens zwei einfache artspezifische Eigenheiten (etwa Scharren, Züngeln, Kopfneigen).
 - Eigenheiten erscheinen zufällig verteilt alle 6–18 s, dazwischen herrscht Ruhe.
 - Reaktionen: neugierig, hungrig, satt, zufrieden, müde, friert, schmutzig, geschwächt. Zustände müssen auch ohne Farbe erkennbar sein.
 - Endlosschleifen in Views nur über `useNativeLoop`. Endlose Reanimated-Style-Schleifen sind verboten, weil sie den React-Baum dauerhaft neu committen. Skia-Animationen laufen ohne React-Updates und pausieren bei Unschärfe, Hintergrund und Bewegungsreduktion.
 
 ### 5.4 Umgebung
 
-Vier Grundszenen mit artspezifischer Ausstattung: **Stall und Wiese**, **Horst und Wald**, **Wasser und Ufer**, **Terrarium**. Dazu eine Eislandschaft für den Pinguin und ein Bau mit Bachzugang für das Schnabeltier. Tageslicht folgt der Gerätezeit. Mit dem Tier verändert sich auch der Raum: erst Wärmelampe und Nest, später Auslauf, Äste, Becken oder Landschaft.
+Vier Grundszenen mit einfacher, artspezifischer Ausstattung: **Stall und Wiese**, **Horst und Wald**, **Wasser und Ufer**, **Terrarium**. Dazu eine Eislandschaft für den Pinguin und ein Bau mit Bachzugang für das Schnabeltier. Tageslicht folgt der Gerätezeit. Mit dem Stadium wächst der Raum dezent mit (z. B. erst Nest, später Auslauf oder Landschaft).
 
 ### 5.5 Qualitätsprüfung je Art
 
-- Alle sechs Zustände sind ohne Beschriftung unterscheidbar und als Art erkennbar.
-- Übergänge haben bei 0–100 % in Schritten von 1 % keine Sprünge, Lücken oder Überschneidungen.
-- Hell- und Dunkelmodus, kleines und großes iPhone geprüft; Vergleich mit mindestens drei echten Referenzbildern.
+- Alle drei Stadien (Jungtier, halbwüchsig, erwachsen) sind ohne Beschriftung sofort unterscheidbar, als Art erkennbar und zeigen eine klare, natürliche Progression in Größe, Proportionen und Grundfärbung.
+- Übergänge zwischen den Stadien wirken flüssig und stimmig, ohne abrupte Sprünge.
+- Hell- und Dunkelmodus sowie kleines und großes iPhone sind geprüft.
 - 60 Bilder pro Sekunde auf dem ältesten unterstützten Testgerät, kein Anstieg der CPU-Last im Leerlauf gegenüber dem Nest.
 - Bastian gibt den Seidenhuhn-Prototyp frei; danach jede Artengruppe.
 
-### 5.6 Entwicklungsphasen aller 20 Arten
+### 5.6 Entwicklungsstadien aller 20 Arten
 
-Die Tage sind Alter bei planmäßigem Wachstum. „0“ ist der Schlupf.
+> Überholt, soweit Zahlen abweichen. Es gilt Kapitel 6.6.
 
-**Geschlecht (Standard):** Beim Schlupf wird es per Seed festgelegt, soweit es sichtbar ist, und erst im passenden Alter offenbart. Beide Ausprägungen brauchen eine eigene Erwachsenenfigur. So entsteht „Küken → Junghahn → Hahn“ oder „Küken → Junghenne → Henne“.
+Die Tage zeigen das Erreichen des jeweiligen Stadiums in Echtzeit bei planmäßigem Wachstum (`0 %` = Schlupf, `50 %` = halbwüchsig, `100 %` = erwachsen bzw. selbstständig). Die Beschreibung konzentriert sich bewusst auf **Größe, Proportionen und Grundfärbung**.
+
+**Geschlecht (Standard):** Wo es einfach über die Grundfärbung oder Silhouette unterscheidbar ist (z. B. Stockente, Mandarinente, Strauß, Seidenhuhn), wird es beim Schlupf per Seed festgelegt und ab dem halbwüchsigen oder erwachsenen Stadium sichtbar.
 
 #### Vögel
 
 **Seidenhuhn: 126 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Runder Flaumball, noch ohne typisches Seidengefieder, kurze Flügelstummel |
-| 20 / 25 | Erste Federn an Flügeln, längere Beine, lückiger „Teenager“-Look |
-| 40 / 50 | Voll befiedert (real etwa 5–6 Wochen), kleine Haube, Fußfedern |
-| 60 / 76 | Seidig fallendes Gefieder; Hahn bekommt spitze Halsfedern, Henne runde Haube |
-| 80 / 101 | Junghahn mit aufrechter Haltung und ersten Krähversuchen, Junghenne kompakt und rund |
-| 100 / 126 | Hahn mit nach hinten fallender Haube oder Henne mit Pompon; der dunkle Kamm des Hahns reift danach noch weiter |
+| Jungtier (0 %) | Kleiner, runder Flaumball; kurzer Hals, gelb-cremefarbene Grundfärbung |
+| Halbwüchsig (50 % / Tag 63) | Deutlich größer, längere Beine und schlankerer Körper; erste helle Seidenfärbung und kleine Haube |
+| Erwachsen (100 % / Tag 126) | Kräftige, runde Silhouette; volles weiß-cremefarbenes Kleid mit typischer Haube (Hahn aufrechter, Henne runder) |
 
 **Japanwachtel: 49 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Winzig, gelb-braun gestreifter Flaum |
-| 20 / 10 | Flügelfedern, schnelle Trippelschritte |
-| 40 / 20 | Überwiegend befiedert, einzelne Flaumstellen |
-| 60 / 29 | Voll befiedert (real 3–4 Wochen), Tarnzeichnung |
-| 80 / 39 | Brust zeigt Geschlecht: rostfarben oder gesprenkelt |
-| 100 / 49 | Runde, erwachsene Wachtel; reif mit etwa 6–8 Wochen |
+| Jungtier (0 %) | Winzig und rundlich; gelb-braun gestreifte Grundfärbung |
+| Halbwüchsig (50 % / Tag 25) | Mittelgroß, gestreckterer Körper; braun gesprenkelte Tarnfärbung |
+| Erwachsen (100 % / Tag 49) | Kompakte, runde Wachtel; sattere Braunfärbung mit typischer Brustzeichnung |
 
-**Wanderfalke: 365 Tage** (Zwischenpunkte: Augen offen Tag 5, dichter Zweitflaum Tag 10, erste Brustfedern Tag 21, Flug etwa Tag 40)
+**Wanderfalke: 365 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Weißer, dünner Flaum, Augen fast geschlossen |
-| 20 / 73 | Flügger Jungfalke, braun mit längsgestreifter Brust |
-| 40 / 146 | Schlanke Flügel, sicherer Stand, Beuteflugspiele |
-| 60 / 219 | Kräftige Brust, markanter Bartstreif, noch braun |
-| 80 / 292 | Einzelne schiefergraue Federn |
-| 100 / 365 | Übergang zum grauen Rücken und quergebänderter Brust; Mauser kann danach enden |
+| Jungtier (0 %) | Klein, rundlich im Nest; weiße Flaumfärbung |
+| Halbwüchsig (50 % / Tag 183) | Schlanker, aufrechter Jungfalke mit langen Flügeln; braune Grundfärbung mit gestreifter Brust |
+| Erwachsen (100 % / Tag 365) | Kräftige, breite Schultern; schiefergrauer Rücken, helle Brust, dunkler Kopfstreif |
 
-**Schleiereule: 300 Tage** (Zwischenpunkte: Augen Tag 10–12, dichter Flaum Woche 3, Gesichtsschleier Woche 5, Flug Tag 50–60)
+**Schleiereule: 300 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Fast nackt, blind, dünner weißer Flaum |
-| 20 / 60 | Herzgesicht, fast fertiges Gefieder, erste Flüge |
-| 40 / 120 | Selbstständig, elegante lange Beine, letzte Flaumreste fort |
-| 60 / 180 | Geräuschloser Gleitflug, klarer Schleier |
-| 80 / 240 | Volle Goldzeichnung und ruhige Haltung |
-| 100 / 300 | Erwachsene Schleiereule; feine Gefiederwechsel laufen noch weiter |
+| Jungtier (0 %) | Klein, gedrungen; weißer Flaum, noch ohne deutliches Gesicht |
+| Halbwüchsig (50 % / Tag 150) | Größer, lange Beine; weißes Herzgesicht und erste goldbraune Färbung |
+| Erwachsen (100 % / Tag 300) | Elegante, ruhige Silhouette; helles Herzgesicht, warmer goldbrauner Rücken |
 
-**Schnee-Eule: 730 Tage** (Zwischenpunkte: grauer Flaum Tag 8–14, Augen Tag 9–11, zu Fuß unterwegs um Tag 21, Flug Tag 44–55)
+**Schnee-Eule: 730 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Reinweißer Flaum, geschlossene Augen |
-| 20 / 146 | Flugfähig, weiß mit dichter dunkler Bänderung |
-| 40 / 292 | Kräftiger Körper, dichte Fußfedern |
-| 60 / 438 | Nach der Mauser etwas heller, Geschlechtsunterschied sichtbar |
-| 80 / 584 | Männchen deutlich weißer, Weibchen weiterhin gebändert |
-| 100 / 730 | Großes, fast erwachsenes Tier; das endgültige Kleid kommt real mit 3–4 Jahren oder später |
+| Jungtier (0 %) | Klein und rund; weißer, später grauer Flaum |
+| Halbwüchsig (50 % / Tag 365) | Groß und kräftig; weiße Grundfärbung mit deutlicher dunkler Bänderung |
+| Erwachsen (100 % / Tag 730) | Massige, stolze Eule; überwiegend weiß (Männchen fast reinweiß, Weibchen leicht gebändert) |
 
-**Mandarinente: 180 Tage** (Zwischenpunkte: erste Federn ab Woche 2, Schwingen Woche 3–4, Flug um Woche 7)
+**Mandarinente: 180 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Braun-gelbes Küken mit Augenstreif, sofort mobil |
-| 20 / 36 | Schwingen wachsen, Flaum am Rücken |
-| 40 / 72 | Graubraunes Jugendkleid, weißer Augenring |
-| 60 / 108 | Erpel zeigt Schnabelfarbe und erste bunte Federn [A] |
-| 80 / 144 | Kragen und orange „Segel“ entstehen beim Erpel; Ente bleibt fein graubraun [A] |
-| 100 / 180 | Prachtvoller Erpel oder elegante graue Ente |
+| Jungtier (0 %) | Kleines, rundes Küken; gelb-braune Grundfärbung |
+| Halbwüchsig (50 % / Tag 90) | Deutlich größer, länglicher Körper; schlichtes graubraunes Jugendkleid |
+| Erwachsen (100 % / Tag 180) | Volle Entenform; Erpel bunt mit orange-weißer Grundfärbung, Ente elegant graubraun |
 
 **Stockente: 365 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Gelbes Küken mit dunkler Kappe und Augenstreif |
-| 20 / 73 | Flügge (real nach 50–60 Tagen), braunes Jugendkleid |
-| 40 / 146 | Kräftiger, blauer Flügelspiegel deutlich |
-| 60 / 219 | Erpel mit ersten grünen Kopffedern, Ente braun |
-| 80 / 292 | Prachtkleid nahezu vollständig (real 6–10 Monate) |
-| 100 / 365 | Erpel mit grünem Kopf und Ringel im Schwanz oder braun gezeichnete Ente |
+| Jungtier (0 %) | Kleines, rundes Küken; gelb mit dunkler Kappe |
+| Halbwüchsig (50 % / Tag 183) | Größer, gestreckter; braune Grundfärbung mit blauem Flügelakzent |
+| Erwachsen (100 % / Tag 365) | Kräftige Ente; Erpel mit grünem Kopf und grauem Körper, Ente warm braun |
 
-**Wanderdrossel: 90 Tage** (Zwischenpunkte: Augen Tag 5, Federhüllen Tag 6, Ausflug etwa Tag 13)
+**Wanderdrossel: 90 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Nackter Nestling mit Flaumbüscheln und orangem Sperrrachen |
-| 20 / 18 | Kurzschwänziger Ästling mit gefleckter Brust |
-| 40 / 36 | Selbstständig, sucht am Boden Nahrung |
-| 60 / 54 | Längerer Schwanz, Flecken auf der Brust |
-| 80 / 72 | Orange Federn verdrängen die Flecken |
-| 100 / 90 | Orange Brust, dunkler Kopf |
+| Jungtier (0 %) | Winziger, runder Nestling; helle Haut und spärlicher Flaum |
+| Halbwüchsig (50 % / Tag 45) | Mittelgroßer Jungvogel mit kurzem Schwanz; braun mit gefleckter Brust |
+| Erwachsen (100 % / Tag 90) | Schlanker Singvogel mit langem Schwanz; dunkler Rücken, leuchtend orange Brust |
 
 **Kaiserpinguin: 150 Tage bis selbstständig**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Dünner silbergrauer Flaum, schwarze Kopfkappe, sitzt auf Elternfüßen |
-| 20 / 30 | Dichterer Flaum, schaut aus der Bruttasche |
-| 40 / 60 | Eigene Wärmeregulation (real etwa Tag 50), Kindergarten mit Artgenossen |
-| 60 / 90 | Großer, birnenförmiger Flaumkörper, watschelt sicher |
-| 80 / 120 | Mauser: glatte dunkle und weiße Federn zwischen Flauminseln |
-| 100 / 150 | Schlanker Jungvogel mit heller Wangenzeichnung, bereit fürs Meer; nicht als erwachsen bezeichnen |
+| Jungtier (0 %) | Klein und kugelig; silbergrauer Flaum, schwarze Kopfkappe |
+| Halbwüchsig (50 % / Tag 75) | Deutlich größer, birnenförmig; dichter grauer Flaum |
+| Selbstständig (100 % / Tag 150) | Schlanker, großer Jungvogel; glatte schwarz-weiße Grundfärbung mit heller Wange (nicht als erwachsen bezeichnen) |
 
 **Strauß: 912 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Stacheliger, gemusterter Flaum, kräftige Beine |
-| 20 / 182 | Etwa halbe Erwachsenengröße, langer Hals, graubraunes Gefieder |
-| 40 / 365 | Erwachsene Höhe, noch schmal |
-| 60 / 547 | Fast volles Gewicht (real etwa 18 Monate), muskulöse Beine |
-| 80 / 730 | Hahn wird schwarz-weiß, Henne bleibt graubraun |
-| 100 / 912 | Voll ausgeprägter Hahn oder Henne |
+| Jungtier (0 %) | Klein, kräftige Beine; hellbraun gemusterter Flaum |
+| Halbwüchsig (50 % / Tag 456) | Sehr hochbeinig, langer schlanker Hals; graubraune Grundfärbung |
+| Erwachsen (100 % / Tag 912) | Massiger Laufvogel; Hahn schwarz-weiß, Henne graubraun |
 
 **Emu: 540 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Creme-brauner Flaum mit klaren Längsstreifen |
-| 20 / 108 | Streifen nahezu fort (real etwa drei Monate), dunkler Junglook |
-| 40 / 216 | Lange Beine, zottiges Gefieder |
-| 60 / 324 | Annähernd Erwachsenenhöhe, dunkler Kopf |
-| 80 / 432 | Blaue Haut am Hals wird sichtbar [A] |
-| 100 / 540 | Massiger Emu mit geteiltem, zottigem Federkleid |
+| Jungtier (0 %) | Klein, rundlich; creme-braun mit klaren Längsstreifen |
+| Halbwüchsig (50 % / Tag 270) | Langbeinig und schlank; Streifen verschwunden, dunkle braungraue Färbung |
+| Erwachsen (100 % / Tag 540) | Großer, kräftiger Emu; dunkles braungraues Kleid mit dunklem Kopf |
 
 #### Reptilien
 
-Kein Geschlecht anzeigen, wenn es optisch nicht sicher erkennbar ist. Jede Häutung ist ein ruhiges Schauspiel: matter Ton, alte Haut löst sich, danach frische Farben.
+Kein Geschlecht anzeigen, wenn es optisch nicht einfach erkennbar ist.
 
 **Leopardgecko: 330 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Schwarze und gelbe Bänder, großer Kopf, schlanker Schwanz |
-| 20 / 66 | Bänder beginnen aufzubrechen |
-| 40 / 132 | Erste Punkte, kräftigerer Schwanz |
-| 60 / 198 | Bandreste und viele Punkte |
-| 80 / 264 | Leopardenmuster, dicker Fettspeicher im Schwanz |
-| 100 / 330 | Voll gepunktet, kräftiger Körper |
+| Jungtier (0 %) | Klein, großer Kopf, dünner Schwanz; gelb-schwarze Bänder |
+| Halbwüchsig (50 % / Tag 165) | Längerer Körper, kräftigerer Schwanz; Bänder lösen sich in Punkte auf |
+| Erwachsen (100 % / Tag 330) | Kräftiger Körper, dicker Schwanz; gelbe Grundfärbung mit Leopardenpunkten |
 
 **Bartagame: 548 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Zierlich, großer Kopf, klares Streifenmuster |
-| 20 / 110 | Längerer Körper, weiche Seitenstacheln |
-| 40 / 219 | Kräftige Beine, kleiner Bart |
-| 60 / 329 | Breiter Dreieckskopf, Armwinken und Kopfnicken |
-| 80 / 438 | Voller Bart, wärmere Farben |
-| 100 / 548 | Breite, muskulöse Bartagame |
+| Jungtier (0 %) | Zierlich, großer Kopf; graubraun mit hellem Muster |
+| Halbwüchsig (50 % / Tag 274) | Deutlich länger, breiterer Kopf; wärmere Sandfärbung, kleiner Bartansatz |
+| Erwachsen (100 % / Tag 548) | Breit und kräftig; warme Ocker-Sand-Färbung mit deutlichem Bart |
 
 **Jemenchamäleon: 270 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Hellgrün, nur angedeuteter Helm |
-| 20 / 54 | Greifschwanz und feine Seitenbänder |
-| 40 / 108 | Helm wächst; Geschlechtsreife kann real mit 4–6 Monaten beginnen |
-| 60 / 162 | Männchen mit hohem Helm und Streifen, Weibchen niedriger und fleckiger |
-| 80 / 216 | Kräftiger Kopf, stärkere Farben |
-| 100 / 270 | Voller Helm und erwachsene Zeichnung |
+| Jungtier (0 %) | Winzig und rundlich; einfaches Hellgrün, kaum sichtbarer Helm |
+| Halbwüchsig (50 % / Tag 135) | Größer, schlanker mit Greifschwanz; mittlerer Helm, kräftigeres Grün |
+| Erwachsen (100 % / Tag 270) | Kräftige Silhouette; deutlicher Helm, sattes Grün mit farbigen Streifen |
 
 **Königspython: 1095 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Schlank, kontrastreich, eingerollt |
-| 20 / 219 | Mehrere Häutungen, etwas kräftigere Mitte |
-| 40 / 438 | Klarer Nacken und muskulöser Körper |
-| 60 / 657 | Deutlich länger, warme Brauntöne |
-| 80 / 876 | Breiter Körper, ruhige Bewegungen |
-| 100 / 1095 | Kräftiger, erwachsener Python |
+| Jungtier (0 %) | Kurz und schlank; kontrastreiche dunkelbraun-beige Grundfärbung |
+| Halbwüchsig (50 % / Tag 548) | Deutlich länger und muskulöser; warme Braun- und Goldtöne |
+| Erwachsen (100 % / Tag 1095) | Lang und kräftig; satte dunkelbraun-goldene Grundfärbung |
 
 **Kornnatter: 1095 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Bleistiftdünn, graubraun mit dunklen Sätteln; erste Häutung nach etwa 7–10 Tagen |
-| 20 / 219 | Rot und Orange nehmen zu |
-| 40 / 438 | „Teenager“ mit noch unausgeglichener Farbe |
-| 60 / 657 | Gelbtöne an Hals und Seiten |
-| 80 / 876 | Leuchtende Sattelflecken, langer kräftiger Körper |
-| 100 / 1095 | Ausgereifte Orange-Rot-Färbung, karierter Bauch |
+| Jungtier (0 %) | Sehr dünn und klein; blasse graubraune Grundfärbung mit dunklen Flecken |
+| Halbwüchsig (50 % / Tag 548) | Deutlich länger und kräftiger; Orange- und Rottöne nehmen klar zu |
+| Erwachsen (100 % / Tag 1095) | Lange, kräftige Schlange; leuchtende Orange-Rot-Grundfärbung |
 
 **Suppenschildkröte: 365 Tage bis selbstständig**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Dunkler Panzer mit hellem Rand, große Flossen; Dottervorrat in den ersten Tagen |
-| 20 / 73 | Breiterer Panzer, stabile Schwimmzüge |
-| 40 / 146 | Erste braune Strahlenmuster |
-| 60 / 219 | Glatter, herzförmiger Panzer, feine Gesichtsplatten |
-| 80 / 292 | Kräftige Flossen, größere Tauchwege |
-| 100 / 365 | Junges Meerestier von grob 20–30 cm, bereit zur Auswilderung |
+| Jungtier (0 %) | Winzig, im Verhältnis sehr große Flossen; dunkler Panzer mit hellem Rand |
+| Halbwüchsig (50 % / Tag 183) | Deutlich größer, breiterer Panzer; erste warme Brauntöne |
+| Selbstständig (100 % / Tag 365) | Kräftiges junges Meerestier; glatter, olivbrauner Panzer (nicht als erwachsen bezeichnen) |
 
 **Zierschildkröte: 1095 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Münzgroß, runder Panzer, leuchtender Bauchpanzer |
-| 20 / 219 | Flacherer Panzer, deutliche rote Randzeichnung |
-| 40 / 438 | Neue Wachstumsringe, stärkere Beine |
-| 60 / 657 | Ovaler Panzer, gelbe Kopfstreifen |
-| 80 / 876 | Männchen mit langen Vorderkrallen, Weibchen größer |
-| 100 / 1095 | Junges erwachsenes Tier mit glattem, sattem Panzer |
+| Jungtier (0 %) | Münzgroß, runder Panzer; dunkler Rücken, leuchtend heller Bauch |
+| Halbwüchsig (50 % / Tag 548) | Größer, ovalerer Panzer; deutliche rote und gelbe Randfärbung |
+| Erwachsen (100 % / Tag 1095) | Kräftige Schildkröte; glatter dunkler Panzer mit klaren gelb-roten Streifen |
 
 **Leistenkrokodil: 1095 Tage bis selbstständig**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Etwa 28 cm, große Augen, gelblich mit dunklen Bändern |
-| 20 / 219 | Längere Schnauze, kräftiger Schwanz |
-| 40 / 438 | Breiterer Körper, deutliche Rückenplatten |
-| 60 / 657 | Selbstbewusste Jagdhaltung |
-| 80 / 876 | Kontrast lässt nach, massiger Kiefer |
-| 100 / 1095 | Starkes Jungkrokodil; nicht als ausgewachsen bezeichnen |
+| Jungtier (0 %) | Klein, große Augen, kurze Schnauze; gelblich mit dunklen Bändern |
+| Halbwüchsig (50 % / Tag 548) | Deutlich länger, schlanke Schnauze; olivgrüne Grundfärbung mit Bändern |
+| Selbstständig (100 % / Tag 1095) | Kräftiges Jungkrokodil, breiterer Kiefer; dunkleres Olivgrau (nicht als erwachsen bezeichnen) |
 
 #### Säugetier
 
-**Schnabeltier: 365 Tage** (Studienangaben ab Eiablage wurden um etwa 10 Bruttage auf Alter ab Schlupf umgerechnet: Augen offen etwa Tag 77–83, Verlassen des Baus etwa Tag 118, Entwöhnung etwa Tag 122)
+**Schnabeltier: 365 Tage**
 
-| % / Tag | Entwicklung und Darstellung |
+| Stadium / Tag | Größe, Proportionen und Grundfärbung |
 |---|---|
-| 0 | Winzig, nackt, blind; Nahaufnahme im warmen Bau |
-| 20 / 73 | Kurzes samtiges Fell, Augen noch geschlossen |
-| 40 / 146 | Volles Fell, offene Augen, Schnabel fertig, erste Schwimmgänge |
-| 60 / 219 | Wasserfestes Fell, breiter Schwanz, nahezu Erwachsenengewicht |
-| 80 / 292 | Geschickter Taucher, kräftige Vorderfüße |
-| 100 / 365 | Erwachsene Gestalt; Fortpflanzungsreife folgt real später |
+| Jungtier (0 %) | Winzig, rundlich, geschlossene Augen; helle, nackte Grundfärbung im warmen Bau |
+| Halbwüchsig (50 % / Tag 183) | Deutlich größer, offene Augen, klarer Schnabel und breiter Schwanz; kurzes braunes Fell |
+| Erwachsen (100 % / Tag 365) | Kräftige, stromlinienförmige Gestalt; sattes dunkelbraunes Fell |
 
 ## 6. Pflege
 
 ### 6.1 Reale Fütterung und App-Rhythmus
+
+> Überholt, soweit Zahlen abweichen. Es gilt Kapitel 6.6.
 
 Die unterstützten Arten sind elf Vögel, acht Reptilien und ein Säugetier. Hunde gehören nicht dazu. Reale Fütterungen, die mehrmals pro Stunde stattfinden, werden zu höchstens drei kurzen App-Besuchen pro Tag gebündelt. Eine App-Mahlzeit steht dann für mehrere echte Portionen.
 
@@ -437,6 +390,8 @@ Die unterstützten Arten sind elf Vögel, acht Reptilien und ein Säugetier. Hun
 Dottervorrat: Krokodil, Schildkröten und Schlangen bekommen in den ersten Tagen keine Hungeranzeige. Die Texte erklären warum. Lebende Wirbeltiere und blutige Darstellungen sind ausgeschlossen.
 
 ### 6.2 Hygiene
+
+> Überholt, soweit Zahlen abweichen. Es gilt Kapitel 6.6.
 
 „Waschen“ bedeutet je Art etwas anderes. Falsches Waschen wird nicht angeboten.
 
@@ -481,6 +436,8 @@ Dottervorrat: Krokodil, Schildkröten und Schlangen bekommen in den ersten Tagen
 
 ### 6.4 Zustandsmodell
 
+> Überholt, soweit Zahlen abweichen. Es gilt Kapitel 6.6.
+
 Alle Werte sind intern. Die Oberfläche zeigt Sprache und Körperzeichen statt Zahlen.
 
 - **Sättigung 0–100:** Nach einer normalen Mahlzeit 100. Sie sinkt linear und erreicht am nächsten Fütterungszeitpunkt 35. Danach sinkt sie mit gleichem Tempo auf 0.
@@ -513,10 +470,70 @@ Alle Werte sind intern. Die Oberfläche zeigt Sprache und Körperzeichen statt Z
 **Schutzregeln**
 
 - Kein Tod, kein Weglaufen, kein Verlust von Phase, Namen, Belohnung oder Erinnerungen.
-- Nach 72 h ohne Besuch übernimmt die Station: Reserve fällt nicht unter −50, Tempo mindestens 0,8.
+- Nach 72 h ohne Besuch (bei seltener Fütterung später, siehe 6.6) übernimmt die Station: Reserve fällt nicht unter −50, Tempo mindestens 0,8.
 - Urlaubsmodus bis 30 Tage: Bedürfnisse ruhen im guten Zustand, Wachstum läuft mit 1,0 weiter. Zeit im Urlaub zählt nicht als eigene Pflege.
 - Rückkehrtext: „Schön, dass du da bist.“ Niemals „Du hast mich vergessen“.
 - Keine Diagnose und kein Haltungsratgeber für echte Tiere. In den Einstellungen steht ein kurzer Hinweis auf fachkundige Beratung. Wildtiere werden als Tiere einer Aufzuchtstation gezeigt, nicht als Haustiere.
+
+### 6.6 Geprüfte Pflegepläne aller 20 Arten (27.12.2026)
+
+**Dieses Kapitel gilt.** Wo 4.1, 4.3, 5.6, 6.1, 6.2, 6.4, 6.5 oder Kapitel 16 andere Zahlen nennen, sind sie überholt. Die Werte stehen in `src/data/rearing/index.ts`.
+
+Es sind Spielwerte auf Grundlage von Fachquellen, keine Haltungsanleitung. Eine Prüfung durch eine Tierärztin oder einen Tierpfleger steht noch aus.
+
+**Was sich geändert hat und warum**
+
+| Vorher | Jetzt | Grund |
+|---|---|---|
+| „Halbwüchsig“ bei jeder Art nach der Hälfte der Zeit | eigener Tag je Art | Eine Drossel fliegt nach zwei Wochen, ein Wanderfalke nach 40 Tagen. Die Hälfte der Zeit traf fast nie zu. |
+| Größe wuchs gleichmäßig mit der Zeit | Größe folgt dem Gewicht (Kubikwurzel) | Ein Falke ist beim ersten Flug ausgewachsen, ein Krokodil noch lange nicht. |
+| Eine Hygieneart je Tier | Hygiene wechselt mit dem Alter | Ein nacktes Küken badet nicht. Junge Küken fressen Sand oder können ertrinken. |
+| Futter und Hygiene nach Alter in Tagen | nach Wachstumstagen | Ein Tier, das zurückliegt, wird wie das jüngere Tier versorgt, das es noch ist. |
+| Hungerreserve nach Tiergruppen | eigene Reserve je Art | Eine Drossel verliert in Tagen an Gewicht, ein Python in Monaten. |
+| Station übernimmt immer nach 72 h | Fütterungsabstand + 24 h, mindestens 72 h (höchstens 15 Tage) | Pünktlich gefütterte Schlangen galten als verlassen und verloren ihre Belohnung. |
+| Stockente 365 Tage | 180 Tage | Das Prachtkleid kommt im ersten Herbst. |
+| Strauß und Emu mit Dotterpause | Futter ab dem ersten Tag | Küken sollen früh fressen, damit der Dotter abgebaut wird. |
+| Allgemeine Futternamen | Futter nach Art und Alter | Küken, Junghenne und Ente brauchen unterschiedlich viel Eiweiß. |
+| Keine Erklärung | zwei kurze Pflegehinweise je Art in der Aufzuchtansicht | Man versteht, warum ein Tier etwas braucht. |
+
+Mehr als zwei Besuche am Tag verlangt die App nie. Bei Nestlingen steht ein Besuch deshalb für mehrere echte Fütterungen.
+
+**Die Pläne**
+
+„Reserve“ ist die Zeit in Tagen, in der die Körperreserve nach Ende der Schonfrist von 0 auf −100 fällt.
+
+| Art | Halbwüchsig / fertig (Tag) | Futter | Hygiene | Reserve | Warum |
+|---|---|---|---|---|---|
+| Seidenhuhn | 42 / 126 | ab Schlupf: Kükenstarter, 2× täglich<br>ab Tag 42: Junghennenfutter und Grünes, alle 16 h | Säubern, alle 3,5 Tage<br>ab Tag 21: Staubbad, alle 2 Tage | 8 | Mit sechs Wochen befiedert. Zu früh nur Körner: zu wenig Eiweiß. |
+| Japanwachtel | 21 / 49 | ab Schlupf: Feine Krümel, 2× täglich<br>ab Tag 21: Krümel und Grünes, alle 16 h | Säubern, alle 2 Tage<br>ab Tag 14: Staubbad, täglich | 4 | Mit drei Wochen befiedert. Winzig, kaum Reserven. Ganz junge Küken fressen den Sand, deshalb Staubbad erst später. |
+| Wanderfalke | 40 / 365 | ab Schlupf: Fleischstücke, 2× täglich<br>ab Tag 20: Beuteportion, alle 16 h<br>ab Tag 40: Beuteportion, täglich | Nest säubern, alle 3 Tage<br>ab Tag 45: Badeschale, alle 3,5 Tage | 8 | Fliegt mit etwa 40 Tagen und wiegt dann schon so viel wie ein Altvogel. Danach reifen Gefieder und Können. |
+| Schleiereule | 56 / 300 | ab Schlupf: Beuteportion, 2× täglich<br>ab Tag 28: Beuteportion, alle 16 h<br>ab Tag 60: Beuteportion, täglich | Nest säubern, alle 7 Tage<br>ab Tag 60: Säubern, alle 7 Tage | 6 | Am schwersten um Tag 40, wird vor dem ersten Flug (etwa Tag 56) wieder leichter. Speichert wenig Fett. |
+| Schnee-Eule | 50 / 730 | ab Schlupf: Beuteportion, 2× täglich<br>ab Tag 25: Beuteportion, alle 16 h<br>ab Tag 50: Beuteportion, täglich | Nest säubern, alle 5 Tage<br>ab Tag 55: Badeschale, alle 7 Tage | 14 | Fliegt mit etwa 50 Tagen. Verträgt magere Wochen. |
+| Mandarinente | 45 / 180 | ab Schlupf: Entenstarter, 2× täglich<br>ab Tag 49: Entenfutter und Eicheln, alle 16 h | Frisches Wasser, täglich<br>ab Tag 7: Schwimmen, täglich | 7 | Waldente: Eicheln und Insekten statt Weide. Schwimmen erst nach der ersten Woche und nur kurz, weil ohne Mutter das Gefieder nicht dicht ist. |
+| Stockente | 56 / 180 | ab Schlupf: Entenstarter, 2× täglich<br>ab Tag 21: Aufzuchtfutter, 2× täglich<br>ab Tag 56: Entenfutter und Grünes, alle 16 h | Frisches Wasser, täglich<br>ab Tag 7: Schwimmen, täglich | 9 | Prachtkleid schon im ersten Herbst, deshalb 180 statt 365 Tage. Ab Woche drei weniger Eiweiß, sonst drohen Kippflügel. |
+| Wanderdrossel | 14 / 90 | ab Schlupf: Würmer und Insekten, 2× täglich<br>ab Tag 14: Würmer und Beeren, 2× täglich<br>ab Tag 28: Würmer und Beeren, alle 16 h | Nest säubern, täglich<br>ab Tag 20: Badeschale, alle 2 Tage | 3 | Verlässt das Nest nach zwei Wochen. Hoher Energiebedarf, fehlendes Futter zeigt sich schnell. |
+| Kaiserpinguin | 50 / 150 (selbstständig) | ab Schlupf: Fischbrei, täglich<br>ab Tag 50: Fisch und Krill, alle 2 Tage<br>ab Tag 110: Fisch und Krill, alle 3 Tage | Eis säubern, alle 2 Tage | 20 | Eltern bringen große Mahlzeiten im Abstand von ein bis zwei Tagen, in der Mauser noch seltener. Geht mit etwa halbem Erwachsenengewicht ins Meer. |
+| Afrikanischer Strauß | 120 / 912 | ab Schlupf: Starterfutter, 2× täglich<br>ab Tag 21: Aufzuchtfutter und Luzerne, 2× täglich<br>ab Tag 60: Luzerne und Grünes, alle 16 h | Säubern, alle 2 Tage<br>ab Tag 21: Staubbad, alle 3 Tage | 12 | Frisst ab den ersten Tagen, obwohl noch Dotter da ist. Staubbad ist Pflicht, Wasserbad nicht. |
+| Emu | 100 / 540 | ab Schlupf: Starterfutter, 2× täglich<br>ab Tag 30: Aufzuchtfutter und Luzerne, 2× täglich<br>ab Tag 84: Gräser und Früchte, alle 16 h | Säubern, alle 3,5 Tage<br>ab Tag 90: Wasserbad, alle 3,5 Tage | 16 | Streifen verblassen ab Woche zwölf. Emus baden gern, junge Küken können aber ertrinken. |
+| Leopardgecko | 150 / 330 | bis Tag 4 Dottervorrat<br>ab Tag 4: Insekten mit Kalzium, täglich<br>ab Tag 180: Insekten mit Kalzium, alle 2 Tage<br>ab Tag 330: Insekten mit Kalzium, alle 3 Tage | Feuchtes Versteck, alle 3 Tage<br>ab Tag 180: Feuchtes Versteck, alle 7 Tage | 30 | Frisst erst nach der ersten Häutung. Der Schwanz speichert Fett für Wochen. Jungtiere häuten sich öfter. |
+| Bartagame | 180 / 548 | bis Tag 1 Dottervorrat<br>ab Tag 1: Kleine Insekten, 2× täglich<br>ab Tag 30: Insekten und Grünes, alle 16 h<br>ab Tag 120: Grünes und Insekten, täglich | Warmes Bad, alle 3,5 Tage<br>ab Tag 180: Warmes Bad, alle 7 Tage | 18 | Wird vom Insektenjäger zum Pflanzenfresser. Größere Tiere brauchen seltener ein Bad. |
+| Jemenchamäleon | 120 / 270 | bis Tag 1 Dottervorrat<br>ab Tag 1: Kleine Insekten, 2× täglich<br>ab Tag 60: Insekten mit Kalzium, täglich<br>ab Tag 180: Insekten und Grünes, alle 2 Tage | Blätter besprühen, 2× täglich | 10 | Trinkt nur Tropfen von Blättern, deshalb zweimal täglich sprühen. |
+| Königspython | 365 / 1.095 | bis Tag 14 Dottervorrat<br>ab Tag 14: Aufgetaute Portion, alle 6 Tage<br>ab Tag 180: Aufgetaute Portion, alle 9 Tage<br>ab Tag 540: Aufgetaute Portion, alle 14 Tage | Feuchtes Versteck, alle 4 Tage<br>ab Tag 365: Feuchtes Versteck, alle 7 Tage | 90 | Frisst erst nach der ersten Häutung, etwa Tag 14. Übersteht lange Pausen. |
+| Kornnatter | 270 / 548 (selbstständig) | bis Tag 9 Dottervorrat<br>ab Tag 9: Aufgetaute Portion, alle 5 Tage<br>ab Tag 120: Aufgetaute Portion, alle 7 Tage<br>ab Tag 270: Aufgetaute Portion, alle 10 Tage | Frisches Wasser, alle 5 Tage<br>ab Tag 180: Frisches Wasser, alle 7 Tage | 45 | Erste Häutung nach etwa neun Tagen, dann erst Futter. |
+| Grüne Meeresschildkröte | 180 / 365 (selbstständig) | bis Tag 6 Dottervorrat<br>ab Tag 6: Pellets und Algen, 2× täglich | Becken säubern, 3× pro Woche | 25 | Lebt die ersten Tage vom Dotter. Becken etwa dreimal pro Woche säubern. |
+| Zierschildkröte | 365 / 1.095 | bis Tag 5 Dottervorrat<br>ab Tag 5: Pellets und Würmer, täglich<br>ab Tag 180: Pellets und Pflanzen, alle 2 Tage | Becken säubern, alle 3 Tage<br>ab Tag 365: Becken säubern, alle 7 Tage | 40 | Bis sechs Monate täglich, danach seltener, sonst Übergewicht und Panzerschäden. |
+| Leistenkrokodil | 365 / 1.095 (selbstständig) | bis Tag 3 Dottervorrat<br>ab Tag 3: Fisch oder Fleisch, täglich<br>ab Tag 365: Fisch oder Fleisch, alle 2 Tage | Becken säubern, täglich<br>ab Tag 90: Becken säubern, 3× pro Woche<br>ab Tag 365: Becken säubern, alle 3,5 Tage | 35 | Frisst im ersten Jahr täglich. Futterreste verderben das Wasser schnell, deshalb anfangs täglich säubern. |
+| Schnabeltier | 118 / 365 | ab Schlupf: Milch, täglich<br>ab Tag 40: Milch, alle 2 Tage<br>ab Tag 118: Würmer und Krebschen, 2× täglich | Nest säubern, alle 10 Tage<br>ab Tag 118: Frisches Wasser, alle 3 Tage | 6 | Trinkt Milch, später nur etwa jeden zweiten Tag. Verlässt den Bau um Tag 118 und frisst dann viel. Im Bau möglichst wenig stören. |
+
+**Quellen der Prüfung**
+
+- Schnabeltier: [Universität Melbourne](https://hdl.handle.net/11343/217187), [Australian Journal of Zoology](https://www.publish.csiro.au/zo/ZO09090)
+- Schleiereule: [Journal of Zoology](https://doi.org/10.1017/s0952836998006037), BTO
+- Krokodil: FAO-Handbuch t0226e, südafrikanische Leitlinien zur Krokodilhaltung
+- Strauß und Emu: IVIS, Merck Veterinary Manual, Europarat
+- Pinguin: NZ Birds Online, US Fish and Wildlife Service
+- Meeresschildkröte: NOAA NMFS-SEFC-158
+- Schlangen, Gecko und Chamäleon: Vetfolio, VCA, PetMD
 
 ## 7. Echtzeit
 
@@ -535,7 +552,7 @@ Alle Werte sind intern. Die Oberfläche zeigt Sprache und Körperzeichen statt Z
 - **Mitte, mindestens 60 % der nutzbaren Höhe:** Tier in seiner Umgebung, direkt berührbar.
 - **Darunter:** Ein Satz zum Befinden, zum Beispiel „Pünktchen hat Appetit“.
 - **Unten:** Höchstens drei Aktionen: Füttern, artspezifische Pflege, Beschäftigen oder Beobachten. Ein fälliges Bedürfnis ist hervorgehoben.
-- **Nach oben wischen:** Entwicklung mit fünf Stationen, Steckbrief und Tagebuch. Keine Tabelle mit Prozentwerten.
+- **Nach oben wischen:** Entwicklung mit drei Stadien (Jungtier, halbwüchsig, erwachsen), Steckbrief und Tagebuch. Keine Tabelle mit Prozentwerten.
 
 Bei mehreren Tieren wechselt man horizontal. Die Nest-Ansicht zeigt eine kleine Leiste „In Aufzucht“; `ResidentRow` wird antippbar und zeigt die richtige Phase statt immer der erwachsenen Silhouette.
 
@@ -577,6 +594,57 @@ Neue Klänge: `first_breath`, `feed_soft`, `feed_crunch`, `water_splash`, `dust_
 
 Dynamische Schrift, Kontrast, mindestens 44 × 44 Punkte, VoiceOver-Aktionen und reduzierte Bewegung sind Pflicht. Zustände werden immer zusätzlich als Text vermittelt. Töne haben eine sichtbare Entsprechung.
 
+### 8.7 Wachstums-Teaser im ersten App-Start
+
+**Ziel:** Der Nutzer sieht sein erstes Ei und versteht in wenigen Sekunden, was daraus wird. Er soll neugierig werden und sich nicht belehrt fühlen. Der Teaser ist ein filmischer Moment im bestehenden Tutorial, kein eigener Screen und kein zusätzlicher Schritt mit „Weiter“-Knopf.
+
+**Platz im Ablauf**
+
+1. Pip schlüpft und begrüßt den Nutzer (`WelcomeStage`, unverändert).
+2. Der Nutzer sucht sein Ei aus (`/adopt`, unverändert).
+3. Das Ei liegt zum ersten Mal im Nest. **Hier spielt der Teaser, direkt auf dem echten Ei.**
+4. Er geht in Pips ersten Hinweis über: „Das ist {{name}}! Tipp dreimal zügig auf die Schale, um ein Schlaflied zu singen.“ (`tutorial.hello`)
+
+Das ist der beste Zeitpunkt: Das Ei gehört dem Nutzer schon, die Art steht fest und die Pflege hat noch nicht begonnen. Vor der Auswahl wäre die Vorschau unpersönlich, nach den Pflegehinweisen käme sie zu spät.
+
+**Drehbuch, rund acht Sekunden**
+
+| Zeit | Bild | Text |
+|---|---|---|
+| 0–1,5 s | Anzeigen treten zurück, das Nest wird etwas dunkler. Im Ei beginnt ein warmes Licht zu pulsieren. | „Das ist dein Ei …“ |
+| 1,5–3 s | Das Licht steigt aus der Schale. Darin erscheint das Jungtier, klein und neugierig. | „… und so wächst dein Tier.“ |
+| 3–4,5 s | Weiche Überblendung zum halbwüchsigen Tier. Es ist sichtbar größer und verändert Form und Farbe. | Text bleibt stehen |
+| 4,5–6,5 s | Das erwachsene Tier steht einen Atemzug lang in voller Größe im Licht. | „Halt es warm und schau immer wieder vorbei. Den Rest macht die Zeit.“ |
+| 6,5–8 s | Das Tier wird wieder zu Licht und sinkt ins Ei zurück. Das Ei wackelt einmal, die Anzeigen kehren zurück. | Pips erster Hinweis folgt |
+
+Die Rückkehr ins Ei ist der Kern: Das Versprechen steckt jetzt in diesem Ei, und der Nutzer hat einen Grund, es auszubrüten.
+
+**Gestaltung**
+
+- Alle drei Stadien stehen auf derselben Bodenlinie, damit der Größenunterschied sofort lesbar ist. Keine Stadien-Beschriftung, keine Prozentwerte, keine Zeitangaben.
+- Nur Überblendung, Licht und sanftes Wachsen. Kein harter Schnitt, kein Konfetti. Die Feier bleibt dem echten Schlupf vorbehalten.
+- Leiser, warmer Klang und höchstens ein weicher haptischer Impuls beim letzten Wackeln.
+- Ein Tippen auf eine beliebige Stelle blendet in 300 ms zu Pips Hinweis über. Es gibt keine Sperrzeit.
+- Bei reduzierter Bewegung erscheinen die drei Stadien nebeneinander als ruhiges Standbild und bleiben bis zum Tippen stehen. VoiceOver liest beide Sätze als eine Ansage.
+
+**Visualisierungen**
+
+- `docs/rearing-previews/` ist die verbindliche Bildvorlage: `alle-stadien.png` für Größe und Farbe, `index.html` für den Verlauf.
+- In der App werden dieselben Figuren live über `RearingAnimalFigure` gezeichnet, nicht die PNG-Dateien. So bleiben sie scharf, passen zu hell und dunkel und zeigen genau das Tier, das später heranwächst.
+- Gezeigt wird immer die gewählte Art. Hat eine Art noch keine Aufzuchtfiguren, entfällt der Teaser ohne Lücke und Pips Hinweis startet wie bisher. Nie eine andere Art als Ersatz zeigen.
+- Bei Arten mit sichtbarem Geschlecht erscheint eine feste Variante, beim Seidenhuhn die Henne. Das spätere Geschlecht wird nicht verraten.
+
+**Technik**
+
+- Neuer Schritt `growth-teaser` in `resolveFirstRun` (`cradleWelcome.ts`), zwischen `adoption-tip` und `coach-marks`. Die Hinweise warten, bis er beendet ist.
+- Neue Komponente `src/components/tutorial/GrowthTeaser.tsx` als Ebene über dem Nest. Kein Modal und keine neue Route.
+- Merker `hasSeenGrowthTeaser` in `usePreferencesStore`. Er wird beim Start des Teasers gesetzt, damit ein Abbruch ihn nicht wiederholt. Bestehende Nutzer mit `hasSeenWelcome` erhalten ihn bei der Migration als gesehen.
+- „Tutorial überspringen“ überspringt auch den Teaser. „Tutorial wiederholen“ zeigt ihn erneut, solange noch ein Ei im Nest liegt.
+- Nur endliche Reanimated-Übergänge, keine Endlosschleife. Vollständig offline, Texte als `tutorial.growth.*` in Deutsch, Englisch und Spanisch.
+- Der Teaser erscheint erst, wenn die Aufzucht für Nutzer freigeschaltet ist. Er darf nichts versprechen, was die App noch nicht hält.
+
+**Abnahme:** Der Übergang vom Einsetzen des Eis bis zu Pips Hinweis hat keinen Bildsprung. Testpersonen können danach ohne Nachfrage sagen, dass das Tier nach dem Schlupf weiterwächst und Pflege braucht. Geprüft werden außerdem Tippen in jeder Phase, App-Wechsel mittendrin, kleines Gerät, größte Schrift, hell, dunkel und reduzierte Bewegung.
+
 ## 9. Erfolge und Belohnungen
 
 ### 9.1 Feste Regel: pro Art nur einmal
@@ -597,7 +665,7 @@ Dynamische Schrift, Kontrast, mindestens 44 × 44 Punkte, VoiceOver-Aktionen und
 
 ### 9.3 Belohnung 2: „Großgezogen“
 
-- **Auslöser:** `progress` erreicht 1, das Tier ist nicht geschwächt oder unwohl und mindestens drei der fünf Phasen wurden überwiegend in eigener Pflege verbracht.
+- **Auslöser:** `progress` erreicht 1, das Tier ist nicht geschwächt oder unwohl und mindestens 50 % der Aufzuchtzeit wurden in eigener Pflege verbracht.
 - **Falls das Tier noch Erholung braucht:** Der Abschluss wartet, bis der Pflegeplan beendet ist. Nichts geht verloren.
 - **Falls zu wenig eigene Pflege vorliegt:** Das Tier wird trotzdem erwachsen, aber ohne Belohnung. Die Art bleibt offen, ein späteres Tier kann sie verdienen. Dies wird beim Abgeben an die Station vorher erklärt.
 - **Feste Belohnungen:**
@@ -668,7 +736,7 @@ Belohnungen sind nicht käuflich, laufen nicht ab und enthalten keine Reserve-Ti
 
 Wer eine Reserve-Art besitzt, erhält für sie die vollständige Aufzucht und beide normalen Belohnungen. Es gibt keinen zweiten Kauf für dasselbe Tier.
 
-**Immer kostenlos für verfügbare Arten:** alle sechs Entwicklungszustände in höchster Qualität, Schlupf, Pflege, Heilung, Phasenwechsel, Abschluss, Meisterporträt, Grund-Diorama und Barrierefreiheit. Eine schlechtere Gratis-Animation oder eine verkaufte Entwicklungsphase würde den Kern blockieren und ist ausgeschlossen.
+**Immer kostenlos für verfügbare Arten:** alle drei Entwicklungsstadien in gleicher hoher Qualität, Schlupf, Pflege, Heilung, Stadienwechsel, Abschluss, Meisterporträt, Grund-Diorama und Barrierefreiheit. Eine schlechtere Gratis-Animation oder ein verkauftes Entwicklungsstadium würde den Kern blockieren und ist ausgeschlossen.
 
 **Geprüfte Upsell-Möglichkeiten**
 
@@ -741,7 +809,7 @@ Wer eine Reserve-Art besitzt, erhält für sie die vollständige Aufzucht und be
 - Eigene MMKV-Instanz, eigener Schlüssel `hatchpal.rearing-store`, Version 1. Ungültige Einträge einzeln verwerfen, nie den ganzen Bestand.
 - Reihenfolge beim Schlupf: archivieren → Aufzucht mit der zurückgegebenen Specimen-ID anlegen → Pet entfernen → navigieren. Anlegen ist idempotent.
 - Beim Start fehlende Datensätze für Tiere ab Einführung des Features reparieren. Verwaiste Datensätze entfernen.
-- **Bestehende Bewohner:** Ist das reale Alter mindestens `rearingDays`, gelten sie als großgezogen, ohne Zeremonie und Belohnung. Jüngere bleiben bei der Station und bieten „Selbst weiter aufziehen“ an. Sie starten in gutem Zustand, ohne rückwirkende Vernachlässigung. Die Drei-Phasen-Regel gilt auch für sie; fehlen weniger als drei Phasen, erklärt die App, dass dieses Tier die Belohnung nicht mehr auslösen kann.
+- **Bestehende Bewohner:** Ist das reale Alter mindestens `rearingDays`, gelten sie als großgezogen, ohne Zeremonie und Belohnung. Jüngere bleiben bei der Station und bieten „Selbst weiter aufziehen“ an. Sie starten in gutem Zustand, ohne rückwirkende Vernachlässigung. Die 50-%-Pflegeregel gilt auch für sie; reicht die verbleibende Zeit nicht mehr, erklärt die App, dass dieses Tier die Belohnung nicht mehr auslösen kann.
 - Keine personenbezogenen Daten. Album und Pflegeverlauf bleiben auf dem Gerät. Datenschutzentwurf entsprechend ergänzen.
 
 ## 11. Benachrichtigungen und Widget
@@ -754,17 +822,17 @@ Wer eine Reserve-Art besitzt, erhält für sie die vollständige Aufzucht und be
 
 ## 12. Sprache
 
-Alle sichtbaren und vorgelesenen Texte in Deutsch, Englisch und Spanisch. Schlüsselbereiche: `rearing.*`, `rearing.phase.*`, `rearing.care.*`, `speciesReward.*`, `decoration.*`. Keine zusammengesetzten Sätze, die Grammatik oder Geschlecht erraten. Artnamen kommen aus `localizedSpecies`. Je Art werden sechs Phasentexte, Pflegehinweise und ein kurzer Faktentext benötigt.
+Alle sichtbaren und vorgelesenen Texte in Deutsch, Englisch und Spanisch. Schlüsselbereiche: `rearing.*`, `rearing.phase.*`, `rearing.care.*`, `speciesReward.*`, `decoration.*`. Keine zusammengesetzten Sätze, die Grammatik oder Geschlecht erraten. Artnamen kommen aus `localizedSpecies`. Je Art werden drei Stadien-Texte, Pflegehinweise und ein kurzer Faktentext benötigt.
 
 ## 13. Umsetzungsreihenfolge
 
 1. **Vorbereitung:** Projektregeln und Expo-Dokumentation für SDK 57 lesen; Entscheidungen aus Abschnitt 15 prüfen.
 2. **Fundament:** Typen, Engine, Profile, Store, Migration und Tests; noch keine sichtbare Änderung.
-3. **Qualitätsprototyp:** Seidenhuhn mit Schlupf, sechs Zuständen, Füttern, Staubbad und Ton. **Freigabe durch Bastian.**
+3. **Prototyp (3 Arten):** Seidenhuhn, Bartagame und Kornnatter mit Schlupf, drei Stadien (Jungtier, halbwüchsig, erwachsen), Pflege und Ton, um klare Progression und Qualität über drei Körperbauten zu prüfen. **Freigabe durch Bastian.**
 4. **Kernansicht:** alle Aktionen, Folgen, Phasenfeier, Album und Barrierefreiheit.
 5. **Belohnungen:** Belohnungsbuch, Vitrine, Feiern, Nestschmuck, Ziele.
 6. **Arten:** Huhn und Wachtel → Enten → Greifvögel und Eulen → Drossel → Laufvögel und Pinguin → Echsen → Schlangen → Schildkröten und Krokodil → Schnabeltier. Nach jeder Gruppe Prüfung aus 5.5.
-7. **Umgebung:** Refugium, Journal, Benachrichtigungen, Widget, Sprachen.
+7. **Umgebung:** Wachstums-Teaser im ersten App-Start (8.7), Refugium, Journal, Benachrichtigungen, Widget, Sprachen.
 8. **Abschluss:** Migrationstest mit v1.0.14-Daten, Leistung, visuelle Abnahme, vollständige Tests.
 
 Das Feature bleibt hinter einem lokalen Schalter, bis alle 20 Arten fertig sind. Keine Art darf mit Platzhalter veröffentlicht werden. Commits, Tags und Push folgen den Nutzerregeln; nichts wird ohne Auftrag an Apple übermittelt.
@@ -782,12 +850,13 @@ Das Feature bleibt hinter einem lokalen Schalter, bis alle 20 Arten fertig sind.
 - Belohnung einmal pro Art: zweites Tier, gleichzeitiger Abschluss, Löschen, Neustart, Absturz vor Bestätigung, beschädigte und doppelte Einträge.
 - Bindungsgeschenk funktioniert wie zuvor und vergibt keine Reserve-Tiere.
 - Migration aus v1.0.14, beschädigter Speicher und unterbrochener Schlupf.
+- Wachstums-Teaser: Reihenfolge im ersten Start, Überspringen, Wiederholen, Art ohne Figuren, Migration bestehender Nutzer.
 - Alle Texte existieren in drei Sprachen; Domain-Code bleibt rein.
 
 **Manuell**
 
 - Schlupf jeder Art mit normaler und reduzierter Bewegung; nahtloser Übergang ohne Bildsprung.
-- Alle 120 Hauptzustände (20 Arten × 6), geschlechtsspezifische Endfiguren sowie dünn, rundlich, schmutzig und unwohl.
+- Alle 60 Hauptzustände (20 Arten × 3 Stadien), geschlechtsspezifische Endfiguren sowie dünn, rundlich, schmutzig und unwohl.
 - Bedienung mit VoiceOver und größter Schrift, kleines und großes Gerät, hell und dunkel.
 - Ein Entwickler-Vorschaumodus darf Alter und Zustand frei wählen, verändert aber keine echten Daten und fehlt im Release-Build.
 
@@ -809,9 +878,9 @@ Ohne Antwort gelten die Standards.
 | Lange Aufzucht | höchstens drei Jahre; Pinguin, Suppenschildkröte und Krokodil enden bei „selbstständig“ |
 | Geschlecht | zufällig, erst im passenden Alter sichtbar; zwei Erwachsenenfiguren, wo nötig |
 | Gleichzeitige Pflege | drei Tiere, weitere bei der Station |
-| Eigene Pflege für die Aufzucht-Belohnung | drei von fünf Phasen |
+| Eigene Pflege für die Aufzucht-Belohnung | mindestens 50 % der Aufzuchtzeit |
 | Bestehende Bewohner | freiwillig fortsetzen, keine rückwirkende Aufzucht-Belohnung |
-| Technik | Skia; Rive nur bei nicht überzeugendem Prototyp |
+| Technik | Klare Skia/SVG-Vektorfiguren; Rive nur bei nicht überzeugendem Prototyp |
 | Veröffentlichung | erst mit allen 20 Arten; reicht die Qualität nicht für alle, geht nach der obersten Vorgabe Qualität vor Umfang (Vorschlag in 16.6) |
 | Preis „Refugium für immer“ | 9,99 € wie im Code; 12,99 € nur nach ausdrücklicher Entscheidung |
 | Kauf-Extras der Aufzucht | Naturfilm und drei Lichtstimmungen im bestehenden Einmalkauf |

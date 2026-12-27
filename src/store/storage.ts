@@ -6,11 +6,13 @@ const PET_MMKV_ID = 'hatchpal.pets';
 const PREFERENCES_MMKV_ID = 'hatchpal.preferences';
 const PURCHASES_MMKV_ID = 'hatchpal.purchases';
 const COLLECTION_MMKV_ID = 'hatchpal.collection';
+const REARING_MMKV_ID = 'hatchpal.rearing';
 
 let petMmkv: ReturnType<typeof createMMKV> | undefined;
 let preferencesMmkv: ReturnType<typeof createMMKV> | undefined;
 let purchasesMmkv: ReturnType<typeof createMMKV> | undefined;
 let collectionMmkv: ReturnType<typeof createMMKV> | undefined;
+let rearingMmkv: ReturnType<typeof createMMKV> | undefined;
 
 export function getPetMmkv(): ReturnType<typeof createMMKV> {
   if (!petMmkv) {
@@ -70,6 +72,21 @@ export const collectionMmkvStateStorage: StateStorage = createMmkvStateStorage({
     getCollectionMmkv().set(key, value);
   },
   remove: (key) => getCollectionMmkv().remove(key),
+});
+
+export function getRearingMmkv(): ReturnType<typeof createMMKV> {
+  if (!rearingMmkv) {
+    rearingMmkv = createMMKV({ id: REARING_MMKV_ID });
+  }
+  return rearingMmkv;
+}
+
+export const rearingMmkvStateStorage: StateStorage = createMmkvStateStorage({
+  getString: (key) => getRearingMmkv().getString(key),
+  set: (key, value) => {
+    getRearingMmkv().set(key, value);
+  },
+  remove: (key) => getRearingMmkv().remove(key),
 });
 
 export { createMmkvStateStorage } from './mmkvStateStorage';

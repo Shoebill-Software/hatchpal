@@ -1,8 +1,7 @@
-import Svg, { Ellipse } from 'react-native-svg';
+import { StyleSheet, View } from 'react-native';
 
+import { SPECIES_FIGURES } from '@/components/rearing/figures/speciesFigures';
 import { parsePortraitKey } from '@/data/species/showcase';
-
-import { FieldGuideFigure } from './fieldGuide';
 
 export interface SpeciesPortraitProps {
   illustration: string;
@@ -10,13 +9,29 @@ export interface SpeciesPortraitProps {
   height: number;
 }
 
+/** The same drawing the hatching and rearing screens use, fitted into a small frame. */
 export function SpeciesPortrait({ illustration, width, height }: SpeciesPortraitProps) {
   const parsed = parsePortraitKey(illustration);
+  if (!parsed) return <View style={{ width, height }} />;
+  const Figure = SPECIES_FIGURES[parsed.speciesId];
+  const size = Math.min(width, height);
 
   return (
-    <Svg width={width} height={height} viewBox="0 0 200 240">
-      <Ellipse cx="100" cy="214" rx="52" ry="6" fill="#140E0A" opacity={0.34} />
-      {parsed ? <FieldGuideFigure speciesId={parsed.speciesId} baby={parsed.stage === 'baby'} /> : null}
-    </Svg>
+    <View style={[styles.frame, { width, height }]}>
+      <Figure
+        stage={parsed.stage === 'baby' ? 'juvenile' : 'adult'}
+        sex="unknown"
+        condition="thriving"
+        width={size}
+        height={size}
+      />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  frame: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

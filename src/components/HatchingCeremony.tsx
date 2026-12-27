@@ -1,82 +1,138 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import {
+  BackHandler,
+  Easing as NativeEasing,
+  Keyboard,
+  Animated as NativeAnimated,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import Animated, {
+  Easing,
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import Svg, { Ellipse } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Ellipse, Path } from 'react-native-svg';
 
+import { RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
+import { HATCH_EGG, HATCH_SCALE, HatchCracks, HatchGlow, hatchGlowOrigin, HatchShards } from '@/components/HatchShell';
+import { BURST_SECONDS } from '@/components/hatchShellGeometry';
+import { HabitatBackdrop } from '@/components/rearing/HabitatBackdrop';
+import {
+  REARING_FIGURE_SIZE,
+  REARING_STAGE_HEIGHT,
+  REARING_TOP_BAR_FONT_SCALE,
+  REARING_TOP_BAR_HEIGHT,
+  rearingStage,
+} from '@/components/rearing/rearingStage';
+import { SpeciesEggArt, SpeciesEggShadow } from '@/components/SpeciesEggArt';
 import { useNestPalette } from '@/constants/nest';
-import { Spacing } from '@/constants/theme';
+import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
+import { getRearingProfile } from '@/data/rearing';
 import { getSpeciesConfig } from '@/data/species';
 import type { SpeciesId } from '@/domain/types';
+import { useNativeLoop, type LoopStep } from '@/hooks/useNativeLoop';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
+import { useTranslation } from '@/i18n';
 import {
   ImpactFeedbackStyle,
   NotificationFeedbackType,
   triggerImpact,
   triggerNotification,
 } from '@/services/hapticFeedback';
-import { useTranslation } from '@/i18n';
 import type { SoundEffectId } from '@/services/soundCues';
 
-import { SpeciesPortrait } from './portraits/SpeciesPortrait';
 
 /** Rhythmic assists required before the shell cap releases. */
 export const HATCH_BREAKTHROUGH_TAPS = 6;
+const HINT_DELAY_MS = 4000;
+const AUTO_ASSIST_DELAY_MS = 12000;
 
-const CRACKS = [
-  'M60 34 L78 18',
-  'M60 34 L40 16',
-  'M60 34 L86 36',
-  'M60 34 L34 40',
-  'M60 34 L74 54',
-  'M60 34 L44 56',
-] as const;
+/** Kick to the side, then straight back. Mass is set because Reanimated's default of 4 swings for seconds. */
+const TILT_DEGREES = 5;
+const TILT_OUT_MS = 90;
+const TILT_BACK = { mass: 1, damping: 12, stiffness: 260 } as const;
+/** One soft overshoot of about 4 %, settled in roughly half a second. */
+const EMERGE_SPRING = { mass: 1, damping: 17, stiffness: 170 } as const;
+
+/** Light in the opening swells and dims like slow breathing. */
+const GLOW_STEPS: readonly LoopStep[] = [
+  { to: 1, duration: 850, easing: NativeEasing.inOut(NativeEasing.sin) },
+  { to: 0.55, duration: 850, easing: NativeEasing.inOut(NativeEasing.sin) },
+];
+
+/** Kicker, two title lines and progress. Fits above the egg, clear of the shell. */
+const HEADER_HEIGHT = 124;
+/** Puts the egg on the same ground the animal stands on. */
+const EGG_BOTTOM = 26;
+/** Bottom of the shell inside the egg's box. It rocks on this point. */
+const EGG_BASE = 144 * HATCH_SCALE;
+/** Feet of the figures, measured from the bottom of their frame. */
+const FEET = 20;
+/**
+ * After the shell has fallen, the view moves in on the animal and pulls back while the habitat
+ * appears, so it still arrives on the rearing screen at the exact size it has there.
+ */
+const CLOSE_UP = 1.45;
+const CLOSE_UP_DELAY_MS = 620;
+const CLOSE_UP_MS = 900;
+/** The habitat grows around the hatchling before the rearing screen takes over. */
+const HABITAT_MS = 520;
+/** Time the next screen gets to draw its first frame underneath. */
+const HANDOFF_MS = 450;
+const FADE_MS = 300;
 
 export interface HatchingCeremonyProps {
-  visible: boolean;
   nickname: string;
   speciesId: SpeciesId;
+  /** The habitat starts to appear. From here the ceremony must stay mounted until it is done. */
+  onLeave: () => void;
   onComplete: (name: string) => void;
+  /** The ceremony has faded out over the next screen. */
+  onGone: () => void;
 }
 
-export function HatchingCeremony(props: HatchingCeremonyProps) {
-  return props.visible ? <Breakthrough {...props} /> : null;
-}
-
-function Breakthrough({ nickname, speciesId, onComplete }: HatchingCeremonyProps) {
+export function HatchingCeremony({ nickname, speciesId, onLeave, onComplete, onGone }: HatchingCeremonyProps) {
   const insets = useSafeAreaInsets();
   const palette = useNestPalette();
+  const reduceMotion = useReduceMotion();
   const { t } = useTranslation();
   const { play } = useSoundEffects();
   const [taps, setTaps] = useState(0);
+  const [showHint, setShowHint] = useState(false);
   const [name, setName] = useState(nickname);
+  const [leaving, setLeaving] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const profile = getRearingProfile(speciesId);
   const tapsRef = useRef(0);
-  const capY = useSharedValue(0);
-  const capRotate = useSharedValue(0);
-  const creatureScale = useSharedValue(0.35);
+
+  const eggTilt = useSharedValue(0);
+  const cover = useSharedValue(0);
+  const intro = useSharedValue(1);
+  const camera = useSharedValue(1);
+  const burst = useSharedValue(0);
+  const habitat = useSharedValue(0);
+  const creatureScale = useSharedValue(0.45);
   const creatureOpacity = useSharedValue(0);
 
+  const species = getSpeciesConfig(speciesId);
   const emerged = taps >= HATCH_BREAKTHROUGH_TAPS;
-  const shell = shellColors(speciesId);
-
-  useEffect(() => {
-    if (taps < HATCH_BREAKTHROUGH_TAPS) {
-      return;
-    }
-    capY.value = withTiming(-92, { duration: 560, easing: Easing.out(Easing.cubic) });
-    capRotate.value = withTiming(-24, { duration: 560, easing: Easing.out(Easing.cubic) });
-    creatureOpacity.value = withTiming(1, { duration: 320 });
-    creatureScale.value = withSpring(1, { damping: 12, stiffness: 150 });
-  }, [capRotate, capY, creatureOpacity, creatureScale, taps]);
-
-  const capStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: capY.value }, { rotate: `${capRotate.value}deg` }],
-  }));
-
-  const creatureStyle = useAnimatedStyle(() => ({
-    opacity: creatureOpacity.value,
-    transform: [{ scale: creatureScale.value }],
-  }));
+  /** Stays open while the egg fades, so the light goes out together with the shell. */
+  const open = taps >= HATCH_BREAKTHROUGH_TAPS - 1;
+  const glow = useNativeLoop(GLOW_STEPS, 0.55, open && !emerged && !reduceMotion);
+  const { fontScale } = useWindowDimensions();
 
   const assist = () => {
     if (tapsRef.current >= HATCH_BREAKTHROUGH_TAPS) {
@@ -85,18 +141,113 @@ function Breakthrough({ nickname, speciesId, onComplete }: HatchingCeremonyProps
     const next = tapsRef.current + 1;
     tapsRef.current = next;
     setTaps(next);
+    setShowHint(false);
+
     if (next >= HATCH_BREAKTHROUGH_TAPS) {
       void triggerNotification(NotificationFeedbackType.Success);
+      play('shell_crack');
       play('hatch_call');
       return;
     }
-    void triggerImpact(ImpactFeedbackStyle.Medium);
+    if (!reduceMotion) {
+      eggTilt.value = withSequence(
+        withTiming(next % 2 === 0 ? -TILT_DEGREES : TILT_DEGREES, {
+          duration: TILT_OUT_MS,
+          easing: Easing.out(Easing.quad),
+        }),
+        withSpring(0, TILT_BACK)
+      );
+    }
+    void triggerImpact(next === HATCH_BREAKTHROUGH_TAPS - 1 ? ImpactFeedbackStyle.Light : ImpactFeedbackStyle.Medium);
     play(assistCue(next));
   };
 
+  // Gentle 4s hint and 12s auto-progress safety so the ceremony never gets stuck
+  useEffect(() => {
+    if (emerged) return;
+    const hintTimer = setTimeout(() => setShowHint(true), HINT_DELAY_MS);
+    const autoTimer = setTimeout(() => assist(), AUTO_ASSIST_DELAY_MS);
+    return () => {
+      clearTimeout(hintTimer);
+      clearTimeout(autoTimer);
+    };
+  }, [emerged, taps]);
+
+  useEffect(() => {
+    if (!emerged) return;
+    if (reduceMotion) {
+      intro.value = 0;
+      burst.value = BURST_SECONDS;
+      creatureOpacity.value = 1;
+      creatureScale.value = 1;
+      camera.value = CLOSE_UP;
+      return;
+    }
+    intro.value = withTiming(0, { duration: 260 });
+    burst.value = withTiming(BURST_SECONDS, { duration: BURST_SECONDS * 1000, easing: Easing.linear });
+    creatureOpacity.value = withTiming(1, { duration: 220 });
+    creatureScale.value = withDelay(60, withSpring(1, EMERGE_SPRING));
+    camera.value = withDelay(
+      CLOSE_UP_DELAY_MS,
+      withTiming(CLOSE_UP, { duration: CLOSE_UP_MS, easing: Easing.inOut(Easing.cubic) })
+    );
+  }, [burst, camera, creatureOpacity, creatureScale, emerged, intro, reduceMotion]);
+
+  const complete = () => {
+    if (leaving) return;
+    setLeaving(true);
+    onLeave();
+    Keyboard.dismiss();
+    scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+    const wait = HABITAT_MS + 40;
+    const timing = { duration: HABITAT_MS, easing: Easing.inOut(Easing.quad) };
+    habitat.value = withTiming(1, timing);
+    camera.set(withTiming(1, timing));
+    timers.current.push(
+      setTimeout(() => onComplete(resolvedName), wait),
+      setTimeout(() => {
+        cover.value = withTiming(0, { duration: FADE_MS });
+      }, wait + HANDOFF_MS),
+      setTimeout(onGone, wait + HANDOFF_MS + FADE_MS)
+    );
+  };
+
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach(clearTimeout);
+  }, []);
+
+  useEffect(() => {
+    cover.value = withTiming(1, { duration: FADE_MS });
+    // The ceremony ends with its button, not with the back gesture.
+    const back = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => back.remove();
+  }, [cover]);
+
+  const coverStyle = useAnimatedStyle(() => ({ opacity: cover.value }));
+  const eggStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${eggTilt.value}deg` }] }));
+  const groundStyle = useAnimatedStyle(() => ({ opacity: creatureOpacity.value * (1 - habitat.value) }));
+  const cameraStyle = useAnimatedStyle(() => ({ transform: [{ scale: camera.value }] }));
+  const headerStyle = useAnimatedStyle(() => ({ opacity: intro.value }));
+  const flareStyle = useAnimatedStyle(() => {
+    const spread = Math.min(1, burst.value / 0.55);
+    return { opacity: 1 - spread, transform: [{ scale: 1 + spread * 1.6 }] };
+  });
+  const habitatStyle = useAnimatedStyle(() => ({ opacity: habitat.value }));
+  const formStyle = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, habitat.value * 2) }));
+  const creatureStyle = useAnimatedStyle(() => ({
+    opacity: creatureOpacity.value,
+    transform: [{ scale: creatureScale.value }],
+  }));
+
+  const resolvedName = name.trim().length > 0 ? name.trim() : nickname;
+
   return (
-    <Modal visible animationType="fade" transparent statusBarTranslucent onRequestClose={() => undefined}>
+    <Animated.View accessibilityViewIsModal style={[StyleSheet.absoluteFill, coverStyle]}>
       <ScrollView
+        ref={scrollRef}
+        scrollEnabled={!leaving}
         style={{ backgroundColor: palette.background }}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
@@ -104,87 +255,125 @@ function Breakthrough({ nickname, speciesId, onComplete }: HatchingCeremonyProps
           styles.backdrop,
           {
             backgroundColor: palette.background,
-            paddingTop: insets.top + Spacing.four,
+            paddingTop: insets.top,
             paddingBottom: insets.bottom + Spacing.four,
           },
         ]}>
-        {emerged ? null : (
-          <>
-            <Text style={[styles.kicker, { color: palette.textMuted }]}>{t('hatch.help')}</Text>
-            <Text style={[styles.title, { color: palette.text }]}>{t('hatch.cracking')}</Text>
-            <Text style={[styles.progress, { color: palette.textMuted }]}>
+        <View style={styles.scene}>
+          <Animated.View
+            accessibilityElementsHidden={emerged}
+            importantForAccessibility={emerged ? 'no-hide-descendants' : 'auto'}
+            style={[styles.header, { minHeight: HEADER_HEIGHT * Math.min(fontScale, REARING_TOP_BAR_FONT_SCALE) }, headerStyle]}>
+            <Text maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE} style={[styles.kicker, { color: palette.textMuted }]}>
+              {t('hatch.help')}
+            </Text>
+            <Text
+              maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE}
+              style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
+              {open ? t('rearing.hatchPeek') : t('hatch.cracking')}
+            </Text>
+            <Text maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE} style={[styles.progress, { color: palette.textMuted }]}>
               {t('hatch.tapProgress', {
                 current: Math.min(taps, HATCH_BREAKTHROUGH_TAPS),
                 total: HATCH_BREAKTHROUGH_TAPS,
               })}
             </Text>
-          </>
-        )}
-
-        <View style={styles.stage}>
-          <Svg width={220} height={278} viewBox="0 0 196 248">
-            <Ellipse cx="98" cy="214" rx="46" ry="10" fill={shell.shadow} opacity={0.18} />
-            <Path
-              d="M52 86 L66 98 L80 82 L94 100 L98 84 L114 100 L128 82 L142 98 L144 86 C152 108 156 128 156 140 C156 186 132 214 98 214 C64 214 40 186 40 140 C40 128 44 108 52 86 Z"
-              fill={shell.body}
-              stroke={shell.stroke}
-              strokeWidth="1.4"
-            />
-            <Path
-              d="M78 150 C70 168 74 186 90 190"
-              stroke={shell.highlight}
-              strokeWidth="7"
-              strokeLinecap="round"
-              opacity={0.28}
-              fill="none"
-            />
-          </Svg>
-
-          <Animated.View style={[styles.creatureSlot, creatureStyle]} pointerEvents="none">
-            <SpeciesPortrait
-              illustration={getSpeciesConfig(speciesId).showcase.babyIllustration}
-              width={172}
-              height={196}
-            />
           </Animated.View>
 
-          <Animated.View style={[styles.capSlot, capStyle]} pointerEvents="none">
-            <Svg width={150} height={96} viewBox="0 0 120 78">
-              <Path
-                d="M60 8 C28 8 16 40 22 52 L36 62 L50 46 L64 64 L78 46 L92 62 L98 52 C104 40 92 8 60 8 Z"
-                fill={shell.body}
-                stroke={shell.stroke}
-                strokeWidth="1.4"
-              />
-              {CRACKS.map((d, index) =>
-                index < taps ? (
-                  <Path
-                    key={d}
-                    d={d}
-                    stroke={shell.crack}
-                    strokeWidth={index > 3 ? 2.2 : 1.6}
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                ) : null
+          {emerged ? (
+            <Animated.View
+              entering={reduceMotion ? undefined : FadeIn.duration(360).delay(260)}
+              style={styles.header}>
+              <Animated.View style={[styles.form, formStyle]}>
+                <Text
+                  accessibilityLiveRegion="polite"
+                  maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE}
+                  style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
+                  {t('hatch.welcome', { nickname: resolvedName })}
+                </Text>
+                <Text maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE} style={[styles.emerged, { color: palette.textMuted }]}>
+                  {t('hatch.emerged', { nickname: resolvedName })}
+                </Text>
+              </Animated.View>
+            </Animated.View>
+          ) : null}
+
+          <View style={styles.stage}>
+            <Animated.View
+              pointerEvents="none"
+              style={[rearingStage.card, StyleSheet.absoluteFill, { borderColor: palette.border }, habitatStyle]}>
+              <HabitatBackdrop scene={profile.habitatScene} stage="juvenile" />
+            </Animated.View>
+
+            <View style={styles.eggBox} pointerEvents="none">
+              <Animated.View style={[StyleSheet.absoluteFill, headerStyle]}>
+                <SpeciesEggShadow species={species} width={HATCH_EGG.width} height={HATCH_EGG.height} />
+              </Animated.View>
+              {emerged ? (
+                <Animated.View style={[styles.glow, hatchGlowOrigin(species), flareStyle]}>
+                  <HatchGlow />
+                </Animated.View>
+              ) : (
+                <Animated.View style={[styles.egg, eggStyle]}>
+                  <SpeciesEggArt species={species} width={HATCH_EGG.width} height={HATCH_EGG.height} shadow={false} />
+                  {open ? (
+                    <NativeAnimated.View
+                      style={[styles.glow, hatchGlowOrigin(species), { opacity: reduceMotion ? 1 : glow }]}>
+                      <HatchGlow />
+                    </NativeAnimated.View>
+                  ) : null}
+                  <View style={StyleSheet.absoluteFill}>
+                    <HatchCracks species={species} taps={taps} open={open} />
+                  </View>
+                </Animated.View>
               )}
-            </Svg>
-          </Animated.View>
+            </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('hatch.tapToAssist')}
-            accessibilityState={{ disabled: emerged }}
-            disabled={emerged}
-            onPress={assist}
-            style={styles.hit}
-          />
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.camera, cameraStyle]}>
+              {/* Something to stand on, since a shadow alone disappears on the dark background. */}
+              <Animated.View style={[styles.ground, groundStyle]}>
+                <Svg width={168} height={26}>
+                  <Ellipse cx={84} cy={13} rx={84} ry={13} fill={palette.progressTrack} />
+                </Svg>
+              </Animated.View>
+              {/* Same box and alignment as the rearing screen, so the animal never moves. */}
+              <View pointerEvents="none" style={[rearingStage.card, StyleSheet.absoluteFill, styles.bare]}>
+                <Animated.View style={[styles.creature, creatureStyle]}>
+                  <RearingAnimalFigure
+                    speciesId={speciesId}
+                    stage="juvenile"
+                    sex="unknown"
+                    condition="thriving"
+                    visualScale={1}
+                    size={REARING_FIGURE_SIZE}
+                    animated={emerged && !leaving}
+                  />
+                </Animated.View>
+              </View>
+
+              {/* In front of the animal, so the shell opens to reveal it. Mounted early to avoid a hitch. */}
+              {open ? (
+                <View style={[styles.eggBox, { opacity: emerged ? 1 : 0 }]} pointerEvents="none">
+                  <HatchShards species={species} seconds={burst} />
+                </View>
+              ) : null}
+            </Animated.View>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('hatch.tapToAssist')}
+              accessibilityState={{ disabled: emerged }}
+              disabled={emerged}
+              onPress={assist}
+              style={styles.hit}
+            />
+          </View>
         </View>
 
-        <View style={styles.dots} accessibilityElementsHidden>
-          {CRACKS.map((crack, index) => (
+        <Animated.View style={[styles.dots, headerStyle]} accessibilityElementsHidden>
+          {Array.from({ length: HATCH_BREAKTHROUGH_TAPS }, (_, index) => (
             <View
-              key={crack}
+              key={index}
               style={[
                 styles.dot,
                 {
@@ -193,46 +382,48 @@ function Breakthrough({ nickname, speciesId, onComplete }: HatchingCeremonyProps
               ]}
             />
           ))}
-        </View>
+        </Animated.View>
 
         {emerged ? (
-          <View style={styles.reveal}>
-            <Text style={[styles.achievement, { color: palette.action }]}>{t('hatch.achievement')}</Text>
-            <Text accessibilityLiveRegion="polite" style={[styles.welcome, { color: palette.text }]}>
-              {t('hatch.welcome', { nickname: name.trim().length > 0 ? name.trim() : nickname })}
-            </Text>
-            <Text style={[styles.emerged, { color: palette.textMuted }]}>
-              {t('hatch.emerged', { nickname: name.trim().length > 0 ? name.trim() : nickname })}
-            </Text>
-            <Text style={[styles.nameLabel, { color: palette.textMuted }]}>{t('hatch.nameLabel')}</Text>
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              maxLength={24}
-              autoCorrect={false}
-              placeholder={t('hatch.namePlaceholder')}
-              placeholderTextColor={palette.textMuted}
-              accessibilityLabel={t('hatch.nameLabel')}
-              style={[
-                styles.nameInput,
-                { color: palette.text, backgroundColor: palette.surface, borderColor: palette.border },
-              ]}
-            />
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => onComplete(name.trim().length > 0 ? name.trim() : nickname)}
-              style={({ pressed }) => [
-                styles.complete,
-                { backgroundColor: palette.action, opacity: pressed ? 0.88 : 1 },
-              ]}>
-              <Text style={[styles.completeLabel, { color: palette.actionText }]}>{t('hatch.placeInSanctuary')}</Text>
-            </Pressable>
-          </View>
+          <Animated.View
+            entering={reduceMotion ? undefined : FadeIn.duration(360).delay(260)}
+            pointerEvents={leaving ? 'none' : 'auto'}
+            style={styles.reveal}>
+            <Animated.View style={[styles.form, formStyle]}>
+              <Text style={[styles.nameLabel, { color: palette.textMuted }]}>{t('hatch.nameLabel')}</Text>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                maxLength={24}
+                autoCorrect={false}
+                placeholder={t('hatch.namePlaceholder')}
+                placeholderTextColor={palette.textMuted}
+                accessibilityLabel={t('hatch.nameLabel')}
+                style={[
+                  styles.nameInput,
+                  { color: palette.text, backgroundColor: palette.surface, borderColor: palette.border },
+                ]}
+              />
+              <Pressable
+                accessibilityRole="button"
+                onPress={complete}
+                style={({ pressed }) => [
+                  styles.complete,
+                  { backgroundColor: palette.action, opacity: pressed ? 0.88 : 1 },
+                ]}>
+                <Text style={[styles.completeLabel, { color: palette.actionText }]}>
+                  {t('rearing.beginRearing')}
+                </Text>
+              </Pressable>
+            </Animated.View>
+          </Animated.View>
         ) : (
-          <Text style={[styles.assist, { color: palette.text }]}>{t('hatch.tapToAssist')}</Text>
+          <Text style={[styles.assist, { color: showHint ? palette.action : palette.text }]}>
+            {t('hatch.tapToAssist')}
+          </Text>
         )}
       </ScrollView>
-    </Modal>
+    </Animated.View>
   );
 }
 
@@ -240,30 +431,29 @@ function assistCue(tapNumber: number): SoundEffectId {
   return tapNumber % 2 === 0 ? 'shell_crack' : 'pip_tap';
 }
 
-function shellColors(speciesId: SpeciesId): {
-  body: string;
-  stroke: string;
-  highlight: string;
-  crack: string;
-  shadow: string;
-} {
-  const nest = getSpeciesConfig(speciesId).egg.nest;
-  return {
-    body: nest.body,
-    stroke: nest.stroke,
-    highlight: nest.highlight,
-    crack: nest.crack,
-    shadow: nest.castShadow,
-  };
-}
-
 const styles = StyleSheet.create({
   backdrop: {
     flexGrow: 1,
-    justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: Spacing.three,
     gap: Spacing.two,
+  },
+  scene: {
+    width: '100%',
+    maxWidth: MaxContentWidth - Spacing.three * 2,
+    paddingTop: REARING_TOP_BAR_HEIGHT,
+  },
+  header: {
+    position: 'absolute',
+    top: Spacing.two,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: Spacing.two,
+  },
+  glow: {
+    position: 'absolute',
   },
   kicker: {
     fontSize: 13,
@@ -282,21 +472,33 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   stage: {
-    width: 240,
-    height: 300,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    marginTop: Spacing.three,
-  },
-  creatureSlot: {
-    position: 'absolute',
-    top: 64,
+    height: REARING_STAGE_HEIGHT,
     alignItems: 'center',
   },
-  capSlot: {
+  eggBox: {
     position: 'absolute',
-    top: 28,
+    bottom: EGG_BOTTOM,
+    width: HATCH_EGG.width,
+    height: HATCH_EGG.height,
+  },
+  egg: {
+    width: HATCH_EGG.width,
+    height: HATCH_EGG.height,
+    transformOrigin: [HATCH_EGG.width / 2, EGG_BASE, 0],
+  },
+  bare: {
+    borderColor: 'transparent',
+  },
+  camera: {
     alignItems: 'center',
+    transformOrigin: ['50%', REARING_STAGE_HEIGHT - FEET - 25, 0],
+  },
+  ground: {
+    position: 'absolute',
+    bottom: FEET + 14,
+  },
+  creature: {
+    transformOrigin: ['50%', REARING_FIGURE_SIZE - FEET, 0],
   },
   hit: {
     position: 'absolute',
@@ -308,7 +510,7 @@ const styles = StyleSheet.create({
   dots: {
     flexDirection: 'row',
     gap: 8,
-    marginTop: Spacing.two,
+    marginTop: Spacing.one,
   },
   dot: {
     width: 10,
@@ -320,12 +522,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     textAlign: 'center',
-  },
-  achievement: {
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
   },
   nameLabel: {
     marginTop: Spacing.one,
@@ -346,16 +542,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   reveal: {
-    marginTop: Spacing.three,
+    marginTop: Spacing.two,
+    maxWidth: 360,
+    width: '100%',
+  },
+  form: {
     alignItems: 'center',
     gap: Spacing.two,
-    maxWidth: 360,
-  },
-  welcome: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: '700',
-    textAlign: 'center',
   },
   emerged: {
     fontSize: 14,
