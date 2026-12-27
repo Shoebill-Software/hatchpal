@@ -139,6 +139,7 @@ export function WelcomeStage({
   const lines = useMemo<Line[]>(() => {
     const base: Line[] = [
       { key: 'welcome.line1', mood: 'happy', extra: 'species' },
+      { key: 'welcome.lineGift', mood: 'happy' },
       { key: mode === 'meet' ? 'welcome.lineMeet' : 'welcome.line3', mood: 'talk', extra: 'jobs' },
     ];
     return base;

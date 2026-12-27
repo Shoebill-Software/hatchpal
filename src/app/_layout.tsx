@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { NestPalette } from '@/constants/nest';
+import { BondRewardCelebration } from '@/components/BondRewardCelebration';
 import { LanguageWelcome } from '@/components/language-choice';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsMenuProvider } from '@/components/SettingsMenu';
@@ -115,6 +116,7 @@ function RootNavigator({ needsLanguage }: { needsLanguage: boolean }) {
           }}
         />
       </Stack>
+      <BondRewardCelebration />
       <FirstRunWelcome />
       </SettingsMenuProvider>
     </ThemeProvider>

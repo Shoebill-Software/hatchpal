@@ -48,6 +48,7 @@ export function useKeeperAccess() {
   const isProUnlocked = usePurchasesStore((state) => state.isProUnlocked);
   const unlockedSpeciesIds = usePurchasesStore((state) => state.unlockedSpeciesIds);
   const archive = useCollectionStore((state) => state.hatchedArchive);
+  const bondGifts = useCollectionStore((state) => state.bondGifts);
   const milestones = useMemo(
     () =>
       keeperMilestones(
@@ -55,7 +56,10 @@ export function useKeeperAccess() {
       ),
     [archive]
   );
-  const earnedSpeciesIds = useMemo(() => speciesRewardedBy(milestones), [milestones]);
+  const earnedSpeciesIds = useMemo(
+    () => [...speciesRewardedBy(milestones), ...bondGifts.flatMap((gift) => gift.speciesId ?? [])],
+    [bondGifts, milestones]
+  );
   const isAvailable = (speciesId: string): boolean =>
     isSpeciesAvailable(speciesId, {
       isProUnlocked,

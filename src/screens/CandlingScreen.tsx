@@ -18,6 +18,7 @@ import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsButton } from '@/components/SettingsMenu';
 import { Fonts, Spacing } from '@/constants/theme';
 import { caredHeartRate, displayedVitality, readClimate } from '@/domain/climateEngine';
+import { pendingBondPet } from '@/domain/bondReward';
 import { BOND_STARS, bondFromHearts, careLogOf } from '@/domain/nestCare';
 import { HEARTBEAT_START_PROGRESS } from '@/domain/timeEngine';
 import { heartbeatIntervalMs } from '@/hooks/hapticHeartbeat';
@@ -27,6 +28,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { useTranslation } from '@/i18n';
 import { NotificationFeedbackType, triggerNotification } from '@/services/hapticFeedback';
+import { useCollectionStore } from '@/store/useCollectionStore';
 
 const CHAMBER = '#102429';
 const CHAMBER_PANEL = '#1B3539';
@@ -39,6 +41,7 @@ export default function CandlingScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const { pet, species, snapshot, hasHydrated, isClockTampered, nowEpoch, performCare } = useActivePet();
+  const bondGifts = useCollectionStore((state) => state.bondGifts);
   const peekedPet = useRef<string | null>(null);
   const [wishGranted, setWishGranted] = useState(false);
   const [holding, setHolding] = useState(false);
@@ -105,7 +108,15 @@ export default function CandlingScreen() {
   const day = t('metric.dayOf', { day: incubationDay, total: species.incubationDays });
   const { hearts } = careLogOf(pet);
   const { earned, next } = bondFromHearts(hearts);
-  const goal = next === null ? t('candling.fullSky') : t('candling.nextStar', { hearts, next });
+  const missing = next === null ? 0 : next - hearts;
+  const goal =
+    missing === 0
+      ? t('candling.fullSky')
+      : missing === 1
+        ? t('candling.nextStarOne')
+        : t('candling.nextStar', { count: missing });
+  const rewardNote =
+    next !== null ? t('candling.earn') : pendingBondPet([pet], bondGifts) ? t('candling.giftWaiting') : null;
 
   return (
     <View style={[styles.flex, { paddingTop: insets.top }]}>
@@ -171,7 +182,7 @@ export default function CandlingScreen() {
             : t('candling.firstBeat', { percent: Math.round(HEARTBEAT_START_PROGRESS * 100) })}
         </Text>
 
-        <View style={styles.bond} accessible accessibilityLabel={`${t('candling.constellation')}. ${t('nest.bond', { earned })}. ${goal}`}>
+        <View style={styles.bond} accessible accessibilityLabel={`${t('candling.constellation')}. ${t('nest.bond', { earned })}. ${goal}. ${rewardNote ?? ''}`}>
           <View style={styles.stars}>
             {BOND_STARS.map((threshold, i) => (
               <Text key={threshold} style={{ fontSize: 21, color: i < earned ? GOLD : MUTED }}>
@@ -179,7 +190,8 @@ export default function CandlingScreen() {
               </Text>
             ))}
           </View>
-          <Text style={styles.hint}>{next === null ? goal : `${t('candling.constellation')} · ${goal}`}</Text>
+          <Text style={styles.goal}>{goal}</Text>
+          {rewardNote ? <Text style={styles.hint}>{rewardNote}</Text> : null}
         </View>
 
         <View style={styles.footer}>
@@ -378,11 +390,12 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     fontWeight: '500',
   },
+  goal: { textAlign: 'center', color: PAPER, fontSize: 15, lineHeight: 21, fontWeight: '700' },
   hint: {
     textAlign: 'center',
     color: MUTED,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: '600',
   },
 });

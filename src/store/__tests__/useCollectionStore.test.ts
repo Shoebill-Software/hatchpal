@@ -93,6 +93,21 @@ describe('Sanctuary collection archive', () => {
     expect(sanitizeCollectionState({ hatchedArchive: [{ id: '' }] }).hatchedArchive).toEqual([]);
   });
 
+  it('keeps one bond gift per egg across a reload', () => {
+    const storage = createMemoryStateStorage();
+    const store = createCollectionStoreApi({ storage });
+    store.getState().claimBondGift('egg-1', 'platypus');
+    store.getState().claimBondGift('egg-1', 'barn_owl');
+    store.getState().claimBondGift('egg-2', null);
+    const saved = [
+      { petId: 'egg-1', speciesId: 'platypus' },
+      { petId: 'egg-2', speciesId: null },
+    ];
+    expect(createCollectionStoreApi({ storage }).getState().bondGifts).toEqual(saved);
+    // Saves written before bond gifts existed.
+    expect(sanitizeCollectionState({ hatchedArchive: [] }).bondGifts).toEqual([]);
+  });
+
   it('keeps temperament and hearts across archive sanitize and reload', () => {
     const storage = createMemoryStateStorage();
     const store = createCollectionStoreApi({

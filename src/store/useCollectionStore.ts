@@ -3,10 +3,11 @@ import { createStore, type StateCreator, type StoreApi } from 'zustand/vanilla';
 import { persist, type StateStorage } from 'zustand/middleware';
 
 import { getSpeciesConfig } from '@/data/species';
+import type { BondGift } from '@/domain/bondReward';
 import { registerHatchReader } from '@/domain/cradleCapacity';
 import { toHatchCredits } from '@/domain/keeperRewards';
 import type { SpeciesId, Temperament } from '@/domain/types';
-import { resolveSpeciesId } from '@/domain/petIntegrity';
+import { isSpeciesId, resolveSpeciesId } from '@/domain/petIntegrity';
 import {
   createMemoryStateStorage,
   createSafeJsonStorage,
@@ -63,12 +64,16 @@ export type NewSpecimenInput = Omit<HatchedSpecimen, 'id'> & { id?: string };
 
 export type CollectionPersistedState = {
   hatchedArchive: HatchedSpecimen[];
+  /** Free animals chosen for eggs whose bond stars were all lit. */
+  bondGifts: BondGift[];
 };
 
 export type CollectionStore = CollectionPersistedState & {
   archiveSpecimen: (specimen: NewSpecimenInput) => HatchedSpecimen;
   removeSpecimen: (id: string) => void;
   clearCollection: () => void;
+  /** Hands over an egg's gift. Each egg can only ever give one. */
+  claimBondGift: (petId: string, speciesId: SpeciesId | null) => void;
 };
 
 export type CollectionStoreDeps = {
@@ -128,7 +133,22 @@ export function sanitizeCollectionState(value: unknown): CollectionPersistedStat
   const hatchedArchive = list
     .map((entry) => sanitizeSpecimen(entry))
     .filter((entry): entry is HatchedSpecimen => entry !== null);
-  return { hatchedArchive };
+  return { hatchedArchive, bondGifts: sanitizeBondGifts(nested.bondGifts) };
+}
+
+function sanitizeBondGifts(value: unknown): BondGift[] {
+  const gifts: BondGift[] = [];
+  for (const entry of Array.isArray(value) ? (value as unknown[]) : []) {
+    if (entry === null || typeof entry !== 'object') {
+      continue;
+    }
+    const { petId, speciesId } = entry as Record<string, unknown>;
+    if (typeof petId !== 'string' || petId.length === 0 || gifts.some((gift) => gift.petId === petId)) {
+      continue;
+    }
+    gifts.push({ petId, speciesId: typeof speciesId === 'string' && isSpeciesId(speciesId) ? speciesId : null });
+  }
+  return gifts;
 }
 
 export function mergeCollectionState(
@@ -146,6 +166,7 @@ export function createCollectionSlice(
 ): StateCreator<CollectionStore> {
   return (set, get) => ({
     hatchedArchive: [],
+    bondGifts: [],
     archiveSpecimen: (input) => {
       const commonName =
         typeof input.commonName === 'string' && input.commonName.trim().length > 0
@@ -174,6 +195,12 @@ export function createCollectionSlice(
     clearCollection: () => {
       set({ hatchedArchive: [] });
     },
+    claimBondGift: (petId, speciesId) => {
+      const { bondGifts } = get();
+      if (!bondGifts.some((gift) => gift.petId === petId)) {
+        set({ bondGifts: [...bondGifts, { petId, speciesId }] });
+      }
+    },
   });
 }
 
@@ -184,6 +211,7 @@ function persistCollection(storage: StateStorage, deps: CollectionStoreDeps) {
     storage: createSafeJsonStorage<CollectionPersistedState>(() => storage),
     partialize: (state): CollectionPersistedState => ({
       hatchedArchive: state.hatchedArchive,
+      bondGifts: state.bondGifts,
     }),
     merge: (persistedState, currentState) => mergeCollectionState(persistedState, currentState),
     migrate: (persistedState) => sanitizeCollectionState(persistedState),
