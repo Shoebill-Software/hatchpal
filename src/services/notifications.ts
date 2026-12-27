@@ -145,12 +145,18 @@ export async function scheduleMilestoneNotifications(
   return replaceScheduledAlerts(selectUpcomingMilestoneAlerts(pet, species, nowEpoch));
 }
 
-/** Cancels the previous clutch schedule and installs the supplied alerts. */
-export async function replaceScheduledAlerts(alerts: readonly MilestoneAlert[]): Promise<string[]> {
+/**
+ * Cancels the previous clutch schedule and installs the supplied alerts.
+ * With `ask` off, it uses a permission already granted but never shows the system prompt.
+ */
+export async function replaceScheduledAlerts(
+  alerts: readonly MilestoneAlert[],
+  { ask = true }: { ask?: boolean } = {}
+): Promise<string[]> {
   installForegroundHandler();
   await ensureMilestoneCategory();
 
-  const allowed = await requestNotificationPermissions();
+  const allowed = ask ? await requestNotificationPermissions() : (await readNotificationPermission()) === 'granted';
   if (!allowed) {
     return [];
   }

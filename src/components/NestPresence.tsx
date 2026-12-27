@@ -56,7 +56,6 @@ export function NestPresence({
         <Animated.View
           key={presence}
           entering={entering}
-          exiting={reduceMotion ? undefined : FadeOut.duration(180)}
           style={styles.layer}>
           {empty}
         </Animated.View>

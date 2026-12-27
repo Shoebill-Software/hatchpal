@@ -292,6 +292,7 @@ function ActiveSpotlight({ nickname, canMist }: { nickname: string; canMist: boo
           passThrough={!chrome.showVeil && step.target != null}
           progress={step.waitFor === 'egg_taps' ? { done: Math.min(taps, TUTORIAL_HELLO_TAPS), total: TUTORIAL_HELLO_TAPS } : undefined}
           hole={presentedHole}
+          settled={presentedHole != null || step.target == null || expiredStep === index}
           screenWidth={frame.width}
           screenHeight={frame.height}
           bottomClearance={TAB_BAR_CLEARANCE}

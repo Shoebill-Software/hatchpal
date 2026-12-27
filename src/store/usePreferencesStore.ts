@@ -157,7 +157,7 @@ function refreshAlerts(): Promise<void> {
       import('@/store/createPetStore'),
       import('@/store/usePetStore'),
     ]);
-    await lifecycle.syncNotificationsForStoredPets(selectCradlePets(usePetStore.getState()));
+    await lifecycle.syncNotificationsForStoredPets(selectCradlePets(usePetStore.getState()), { ask: true });
   });
 }
 

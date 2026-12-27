@@ -36,7 +36,8 @@ export const MIN_EGG_SCALE = 0.5;
 
 // Match SpeciesEggArt's 120 × 160 viewBox, keeping the lower pole on the nest rim.
 const ART_SCALE = 1.6;
-const EGG_POLE_Y = 144 * ART_SCALE;
+/** Lower pole of the shell inside `EGG_FRAME`. */
+export const EGG_POLE_Y = 144 * ART_SCALE;
 const HOLD_MS = 450;
 
 /** Bounds for the transient effects only; the journal component paints the actual shell. */

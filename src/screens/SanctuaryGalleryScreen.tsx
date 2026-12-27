@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
+import { CradleBack, CradleFront } from '@/components/NestCradle';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SpeciesPortrait } from '@/components/portraits/SpeciesPortrait';
 import { SettingsButton, SettingsCorner } from '@/components/SettingsMenu';
@@ -355,12 +356,9 @@ function NestWell({
         <Svg width={96} height={78} viewBox="0 0 96 78" style={StyleSheet.absoluteFill}>
           <Circle cx={48} cy={38} r={28} fill={straw} opacity={0.09} />
           <Ellipse cx={48} cy={70} rx={34} ry={5} fill="#081211" opacity={0.22} />
-          <Path
-            d="M22 55 Q12 49 9 39 Q19 41 25 52 Z M74 55 Q84 49 87 40 Q77 42 71 52 Z"
-            fill={open ? palette.secondaryAction : straw}
-            opacity={open ? 0.52 : 0.25}
-          />
-          <Ellipse cx={48} cy={53} rx={33} ry={8} fill={open ? '#2A1D16' : straw} opacity={open ? 0.72 : 0.3} />
+          <G x={6} y={34} scale={0.35} opacity={open ? 1 : 0.4}>
+            <CradleBack small />
+          </G>
         </Svg>
         {species && occupant ? (
           !occupant.isHatched ? (
@@ -377,7 +375,7 @@ function NestWell({
             />
           )
         ) : (
-          <Svg width={36} height={42} viewBox="0 0 36 42">
+          <Svg width={36} height={42} viewBox="0 0 36 42" style={styles.wellSymbol}>
             {open ? (
               <Path d="M18 6V28M7 17H29" stroke={palette.action} strokeWidth={3} strokeLinecap="round" />
             ) : (
@@ -390,21 +388,9 @@ function NestWell({
           </Svg>
         )}
         <Svg width={96} height={78} viewBox="0 0 96 78" style={StyleSheet.absoluteFill}>
-          <Defs>
-            <LinearGradient id={`well-rim-${index}`} x1="0%" y1="0%" x2="0%" y2="100%">
-              <Stop offset="0%" stopColor={open ? '#A37A4F' : straw} stopOpacity={open ? 1 : 0.75} />
-              <Stop offset="100%" stopColor={open ? '#553924' : straw} stopOpacity={open ? 1 : 0.45} />
-            </LinearGradient>
-          </Defs>
-          <Path d="M14 52 Q48 64 82 52 Q77 73 48 73 Q19 73 14 52 Z" fill={`url(#well-rim-${index})`} />
-          <Path
-            d="M18 54 Q48 64 78 54 M24 60 Q48 68 72 60"
-            stroke={open ? '#E0BC8B' : palette.surface}
-            strokeWidth={1.3}
-            strokeLinecap="round"
-            opacity={open ? 0.48 : 0.35}
-            fill="none"
-          />
+          <G x={6} y={34} scale={0.35} opacity={open ? 1 : 0.4}>
+            <CradleFront small />
+          </G>
         </Svg>
       </View>
       <View style={[styles.wellCopy, compact && styles.compactCopy]}>
@@ -820,10 +806,11 @@ const styles = StyleSheet.create({
   bowl: {
     width: 96,
     height: 78,
-    paddingBottom: 16,
+    paddingBottom: 12,
     alignItems: 'center',
     justifyContent: 'flex-end',
   },
+  wellSymbol: { marginBottom: 8 },
   wellCopy: {
     gap: 3,
     maxWidth: '100%',

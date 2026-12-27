@@ -83,6 +83,8 @@ export interface ClimateControlsProps {
   /** A press too short to brood. The parent should stop anything it started. */
   onBroodTooShort: () => void;
   onSpritz: () => void;
+  /** A tap on the mister when this species needs no moisture. */
+  onDryNest: () => void;
   onPeek: () => void;
 }
 
@@ -163,6 +165,7 @@ export function ClimateControls({
   onBroodEnd,
   onBroodTooShort,
   onSpritz,
+  onDryNest,
   onPeek,
 }: ClimateControlsProps) {
   const palette = useNestPalette();
@@ -352,18 +355,16 @@ export function ClimateControls({
         <TutorialAnchor targetId={NEST_ANCHOR.mistControl} style={styles.anchor}>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: dryNest }}
             accessibilityLabel={t('climate.a11y.humidity', {
               value: String(Math.round(climate.humidityPct)),
               status: t(HUMIDITY_STATUS_KEY[climate.humidityStatus]),
               target: String(Math.round(humidityTarget)),
             })}
             accessibilityHint={dryNest ? t('care.prefersDry') : t('care.tapToSpritz')}
-            disabled={dryNest}
-            onPress={dryNest ? undefined : onSpritz}
+            onPress={dryNest ? onDryNest : onSpritz}
             style={({ pressed }) => [
               styles.control,
-              { transform: [{ scale: !dryNest && pressed ? 0.93 : 1 }] },
+              { transform: [{ scale: pressed ? 0.93 : 1 }] },
             ]}>
             <CareDial
               unit={mistUnit}

@@ -1,8 +1,9 @@
 import { useId, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
 
+import { CradleBack, CradleFront } from '@/components/NestCradle';
 import { useNestPalette } from '@/constants/nest';
 import { Fonts } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -79,10 +80,7 @@ export function ClosedNest({ nickname, onClear }: { nickname: string; onClear: (
 /** A feather tucked into an empty woven nest under a crescent moon. */
 function QuietCradle({ width }: { width: number }) {
   const dark = useColorScheme() === 'dark';
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const glow = `dusk${uid}`;
-  const rim = `duskRim${uid}`;
-  const hollow = `duskHollow${uid}`;
+  const glow = `dusk${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const gold = dark ? '#FFDC98' : '#B77929';
   return (
     <Svg width={width} height={width * 0.68} viewBox="0 0 300 204" accessibilityElementsHidden>
@@ -91,15 +89,6 @@ function QuietCradle({ width }: { width: number }) {
           <Stop offset="0%" stopColor="#84B9AE" stopOpacity={0.32} />
           <Stop offset="100%" stopColor="#84B9AE" stopOpacity={0} />
         </RadialGradient>
-        <LinearGradient id={hollow} x1="0%" y1="0%" x2="0%" y2="100%">
-          <Stop offset="0%" stopColor={dark ? '#281C16' : '#563D2C'} />
-          <Stop offset="100%" stopColor={dark ? '#17100C' : '#3B281B'} />
-        </LinearGradient>
-        <LinearGradient id={rim} x1="0%" y1="0%" x2="0%" y2="100%">
-          <Stop offset="0%" stopColor={dark ? '#8F6A47' : '#B08558'} />
-          <Stop offset="55%" stopColor={dark ? '#62452E' : '#835C3B'} />
-          <Stop offset="100%" stopColor={dark ? '#39261A' : '#573B25'} />
-        </LinearGradient>
       </Defs>
       <Ellipse cx={150} cy={104} rx={148} ry={104} fill={`url(#${glow})`} />
       <Path d="M124 26 A25 25 0 1 0 149 64 A29 29 0 0 1 124 26Z" fill={gold} />
@@ -110,10 +99,10 @@ function QuietCradle({ width }: { width: number }) {
       <Circle cx={226} cy={71} r={3} fill={gold} />
       <Circle cx={156} cy={19} r={2} fill={gold} />
       <Circle cx={83} cy={44} r={2} fill={gold} />
-      <Ellipse cx={150} cy={184} rx={104} ry={12} fill="#0E1D1C" opacity={0.22} />
-      <Path d="M84 146 Q56 132 48 106 Q75 110 95 140 Z" fill="#5D8879" opacity={0.62} />
-      <Path d="M216 146 Q242 134 250 110 Q224 114 205 141 Z" fill="#5D8879" opacity={0.56} />
-      <Ellipse cx={150} cy={143} rx={86} ry={18} fill={`url(#${hollow})`} />
+      <Ellipse cx={150} cy={191} rx={92} ry={12} fill="#0E1D1C" opacity={0.22} />
+      <G x={48} y={114} scale={0.85}>
+        <CradleBack />
+      </G>
       <Path
         d="M118 153 C116 111 136 82 192 61 Q202 79 184 100 L194 94 Q191 114 162 127 L173 126 Q152 151 118 153Z"
         fill="#FFEFCA"
@@ -122,10 +111,9 @@ function QuietCradle({ width }: { width: number }) {
       />
       <Path d="M121 151 Q167 129 192 63 Q147 110 121 151Z" fill="#DFB884" opacity={0.65} />
       <Path d="M109 164 Q150 127 180 79" stroke="#B7804E" strokeWidth={2.6} strokeLinecap="round" fill="none" />
-      <Path d="M62 143 Q150 171 238 143 Q229 186 150 186 Q71 186 62 143Z" fill={`url(#${rim})`} />
-      <Path d="M68 146 Q150 170 232 146" stroke="#D2AA76" strokeWidth={2.2} strokeLinecap="round" opacity={0.52} fill="none" />
-      <Path d="M80 156 Q150 176 220 156" stroke="#B68957" strokeWidth={1.8} strokeLinecap="round" opacity={0.4} fill="none" />
-      <Path d="M96 168 Q150 182 204 168" stroke="#472F20" strokeWidth={2} strokeLinecap="round" opacity={0.5} fill="none" />
+      <G x={48} y={114} scale={0.85}>
+        <CradleFront />
+      </G>
     </Svg>
   );
 }

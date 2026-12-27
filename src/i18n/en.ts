@@ -124,6 +124,7 @@ export const en = {
   'care.releaseInGreen': 'Let go in the green',
   'care.soaking': 'Soaking in…',
   'care.prefersDry': 'Likes it dry',
+  'care.dryNest': 'This egg likes it dry. Just keep it warm.',
   'care.broodAction': 'Brood to the target',
   'care.brood.perfect': 'Perfect brood! Right on {{temp}}°.',
   'care.brood.cozy': 'Cozy. The bright notch is a perfect brood.',

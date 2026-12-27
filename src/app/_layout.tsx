@@ -8,6 +8,7 @@ import { NestPalette } from '@/constants/nest';
 import { LanguageWelcome } from '@/components/language-choice';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsMenuProvider } from '@/components/SettingsMenu';
+import { FirstRunWelcome } from '@/components/tutorial/FirstRunWelcome';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLaunchStoresReady } from '@/hooks/useLaunchStoresReady';
 import { DEFAULT_LOCALE, I18nProvider, useTranslation } from '@/i18n';
@@ -114,6 +115,7 @@ function RootNavigator({ needsLanguage }: { needsLanguage: boolean }) {
           }}
         />
       </Stack>
+      <FirstRunWelcome />
       </SettingsMenuProvider>
     </ThemeProvider>
   );

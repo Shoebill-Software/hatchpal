@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useRouter, useIsFocused } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Svg, { Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, G, RadialGradient, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -10,18 +10,17 @@ import { ChangeEggDialog } from '@/components/ChangeEggDialog';
 import { ClosedNest } from '@/components/ClosedNest';
 import { CradlePager } from '@/components/CradlePager';
 import { ClimateControls, describeClimate } from '@/components/ClimateControls';
-import { EGG_FRAME, EggContainer, MIN_EGG_SCALE } from '@/components/EggContainer';
+import { EGG_FRAME, EGG_POLE_Y, EggContainer, MIN_EGG_SCALE } from '@/components/EggContainer';
 import { EmptyNestView } from '@/components/EmptyNestView';
 import { HatchingCeremony } from '@/components/HatchingCeremony';
 import { HeartBurst, NestAlmanac, WishBubble } from '@/components/NestCareHud';
+import { CRADLE, CradleBack, CradleFront } from '@/components/NestCradle';
 import { NestPresence } from '@/components/NestPresence';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsButton, useSettings } from '@/components/SettingsMenu';
 import { SpotlightOverlay } from '@/components/tutorial/SpotlightOverlay';
 import { TutorialAnchor, TutorialAnchorProvider, useTutorialRemeasure } from '@/components/tutorial/TutorialAnchor';
-import { shouldStartWelcome } from '@/components/tutorial/cradleWelcome';
 import { useNestTutorialTrigger } from '@/components/tutorial/useNestTutorialTrigger';
-import { WelcomeIntro, type WelcomeMode } from '@/components/tutorial/WelcomeIntro';
 import { NEST_ANCHOR, NEST_TUTORIAL_STEPS } from '@/constants/tutorial';
 import { useNestPalette } from '@/constants/nest';
 import { adjacentCradle, chooseCradleSlot, cradleAllowance, cradleOffer } from '@/domain/cradleCapacity';
@@ -42,7 +41,6 @@ import { weatherAt } from '@/domain/nestWeather';
 import { resolveHatchEpoch } from '@/domain/timeEngine';
 import type { PetInstance, PetSnapshot, SpeciesConfig } from '@/domain/types';
 import { useActivePet, type ActivePetView } from '@/hooks/useActivePet';
-import { usePreferencesHydrated } from '@/hooks/useLaunchStoresReady';
 import { useNestCare } from '@/hooks/useNestCare';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useNestPipAudio } from '@/hooks/useSoundEffects';
@@ -54,15 +52,18 @@ import {
   triggerImpact,
   triggerNotification,
 } from '@/services/hapticFeedback';
+import { syncNotificationsForStoredPets } from '@/services/notificationLifecycle';
 import { isPurchaseCancelled } from '@/services/purchaseErrors';
+import { selectCradlePets } from '@/store/createPetStore';
 import { useCollectionStore } from '@/store/useCollectionStore';
+import { usePetStore } from '@/store/usePetStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { usePurchasesStore } from '@/store/usePurchasesStore';
 
 /** Clears the floating iOS tab bar, including the labels under the care buttons. */
 const TAB_CLEARANCE = Platform.select({ ios: 106, android: 96, default: 94 });
-/** Lets the settings sheet or a route transition finish before Pip appears. */
-const WELCOME_DELAY_MS = 700;
+/** Lets the tour close before iOS asks about milestone alerts. */
+const ALERTS_OFFER_DELAY_MS = 1500;
 
 export default function NestScreen() {
   const router = useRouter();
@@ -114,42 +115,23 @@ export default function NestScreen() {
   const incubating = Boolean(showCreature && pet && !pet.isHatched && !snapshot?.isUnviable);
   const ceremony = Boolean(incubating && snapshot?.isReadyToHatch);
   const nestFocused = useIsFocused();
-  const preferencesReady = usePreferencesHydrated();
-  const hasSeenWelcome = usePreferencesStore((state) => state.hasSeenWelcome);
-  const completeWelcome = usePreferencesStore((state) => state.completeWelcome);
-  const skipAllTutorials = usePreferencesStore((state) => state.skipAllTutorials);
-  const [welcomeArmed, setWelcomeArmed] = useState(!hasSeenWelcome && !pet);
-  const welcomeBlocked =
-    !hasHydrated ||
-    !preferencesReady ||
-    !nestFocused ||
-    settingsVisible ||
-    changeEggVisible ||
-    passInvite ||
-    ceremony;
-  const welcomeEligible = shouldStartWelcome({
-    hasSeenWelcome,
-    hasPet: pet != null,
-    blocked: welcomeBlocked,
-  });
-  const welcomeVisible = welcomeArmed && welcomeEligible;
-  const welcomeMode: WelcomeMode = !pet ? 'adopt' : incubating ? 'meet' : 'close';
 
-  if (!welcomeEligible && welcomeArmed) {
-    setWelcomeArmed(false);
-  }
-
+  const tourDone = usePreferencesStore((state) => state.hasCompletedNestTutorial);
+  const alertsOffered = useRef(false);
   useEffect(() => {
-    if (!welcomeEligible || welcomeArmed) {
+    if (!tourDone || !nestFocused || !incubating || ceremony || alertsOffered.current) {
       return;
     }
-    const timer = setTimeout(() => setWelcomeArmed(true), WELCOME_DELAY_MS);
+    const timer = setTimeout(() => {
+      alertsOffered.current = true;
+      void syncNotificationsForStoredPets(selectCradlePets(usePetStore.getState()), { ask: true });
+    }, ALERTS_OFFER_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [welcomeArmed, welcomeEligible]);
+  }, [ceremony, incubating, nestFocused, tourDone]);
 
   useNestTutorialTrigger({
     incubating,
-    blocked: !nestFocused || settingsVisible || changeEggVisible || ceremony || welcomeVisible,
+    blocked: !nestFocused || settingsVisible || changeEggVisible || ceremony,
     shouldSuspend: !incubating || ceremony,
   });
 
@@ -256,14 +238,6 @@ export default function NestScreen() {
           <View style={styles.flex} />
         )}
         <SpotlightOverlay nickname={pet?.nickname ?? ''} canMist={species != null && !prefersDryNest(species)} />
-        <WelcomeIntro
-          visible={welcomeVisible}
-          mode={welcomeMode}
-          nickname={pet?.nickname}
-          onFinish={completeWelcome}
-          onAdopt={() => router.push('/adopt')}
-          onSkip={skipAllTutorials}
-        />
         <ChangeEggDialog
           visible={changeEggVisible}
           onKeepCurrent={() => setChangeEggVisible(false)}
@@ -523,7 +497,7 @@ function OccupiedNest({
           <View style={styles.eggWell} onLayout={onStageLayout}>
             <View style={styles.layer}>
               <View pointerEvents="none" style={styles.layer}>
-                <NestHalo color={species.growth.glow} sweet={climate.inSweetSpot} scale={eggScale} />
+                <NestBackdrop color={species.growth.glow} sweet={climate.inSweetSpot} scale={eggScale} />
               </View>
               <TutorialAnchor targetId={NEST_ANCHOR.egg}>
                 <EggContainer
@@ -551,6 +525,9 @@ function OccupiedNest({
                   onCandle={() => router.push('/candling')}
                 />
               </TutorialAnchor>
+              <View pointerEvents="none" style={styles.layer}>
+                <NestForeground scale={eggScale} />
+              </View>
               <HeartBurst pulse={care.heartPulse} scale={eggScale} />
             </View>
           </View>
@@ -567,6 +544,7 @@ function OccupiedNest({
           onBroodEnd={care.onBroodEnd}
           onBroodTooShort={care.onBroodTooShort}
           onSpritz={care.onSpritz}
+          onDryNest={care.onDryNest}
           onPeek={() => {
             if (tutorialTarget === NEST_ANCHOR.peek) {
               usePreferencesStore.getState().nextTutorialStep();
@@ -631,115 +609,53 @@ function NestTopBar({
   );
 }
 
-function NestHalo({ color, sweet, scale }: { color: string; sweet: boolean; scale: number }) {
-  const scheme = useColorScheme();
-  const dark = scheme === 'dark';
-  const size = Math.round(332 * Math.min(Math.max(scale, MIN_EGG_SCALE), 1));
-  const presence = (sweet ? 1 : 0.86) * (dark ? 1 : 0.58);
-  const peak = 0.76 * presence;
-  const suffix = `${color.replace('#', '')}-${dark ? 'd' : 'l'}-${sweet ? '1' : '0'}`;
-  const id = `nest-halo-${suffix}`;
-  const shadowId = `nest-shadow-${suffix}`;
-  const hollowId = `nest-hollow-${suffix}`;
-  const rimId = `nest-rim-${suffix}`;
-  const mossId = `nest-moss-${suffix}`;
+const NEST_ART = 332;
+/** Lines the cradle up with the egg's lower pole inside the egg frame. */
+const CRADLE_X = (NEST_ART - CRADLE.width) / 2;
+const CRADLE_Y = (NEST_ART - EGG_FRAME.height) / 2 + EGG_POLE_Y - CRADLE.eggPoleY;
+
+function nestArtSize(scale: number): number {
+  return Math.round(NEST_ART * Math.min(Math.max(scale, MIN_EGG_SCALE), 1));
+}
+
+/** Glow, ground shadow and the far side of the nest. Sits behind the egg. */
+function NestBackdrop({ color, sweet, scale }: { color: string; sweet: boolean; scale: number }) {
+  const dark = useColorScheme() === 'dark';
+  const size = nestArtSize(scale);
+  const peak = 0.76 * (sweet ? 1 : 0.86) * (dark ? 1 : 0.58);
+  const id = `nest-halo-${color.replace('#', '')}-${dark ? 'd' : 'l'}-${sweet ? '1' : '0'}`;
+  const shadowId = `nest-shadow-${dark ? 'd' : 'l'}`;
 
   return (
-    <Svg width={size} height={size}>
+    <Svg width={size} height={size} viewBox={`0 0 ${NEST_ART} ${NEST_ART}`}>
       <Defs>
-        <RadialGradient id={id} cx={size / 2} cy={size * 0.52} r={size * 0.48} gradientUnits="userSpaceOnUse">
+        <RadialGradient id={id} cx={166} cy={173} r={159} gradientUnits="userSpaceOnUse">
           <Stop offset="0%" stopColor={color} stopOpacity={peak} />
           <Stop offset="42%" stopColor={color} stopOpacity={peak * 0.34} />
           <Stop offset="70%" stopColor={color} stopOpacity={peak * 0.08} />
           <Stop offset="100%" stopColor={color} stopOpacity={0} />
         </RadialGradient>
         <RadialGradient id={shadowId} cx="50%" cy="50%" r="50%">
-          <Stop offset="0%" stopColor="#081211" stopOpacity={dark ? 0.52 : 0.24} />
-          <Stop offset="65%" stopColor="#081211" stopOpacity={dark ? 0.2 : 0.08} />
+          <Stop offset="0%" stopColor="#081211" stopOpacity={dark ? 0.6 : 0.28} />
           <Stop offset="100%" stopColor="#081211" stopOpacity={0} />
         </RadialGradient>
-        <LinearGradient id={hollowId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <Stop offset="0%" stopColor={dark ? '#2A1D16' : '#5B402D'} />
-          <Stop offset="100%" stopColor={dark ? '#18100C' : '#3E2A1D'} />
-        </LinearGradient>
-        <LinearGradient id={rimId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <Stop offset="0%" stopColor={dark ? '#9A7248' : '#BA8E5C'} />
-          <Stop offset="52%" stopColor={dark ? '#6B4A31' : '#8A603D'} />
-          <Stop offset="100%" stopColor={dark ? '#3E291B' : '#5C3D26'} />
-        </LinearGradient>
-        <LinearGradient id={mossId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <Stop offset="0%" stopColor={dark ? '#6A9478' : '#7BA687'} stopOpacity={0.78} />
-          <Stop offset="100%" stopColor={dark ? '#365848' : '#4B745D'} stopOpacity={0.58} />
-        </LinearGradient>
       </Defs>
-      <Ellipse cx={size / 2} cy={size * 0.52} rx={size * 0.46} ry={size * 0.42} fill={`url(#${id})`} />
-      <G scale={size / 332}>
-        {/* Soft grounded contact shadow */}
-        <Ellipse cx={166} cy={267} rx={118} ry={22} fill={`url(#${shadowId})`} />
+      <Ellipse cx={166} cy={173} rx={153} ry={139} fill={`url(#${id})`} />
+      <Ellipse cx={166} cy={CRADLE_Y + 92} rx={104} ry={14} fill={`url(#${shadowId})`} />
+      <G x={CRADLE_X} y={CRADLE_Y}>
+        <CradleBack />
+      </G>
+    </Svg>
+  );
+}
 
-        {/* Subtle asymmetrical sage fronds tucked behind the rim */}
-        <Path
-          d="M84 237 Q54 221 44 192 Q74 196 96 229 Z"
-          fill={`url(#${mossId})`}
-        />
-        <Path
-          d="M96 232 Q75 204 82 178 Q104 194 108 228 Z"
-          fill={`url(#${mossId})`}
-          opacity={0.72}
-        />
-        <Path
-          d="M248 238 Q277 224 287 198 Q258 202 236 231 Z"
-          fill={`url(#${mossId})`}
-          opacity={0.85}
-        />
-        <Path
-          d="M238 233 Q254 209 249 185 Q230 198 225 229 Z"
-          fill={`url(#${mossId})`}
-          opacity={0.62}
-        />
-
-        {/* Recessed interior hollow so the egg feels nestled */}
-        <Ellipse cx={166} cy={236} rx={94} ry={22} fill={`url(#${hollowId})`} />
-
-        {/* Sculpted woven cradle body */}
-        <Path
-          d="M68 236 Q166 266 264 236 Q254 275 166 276 Q78 275 68 236 Z"
-          fill={`url(#${rimId})`}
-        />
-
-        {/* Delicate layered woven twigs & soft rim highlights */}
-        <Path
-          d="M73 239 Q166 264 259 239"
-          stroke={dark ? '#D2AA76' : '#E2BE8D'}
-          strokeWidth={2.4}
-          strokeLinecap="round"
-          opacity={0.58}
-          fill="none"
-        />
-        <Path
-          d="M82 248 Q166 270 250 247"
-          stroke={dark ? '#B68957' : '#C89B67'}
-          strokeWidth={2}
-          strokeLinecap="round"
-          opacity={0.44}
-          fill="none"
-        />
-        <Path
-          d="M96 258 Q166 275 236 257"
-          stroke={dark ? '#4A3121' : '#6A472D'}
-          strokeWidth={2.2}
-          strokeLinecap="round"
-          opacity={0.55}
-          fill="none"
-        />
-        <Path
-          d="M78 242 Q122 260 176 261 M154 261 Q212 259 254 242"
-          stroke={dark ? '#E4C394' : '#F2D6AA'}
-          strokeWidth={1.4}
-          strokeLinecap="round"
-          opacity={0.38}
-          fill="none"
-        />
+/** The near side of the nest. Drawn over the egg so the shell rests inside it. */
+function NestForeground({ scale }: { scale: number }) {
+  const size = nestArtSize(scale);
+  return (
+    <Svg width={size} height={size} viewBox={`0 0 ${NEST_ART} ${NEST_ART}`}>
+      <G x={CRADLE_X} y={CRADLE_Y}>
+        <CradleFront />
       </G>
     </Svg>
   );

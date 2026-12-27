@@ -126,6 +126,7 @@ export const de = {
   'care.releaseInGreen': 'Im grünen Bereich loslassen',
   'care.soaking': 'Zieht ein…',
   'care.prefersDry': 'Mag es trocken',
+  'care.dryNest': 'Dieses Ei mag es trocken. Halte es nur warm.',
   'care.broodAction': 'Bis zur Markierung wärmen',
   'care.brood.perfect': 'Perfekt gewärmt! Genau {{temp}}°.',
   'care.brood.cozy': 'Schön warm. An der hellen Markierung ist es perfekt.',

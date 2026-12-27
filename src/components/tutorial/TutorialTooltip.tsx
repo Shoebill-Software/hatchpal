@@ -36,6 +36,8 @@ export type TutorialTooltipProps = {
   /** Taps so far toward a counted action, such as the hello lullaby. */
   progress?: { done: number; total: number };
   hole: SpotlightHole | null;
+  /** The target has been measured, or there is nothing to wait for. */
+  settled: boolean;
   screenWidth: number;
   screenHeight: number;
   /** Space the floating tab bar covers at the bottom of the screen. */
@@ -56,6 +58,7 @@ export function TutorialTooltip({
   passThrough = false,
   progress,
   hole,
+  settled,
   screenWidth,
   screenHeight,
   bottomClearance,
@@ -67,14 +70,14 @@ export function TutorialTooltip({
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const isLast = index >= total - 1;
-  const [cardHeight, setCardHeight] = useState(200);
+  const [cardHeight, setCardHeight] = useState<number | null>(null);
   const compact = screenWidth < 390 || screenHeight < 740;
   const maxHeight = screenHeight - insets.top - Math.max(insets.bottom, bottomClearance) - 20;
   const placement = placeTutorialCard({
     hole,
     screenWidth,
     screenHeight,
-    cardHeight,
+    cardHeight: cardHeight ?? 200,
     insetTop: insets.top,
     insetBottom: Math.max(insets.bottom, bottomClearance),
     insetLeft: insets.left,
@@ -86,15 +89,20 @@ export function TutorialTooltip({
   const cardWidth = useSharedValue(placement.width);
   const opacity = useSharedValue(0);
   const placed = useRef(false);
+  // Stay hidden until both sizes are known, so the card never appears in one place and jumps to another.
+  const ready = settled && cardHeight != null;
 
   useEffect(() => {
     const duration = reduceMotion || !placed.current ? 0 : MOVE.duration;
     top.value = withTiming(placement.top, { duration, easing: MOVE.easing });
     left.value = withTiming(placement.left, { duration, easing: MOVE.easing });
     cardWidth.value = withTiming(placement.width, { duration, easing: MOVE.easing });
+    if (!ready && !placed.current) {
+      return;
+    }
     opacity.value = withTiming(1, { duration: reduceMotion ? 0 : 240 });
     placed.current = true;
-  }, [cardWidth, left, opacity, placement.left, placement.top, placement.width, reduceMotion, top]);
+  }, [cardWidth, left, opacity, placement.left, placement.top, placement.width, ready, reduceMotion, top]);
 
   const position = useAnimatedStyle(() => ({
     top: top.value,
@@ -116,7 +124,7 @@ export function TutorialTooltip({
       onLayout={(event) => {
         const height = event.nativeEvent.layout.height;
         if (height > 1) {
-          setCardHeight((current) => (Math.abs(current - height) > 0.5 ? height : current));
+          setCardHeight((current) => (current == null || Math.abs(current - height) > 0.5 ? height : current));
         }
       }}
       style={[styles.card, position, { maxHeight, backgroundColor: palette.surface, borderColor: hexToRgba(step.rim, 0.55) }]}>

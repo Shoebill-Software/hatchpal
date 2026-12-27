@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import Animated, {
   Easing,
@@ -81,20 +81,12 @@ export type WelcomeIntroProps = {
   mode: WelcomeMode;
   nickname?: string;
   onFinish: (mode: WelcomeMode) => void;
-  onAdopt?: () => void;
   onSkip: () => void;
 };
 
-export function WelcomeIntro({ visible, mode, nickname, onFinish, onAdopt, onSkip }: WelcomeIntroProps) {
+/** The welcome as a modal, for screens that are themselves presented above the root. */
+export function WelcomeIntro({ visible, mode, nickname, onFinish, onSkip }: WelcomeIntroProps) {
   const reduceMotion = useReduceMotion();
-  const openAfterDismiss = useRef(false);
-  const finish = (completedMode: WelcomeMode) => {
-    onFinish(completedMode);
-    if (completedMode !== 'adopt' || !onAdopt) return;
-    // iOS can't present the hatchery until the full-screen welcome has closed.
-    if (Platform.OS === 'ios') openAfterDismiss.current = true;
-    else onAdopt();
-  };
   return (
     <Modal
       visible={visible}
@@ -102,22 +94,18 @@ export function WelcomeIntro({ visible, mode, nickname, onFinish, onAdopt, onSki
       animationType={reduceMotion ? 'none' : 'fade'}
       presentationStyle="fullScreen"
       statusBarTranslucent
-      onDismiss={() => {
-        if (!openAfterDismiss.current) return;
-        openAfterDismiss.current = false;
-        onAdopt?.();
-      }}
       onRequestClose={onSkip}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         {visible ? (
-          <WelcomeStage mode={mode} nickname={nickname} reduceMotion={reduceMotion} onFinish={finish} onSkip={onSkip} />
+          <WelcomeStage mode={mode} nickname={nickname} reduceMotion={reduceMotion} onFinish={onFinish} onSkip={onSkip} />
         ) : null}
       </SafeAreaProvider>
     </Modal>
   );
 }
 
-function WelcomeStage({
+/** Pip's hatching scene on its own, without a presentation around it. */
+export function WelcomeStage({
   mode,
   nickname,
   reduceMotion,

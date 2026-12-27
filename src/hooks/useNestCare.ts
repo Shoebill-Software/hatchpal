@@ -52,6 +52,7 @@ export type NestCareApi = {
   onBroodEnd: (startCelsius: number, endCelsius: number) => void;
   onBroodTooShort: () => void;
   onSpritz: () => void;
+  onDryNest: () => void;
   onEggTap: () => void;
 };
 
@@ -310,6 +311,14 @@ export function useNestCare({
     settleTimer.current = setTimeout(settleMist, MIST_SETTLE_MS);
   }, [careOpen, performCare, play, settleMist, species]);
 
+  const onDryNest = useCallback(() => {
+    if (!careOpen()) {
+      return;
+    }
+    void triggerSelection();
+    announce(t('care.dryNest'), 'info');
+  }, [announce, careOpen, t]);
+
   const onEggTap = useCallback(() => {
     if (!careOpen()) {
       return;
@@ -362,6 +371,7 @@ export function useNestCare({
     onBroodEnd,
     onBroodTooShort,
     onSpritz,
+    onDryNest,
     onEggTap,
   };
 }

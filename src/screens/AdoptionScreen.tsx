@@ -72,7 +72,8 @@ export default function AdoptionScreen() {
   const addingParam = Array.isArray(params.adding) ? params.adding[0] : params.adding;
   const speciesParam = Array.isArray(params.speciesId) ? params.speciesId[0] : params.speciesId;
   const adding = addingParam === '1';
-  const intent = adoptionIntent({ adding, hasPet: pet != null });
+  // Fixed on arrival: adopting changes `pet` while this screen is still fading out.
+  const [intent] = useState(() => adoptionIntent({ adding, hasPet: pet != null }));
   const requested = allSpecies.find((species) => species.id === speciesParam);
   const [selectedId, setSelectedId] = useState<SpeciesId>(requested?.id ?? SPECIES_IDS[0]);
   const [filter, setFilter] = useState<RosterFilter>('all');

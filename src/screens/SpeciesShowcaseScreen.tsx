@@ -131,7 +131,8 @@ function ShowcaseBody({
   const { adoptPet, adoptEggInNewCradle, pet } = useActivePet();
   const reduceMotion = useReduceMotion();
   const { isAvailable, gateFor } = useKeeperAccess();
-  const intent = adoptionIntent({ adding, hasPet: pet != null });
+  // Fixed on arrival: adopting changes `pet` while this screen is still fading out.
+  const [intent] = useState(() => adoptionIntent({ adding, hasPet: pet != null }));
   const available = isAvailable(species.id);
   const earnGate = gateFor(species.id);
   const packages = usePurchasesStore((state) => state.availablePackages);
@@ -186,7 +187,22 @@ function ShowcaseBody({
     router.replace('/adopt');
   };
 
+  const adopted = useRef(false);
+  const openNest = () => {
+    if (!adopted.current) {
+      return;
+    }
+    if (router.canDismiss()) {
+      router.dismissTo('/');
+    } else {
+      router.replace('/');
+    }
+  };
+
   const confirmAdoption = () => {
+    if (adopted.current) {
+      return;
+    }
     const trimmed = nickname.trim();
     if (!trimmed) {
       setNameError('showcase.nameRequired');
@@ -203,11 +219,11 @@ function ShowcaseBody({
         adoptPet(species.id, trimmed);
       }
       void triggerNotification(NotificationFeedbackType.Success);
+      adopted.current = true;
       setNaming(false);
-      if (router.canDismiss()) {
-        router.dismissTo('/');
-      } else {
-        router.replace('/');
+      // iOS drops or replays a transition that starts while the naming sheet is closing.
+      if (Platform.OS !== 'ios') {
+        openNest();
       }
     } catch {
       setNameError('adoption.error');
@@ -459,6 +475,7 @@ function ShowcaseBody({
         }}
         onConfirm={confirmAdoption}
         onClose={() => setNaming(false)}
+        onDismissed={openNest}
         confirmLabel={t(adoptionConfirmKey(intent))}
       />
       <SettingsSheetHost />
@@ -943,6 +960,7 @@ function NamingSheet({
   onChangeNickname,
   onConfirm,
   onClose,
+  onDismissed,
 }: {
   visible: boolean;
   nickname: string;
@@ -954,12 +972,14 @@ function NamingSheet({
   onChangeNickname: (value: string) => void;
   onConfirm: () => void;
   onClose: () => void;
+  /** iOS only: the sheet has finished closing. */
+  onDismissed: () => void;
 }) {
   const { t } = useTranslation();
   const reduceMotion = useReduceMotion();
 
   return (
-    <Modal visible={visible} transparent animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={onClose} onDismiss={onDismissed} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalRoot}>
         <Pressable
           accessibilityRole="button"

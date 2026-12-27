@@ -48,8 +48,14 @@ export function syncNotificationsForStoredPet(pet: PetInstance | null): Promise<
   return syncNotificationsForStoredPets(pet ? [pet] : []);
 }
 
-/** Restores milestone alerts for every incubating cradle and drops alerts for hatched, lost, or removed eggs. */
-export function syncNotificationsForStoredPets(pets: readonly PetInstance[]): Promise<void> {
+/**
+ * Restores milestone alerts for every incubating cradle and drops alerts for hatched, lost, or removed eggs.
+ * Pass `ask` only where the system permission prompt may appear. Adoption and the tour are not such places.
+ */
+export function syncNotificationsForStoredPets(
+  pets: readonly PetInstance[],
+  { ask = false }: { ask?: boolean } = {}
+): Promise<void> {
   return enqueue(async () => {
     const notifications = await import('./notifications');
     const allowed = await alertsAllowed();
@@ -64,6 +70,6 @@ export function syncNotificationsForStoredPets(pets: readonly PetInstance[]): Pr
     const alerts = incubating.flatMap((pet) =>
       selectUpcomingMilestoneAlerts(pet, localizedSpecies(pet.speciesId), now)
     );
-    await notifications.replaceScheduledAlerts(alerts);
+    await notifications.replaceScheduledAlerts(alerts, { ask });
   });
 }

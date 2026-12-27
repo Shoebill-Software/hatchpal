@@ -126,6 +126,7 @@ export const es = {
   'care.releaseInGreen': 'Suelta en verde',
   'care.soaking': 'Absorbiendo…',
   'care.prefersDry': 'Prefiere un nido seco',
+  'care.dryNest': 'Este huevo prefiere estar seco. Solo dale calor.',
   'care.broodAction': 'Calienta hasta la marca',
   'care.brood.perfect': '¡Calor perfecto! Justo {{temp}}°.',
   'care.brood.cozy': '¡Qué calentito! La marca brillante indica el punto ideal.',
