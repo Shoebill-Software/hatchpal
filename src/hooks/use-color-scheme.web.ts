@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-
+import { usePreferencesHydrated } from '@/hooks/useLaunchStoresReady';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { useAppColorScheme } from '@/theme/colorScheme';
 
@@ -10,11 +9,7 @@ import { useAppColorScheme } from '@/theme/colorScheme';
 export function useColorScheme(): 'light' | 'dark' {
   const preference = usePreferencesStore((state) => state.appearance);
   const scheme = useAppColorScheme();
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    setReady(true);
-  }, []);
+  const ready = usePreferencesHydrated();
 
   if (!ready && preference === 'system') {
     return 'light';

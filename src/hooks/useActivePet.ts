@@ -2,7 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
-import { getSpeciesConfig } from '@/data/species';
+import { useTranslation } from '@/i18n';
+import { localizedSpecies } from '@/i18n/species-text';
 import { resolvePetSnapshot } from '@/domain/timeEngine';
 import type {
   CareEvent,
@@ -40,6 +41,7 @@ export type ActivePetView = {
 };
 
 export function useActivePet(): ActivePetView {
+  const { locale } = useTranslation();
   const hasHydrated = usePetStore((state) => state.hasHydrated);
   const activePetId = usePetStore((state) => state.activePetId);
   const pet = usePetStore((state) => state.activePet);
@@ -126,8 +128,8 @@ export function useActivePet(): ActivePetView {
     if (!pet) {
       return null;
     }
-    return getSpeciesConfig(pet.speciesId);
-  }, [pet]);
+    return localizedSpecies(pet.speciesId, locale);
+  }, [pet, locale]);
 
   const snapshot = useMemo(() => {
     if (!pet || !species) {

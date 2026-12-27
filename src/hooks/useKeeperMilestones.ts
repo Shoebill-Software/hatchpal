@@ -13,6 +13,7 @@ import {
 import { useCollectionStore } from '@/store/useCollectionStore';
 import { usePurchasesStore } from '@/store/usePurchasesStore';
 import type { TranslationKey } from '@/i18n/en';
+import { localizedSpecies } from '@/i18n/species-text';
 import type { TranslateFn } from '@/i18n/translate';
 
 export const KEEPER_TITLE_KEY: Record<KeeperMilestone['id'], TranslationKey> = {
@@ -40,7 +41,7 @@ export function keeperRewardLabel(reward: KeeperReward, t: TranslateFn, tone: 'c
   if (reward.kind === 'cradle') {
     return t(tone === 'sentence' ? 'keeper.reward.secondNest' : 'keeper.reward.secondNestChip');
   }
-  return getSpeciesConfig(reward.speciesId).commonName;
+  return localizedSpecies(reward.speciesId).commonName;
 }
 
 export function useKeeperAccess() {

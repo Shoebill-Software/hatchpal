@@ -10,19 +10,28 @@ import {
 import { placeTutorialCard, sameTutorialRect, spotlightChrome, spotlightHole } from '../spotlightGeometry';
 
 describe('nest tutorial geometry', () => {
-  it('walks hello, heart, warmth, moisture, weather, hearts, the stakes, candling, then a centered finale', () => {
-    expect(NEST_TUTORIAL_STEP_COUNT).toBe(9);
+  it('starts with hands-on care and ends on the actual Peek button', () => {
+    expect(NEST_TUTORIAL_STEP_COUNT).toBe(7);
     expect(NEST_TUTORIAL_STEPS.map((step) => step.target)).toEqual([
       'egg',
-      'telemetry_heart',
       'warm_control',
       'mist_control',
       'almanac_weather',
       'almanac_hearts',
-      'telemetry_heart',
-      'egg',
       null,
+      'peek',
     ]);
+  });
+
+  it('keeps actions above the bottom bar when translated text grows', () => {
+    const card = placeTutorialCard({
+      hole: { x: 110, y: 180, width: 100, height: 170 },
+      screenWidth: 320, screenHeight: 568, cardHeight: 220,
+      insetTop: 20, insetBottom: 88, insetLeft: 0, insetRight: 0,
+    });
+    expect(card.top).toBeGreaterThanOrEqual(28);
+    expect(card.top + 220).toBeLessThanOrEqual(568 - 88);
+    expect(card.showCaret).toBe(false);
   });
 
   it('makes the player try the egg, the brood dial, and the mister by hand', () => {

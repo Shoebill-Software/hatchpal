@@ -9,9 +9,10 @@ export {
   formatCompactDate,
   formatLocaleDate,
   formatPostHatchAge,
+  formatTemperature,
   getElapsedSpan,
   lifeStageBadgeKey,
   lifeStageLabelKey,
 } from './format';
-export { APP_LOCALE, type AppLocale } from './locale';
+export { DEFAULT_LOCALE, LANGUAGES, type AppLocale } from './locale';
 export { translate, type TranslationKey, type TranslationParams, type TranslateFn } from './translate';

@@ -1,19 +1,18 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
+import { DEFAULT_LOCALE, type AppLocale } from './locale';
 import { createTranslator, type TranslateFn } from './translate';
 
 export type I18nValue = {
+  locale: AppLocale;
   t: TranslateFn;
 };
 
-const ENGLISH: I18nValue = {
-  t: createTranslator(),
-};
+const I18nContext = createContext<I18nValue>({ locale: DEFAULT_LOCALE, t: createTranslator(DEFAULT_LOCALE) });
 
-const I18nContext = createContext<I18nValue>(ENGLISH);
-
-export function I18nProvider({ children }: { children: ReactNode }) {
-  return <I18nContext.Provider value={ENGLISH}>{children}</I18nContext.Provider>;
+export function I18nProvider({ children, locale }: { children: ReactNode; locale: AppLocale }) {
+  const value = useMemo(() => ({ locale, t: createTranslator(locale) }), [locale]);
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
 export function useTranslation(): I18nValue {

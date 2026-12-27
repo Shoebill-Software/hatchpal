@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, Keyframe } from 'react-native-reanimated';
 
@@ -30,21 +30,16 @@ export function NestPresence({
   occupied: ReactNode;
 }) {
   const reduceMotion = useReduceMotion();
-  const allowMotion = useRef(false);
   const occupiedNow = token !== 'empty';
   // Cradle switches keep this view mounted so care state and tutorial anchors stay with the active egg.
   const presence = occupiedNow ? 'occupied' : 'empty';
 
-  useEffect(() => {
-    allowMotion.current = true;
-  }, []);
-
-  const entering = allowMotion.current
+  const [initial, setInitial] = useState<string | null>(presence);
+  if (initial !== null && initial !== presence) setInitial(null);
+  const entering = initial === null && !reduceMotion
     ? occupiedNow
-      ? reduceMotion
-        ? FadeIn.duration(220)
-        : landingEnter.duration(920)
-      : FadeIn.duration(reduceMotion ? 200 : 680)
+      ? landingEnter.duration(560)
+      : FadeIn.duration(300)
     : undefined;
 
   return (
@@ -53,7 +48,7 @@ export function NestPresence({
         <Animated.View
           key={presence}
           entering={entering}
-          exiting={FadeOut.duration(reduceMotion ? 160 : 300)}
+          exiting={reduceMotion ? undefined : FadeOut.duration(180)}
           style={styles.layer}>
           {occupied}
         </Animated.View>
@@ -61,7 +56,7 @@ export function NestPresence({
         <Animated.View
           key={presence}
           entering={entering}
-          exiting={FadeOut.duration(reduceMotion ? 180 : 440)}
+          exiting={reduceMotion ? undefined : FadeOut.duration(180)}
           style={styles.layer}>
           {empty}
         </Animated.View>

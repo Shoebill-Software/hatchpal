@@ -10,8 +10,8 @@ import {
 describe('cradle welcome', () => {
   const idle = { hasSeenWelcome: false, hasPet: false, blocked: false };
 
-  it('stays off the empty cradle', () => {
-    expect(shouldStartWelcome(idle)).toBe(false);
+  it('greets the keeper on the empty cradle after choosing a language', () => {
+    expect(shouldStartWelcome(idle)).toBe(true);
   });
 
   it('still greets a keeper who already has an egg', () => {
@@ -51,7 +51,7 @@ describe('first-run sequence', () => {
   };
 
   it('walks welcome, then adopt or nest, then coach marks, then stays quiet', () => {
-    expect(resolveFirstRun(fresh)).toBe('quiet');
+    expect(resolveFirstRun(fresh)).toBe('welcome');
     expect(resolveFirstRun({ ...fresh, surface: 'hatchery' })).toBe('welcome');
     expect(resolveFirstRun({ ...fresh, surface: 'hatchery', landed: false })).toBe('quiet');
 

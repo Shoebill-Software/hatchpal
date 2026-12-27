@@ -60,7 +60,7 @@ export function sameTutorialRect(a: TutorialRect, b: TutorialRect): boolean {
 }
 
 export function holeRadius(target: TutorialTargetId, width: number, height: number): number {
-  if (target === 'telemetry_heart') {
+  if (target === 'telemetry_heart' || target === 'peek') {
     return 16;
   }
   const stadium = Math.min(width, height) / 2;
@@ -145,7 +145,8 @@ export function placeTutorialCard(input: {
     placement = 'below';
     top = belowTop;
   } else if (spaceAbove >= spaceBelow) {
-    // Stay off the hole even when that slides the card into the status-bar inset.
+    // Keep actions reachable on small screens; allow overlap at the edge of
+    // the spotlight instead of sliding buttons underneath the system UI.
     placement = 'above';
     top = aboveTop;
   } else {
@@ -157,12 +158,12 @@ export function placeTutorialCard(input: {
   const rawCaret = holeCenter - left - CARET_WIDTH / 2;
 
   return {
-    top,
+    top: clamp(top, minTop, Math.max(minTop, input.screenHeight - input.insetBottom - cardHeight)),
     left,
     width,
     placement,
     caretLeft: clamp(rawCaret, 16, Math.max(16, width - CARET_WIDTH - 16)),
-    showCaret: true,
+    showCaret: top >= minTop && top <= maxTop,
   };
 }
 

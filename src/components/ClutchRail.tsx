@@ -11,6 +11,7 @@ import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { ADOPTION_ATMOSPHERE, useHatcheryPalette } from '@/components/adoptionAtmosphere';
 import { EggLockBadge } from '@/components/EggCarousel';
 import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
+import { hexToRgba } from '@/constants/nest';
 import type { SpeciesConfig, SpeciesId } from '@/domain/types';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTranslation } from '@/i18n';
@@ -32,7 +33,6 @@ export function ClutchRail({ species, selectedId, isLocked, onSelect }: ClutchRa
   const listRef = useRef<ScrollView>(null);
   const hasMounted = useRef(false);
   const inset = Math.max(0, (width - STRIDE) / 2);
-  const listKey = species.map((item) => item.id).join('|');
 
   useEffect(() => {
     const index = species.findIndex((item) => item.id === selectedId);
@@ -49,7 +49,7 @@ export function ClutchRail({ species, selectedId, isLocked, onSelect }: ClutchRa
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [inset, listKey, reduceMotion, selectedId, species]);
+  }, [inset, reduceMotion, selectedId, species]);
 
   return (
     <ScrollView
@@ -57,6 +57,7 @@ export function ClutchRail({ species, selectedId, isLocked, onSelect }: ClutchRa
       horizontal
       showsHorizontalScrollIndicator={false}
       decelerationRate="fast"
+      snapToInterval={STRIDE}
       contentContainerStyle={[styles.row, { paddingHorizontal: inset }]}
       style={styles.rail}>
       {species.map((item) => (
@@ -88,18 +89,20 @@ function ClutchEgg({
 }) {
   const { t } = useTranslation();
   const atmosphere = ADOPTION_ATMOSPHERE[species.id];
-  const dark = useHatcheryPalette().scheme === 'dark';
+  const palette = useHatcheryPalette();
+  const dark = palette.scheme === 'dark';
+  const accent = dark ? atmosphere.rim : atmosphere.low;
   const glowId = `clutch-${species.id}-${dark ? 'd' : 'l'}`;
-  const scale = useSharedValue(selected ? 1.14 : 0.92);
-  const lift = useSharedValue(selected ? -8 : 2);
+  const scale = useSharedValue(selected ? 1.06 : 0.86);
+  const lift = useSharedValue(selected ? -4 : 2);
   const opacity = useSharedValue(selected ? 1 : 0.82);
   const glow = useSharedValue(selected ? 1 : 0);
 
   useEffect(() => {
     const duration = reduceMotion ? 0 : 280;
     const easing = Easing.out(Easing.cubic);
-    scale.value = withTiming(selected ? 1.14 : 0.92, { duration, easing });
-    lift.value = withTiming(selected ? -8 : 2, { duration, easing });
+    scale.value = withTiming(selected ? 1.06 : 0.86, { duration, easing: Easing.out(Easing.back(1.6)) });
+    lift.value = withTiming(selected ? -4 : 2, { duration, easing });
     opacity.value = withTiming(selected ? 1 : 0.82, { duration, easing });
     glow.value = withTiming(selected ? 1 : 0, { duration, easing });
   }, [glow, lift, opacity, reduceMotion, scale, selected]);
@@ -124,9 +127,15 @@ function ClutchEgg({
         }
         onSelect(species.id);
       }}
-      style={styles.hit}>
-      <Animated.View pointerEvents="none" style={[styles.glow, glowStyle]}>
-        <Svg width={78} height={78} viewBox="0 0 78 78">
+      style={({ pressed }) => [styles.hit, { opacity: pressed ? 0.7 : 1 }]}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.glow,
+          { borderColor: palette.amber, backgroundColor: hexToRgba(accent, 0.08) },
+          glowStyle,
+        ]}>
+        <Svg width={64} height={64} viewBox="0 0 78 78">
           <Defs>
             <RadialGradient id={glowId} cx="39" cy="44" r="30" gradientUnits="userSpaceOnUse">
               <Stop offset="0%" stopColor={dark ? atmosphere.high : atmosphere.mid} stopOpacity={dark ? 0.95 : 0.55} />
@@ -142,8 +151,8 @@ function ClutchEgg({
           speciesId={species.id}
           stage="adult"
           {...fitSilhouette(species.id, 54, 48)}
-          fill={selected ? (dark ? atmosphere.rim : atmosphere.low) : dark ? '#C4B7A6' : '#5F5347'}
-          opacity={selected ? 0.96 : 0.78}
+          fill={selected ? accent : palette.muted}
+          opacity={selected ? 0.96 : 0.84}
           rim={selected && dark ? atmosphere.high : undefined}
           rimOpacity={0.35}
           align="center"
@@ -163,6 +172,7 @@ const styles = StyleSheet.create({
   rail: {
     height: RAIL_HEIGHT,
     flexGrow: 0,
+    flexShrink: 0,
   },
   row: {
     alignItems: 'center',
@@ -175,14 +185,17 @@ const styles = StyleSheet.create({
   },
   glow: {
     position: 'absolute',
-    width: 78,
-    height: 78,
+    top: 6,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
   lock: {
     position: 'absolute',
-    top: 8,
-    right: 2,
+    top: 5,
+    right: 4,
   },
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -58,7 +58,6 @@ function SpeciesCrossfade({
   if (speciesId !== current) {
     setPrevious(current);
     setCurrent(speciesId);
-    blend.value = reduceMotion ? 1 : 0;
   }
 
   useEffect(() => {
@@ -66,7 +65,8 @@ function SpeciesCrossfade({
       blend.value = 1;
       return;
     }
-    blend.value = withTiming(1, { duration: 560, easing: Easing.out(Easing.cubic) });
+    blend.value = 0;
+    blend.value = withTiming(1, { duration: 440, easing: Easing.out(Easing.cubic) });
   }, [blend, current, previous, reduceMotion]);
 
   const frontStyle = useAnimatedStyle(() => ({ opacity: blend.value }));
@@ -108,17 +108,6 @@ export function HatcheryStage({
   const canNext = useSharedValue(canGoForward);
   const reduceMotionSV = useSharedValue(reduceMotion);
   const seen = useRef<SpeciesId | null>(null);
-  const stepRef = useRef(onStep);
-  const openRef = useRef(onOpen);
-  stepRef.current = onStep;
-  openRef.current = onOpen;
-
-  const stepBy = useCallback((delta: number) => {
-    stepRef.current(delta < 0 ? -1 : 1);
-  }, []);
-  const openBy = useCallback(() => {
-    openRef.current();
-  }, []);
 
   useEffect(() => {
     canPrev.value = canGoBack;
@@ -149,7 +138,7 @@ export function HatcheryStage({
   }, [breath, reduceMotion]);
 
   useEffect(() => {
-    if (seen.current === species.id) {
+    if (seen.current === species.id && !reduceMotion) {
       return;
     }
     const first = seen.current === null;
@@ -158,8 +147,8 @@ export function HatcheryStage({
       presence.value = 1;
       return;
     }
-    presence.value = 0.45;
-    presence.value = withTiming(1, { duration: 380, easing: Easing.out(Easing.cubic) });
+    presence.value = 0;
+    presence.value = withTiming(1, { duration: 480, easing: Easing.out(Easing.quad) });
   }, [presence, reduceMotion, species.id]);
 
   const gesture = useMemo(() => {
@@ -178,19 +167,19 @@ export function HatcheryStage({
         if (x < 0 && !canNext.value) {
           x *= 0.25;
         }
-        drag.value = Math.max(-20, Math.min(20, x));
+        drag.set(Math.max(-20, Math.min(20, x)));
       })
       .onEnd((event) => {
         const next = (event.translationX < -46 || event.velocityX < -780) && canNext.value;
         const prev = (event.translationX > 46 || event.velocityX > 780) && canPrev.value;
         if (next) {
-          scheduleOnRN(stepBy, 1);
+          scheduleOnRN(onStep, 1);
         } else if (prev) {
-          scheduleOnRN(stepBy, -1);
+          scheduleOnRN(onStep, -1);
         }
       })
       .onFinalize(() => {
-        drag.value = withTiming(0, { duration: reduceMotionSV.value ? 0 : 240 });
+        drag.set(withTiming(0, { duration: reduceMotionSV.value ? 0 : 240 }));
       });
 
     const tap = Gesture.Tap()
@@ -200,26 +189,32 @@ export function HatcheryStage({
         if (reduceMotionSV.value) {
           return;
         }
-        pressed.value = withTiming(0.975, { duration: 90 });
+        pressed.set(withTiming(0.975, { duration: 90 }));
       })
       .onEnd((_event, success) => {
         if (success) {
-          scheduleOnRN(openBy);
+          scheduleOnRN(onOpen);
         }
       })
       .onFinalize(() => {
-        pressed.value = withTiming(1, { duration: reduceMotionSV.value ? 0 : 160 });
+        pressed.set(withTiming(1, { duration: reduceMotionSV.value ? 0 : 160 }));
       });
 
     return Gesture.Exclusive(pan, tap);
-  }, [canNext, canPrev, drag, openBy, pressed, reduceMotionSV, stepBy]);
+  }, [canNext, canPrev, drag, onOpen, onStep, pressed, reduceMotionSV]);
 
   const artStyle = useAnimatedStyle(() => ({
-    opacity: 0.55 + presence.value * 0.45,
+    opacity: 0.7 + presence.value * 0.3,
     transform: [
       { translateX: drag.value },
-      { translateY: (1 - presence.value) * 16 },
-      { scale: (0.965 + presence.value * 0.035) * pressed.value },
+      { scale: pressed.value },
+    ],
+  }));
+  const eggStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: interpolate(presence.value, [0, 0.55, 1], [6, -7, 0]) },
+      { rotate: `${interpolate(presence.value, [0, 0.5, 0.8, 1], [-6, 3, -1, 0])}deg` },
+      { scale: interpolate(presence.value, [0, 0.6, 1], [0.9, 1.04, 1]) },
     ],
   }));
   const glowStyle = useAnimatedStyle(() => ({
@@ -233,11 +228,12 @@ export function HatcheryStage({
 
   const stageWidth = box.width || 320;
   const stageHeight = box.height || 280;
-  const eggHeight = Math.round(Math.min(232, Math.max(108, stageHeight * 0.6)));
+  const eggHeight = Math.round(Math.min(244, Math.max(108, stageHeight * 0.65)));
   const eggWidth = Math.round(eggHeight * (120 / 160));
   const horizonLift = Math.round(eggHeight * 0.26);
   const silhouetteHeight = Math.round(Math.min((stageHeight - horizonLift) * 0.9, eggHeight * 1.48));
-  const silhouette = fitSilhouette(species.id, Math.round(stageWidth * 0.94), silhouetteHeight);
+  // Keep even long, low species clear of the two navigation buttons.
+  const silhouette = fitSilhouette(species.id, stageWidth - 112, silhouetteHeight);
   const horizon = stageHeight - horizonLift;
   const backdropWidth = Math.max(stageWidth, window.width);
   const bleed = (backdropWidth - stageWidth) / 2;
@@ -318,9 +314,9 @@ export function HatcheryStage({
               reduceMotion={reduceMotion}
             />
           ) : null}
-          <View style={styles.egg}>
+          <Animated.View style={[styles.egg, eggStyle]}>
             <SpeciesEggArt species={species} width={eggWidth} height={eggHeight} />
-          </View>
+          </Animated.View>
         </Animated.View>
         {locked ? (
           <View pointerEvents="none" style={styles.lock}>
@@ -590,8 +586,8 @@ const styles = StyleSheet.create({
   },
   lock: {
     position: 'absolute',
-    top: 18,
-    alignSelf: 'center',
+    top: 8,
+    right: 18,
   },
   mote: {
     position: 'absolute',

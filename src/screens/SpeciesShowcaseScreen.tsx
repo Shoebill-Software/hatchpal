@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -15,9 +15,9 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, Ellipse, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { ADOPTION_ATMOSPHERE, useHatcheryPalette, type HatcheryPalette } from '@/components/adoptionAtmosphere';
 import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
@@ -27,7 +27,6 @@ import { SettingsButton, SettingsSheetHost } from '@/components/SettingsMenu';
 import { SpeciesEggArt } from '@/components/SpeciesEggArt';
 import { hexToRgba } from '@/constants/nest';
 import { Fonts } from '@/constants/theme';
-import { SPECIES_REGISTRY } from '@/data/species';
 import { adoptionConfirmKey, showcaseActionKey } from '@/domain/adoptionEntry';
 import { adoptionIntent } from '@/domain/cradleCapacity';
 import { priceStringFor, productIdForSpecies, SANCTUARY_PASS_PRODUCT_ID } from '@/domain/entitlements';
@@ -41,8 +40,9 @@ import {
 } from '@/domain/types';
 import { KEEPER_PROGRESS_KEY, useKeeperAccess } from '@/hooks/useKeeperMilestones';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { formatBiologicalWeight, useTranslation } from '@/i18n';
+import { formatBiologicalWeight, useTranslation, type AppLocale } from '@/i18n';
 import type { TranslationKey } from '@/i18n/en';
+import { localizedSpecies } from '@/i18n/species-text';
 import { ImpactFeedbackStyle, NotificationFeedbackType, triggerImpact, triggerNotification } from '@/services/hapticFeedback';
 import { isPurchaseCancelled } from '@/services/purchaseErrors';
 import { useActivePet } from '@/hooks/useActivePet';
@@ -89,7 +89,8 @@ export default function SpeciesShowcaseScreen() {
     adding?: string | string[];
   }>();
   const speciesId = asSpeciesId(firstParam(params.speciesId));
-  const species = speciesId ? SPECIES_REGISTRY[speciesId] : null;
+  const { locale } = useTranslation();
+  const species = useMemo(() => speciesId ? localizedSpecies(speciesId, locale) : null, [locale, speciesId]);
 
   useEffect(() => {
     if (species) {
@@ -108,6 +109,7 @@ export default function SpeciesShowcaseScreen() {
 
   return (
     <ShowcaseBody
+      key={species.id}
       species={species}
       adding={firstParam(params.adding) === '1'}
     />
@@ -124,11 +126,10 @@ function ShowcaseBody({
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { height, width } = useWindowDimensions();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const palette = useHatcheryPalette();
   const { adoptPet, adoptEggInNewCradle, pet } = useActivePet();
   const reduceMotion = useReduceMotion();
-  const arrival = useArrival(species.id, reduceMotion);
   const { isAvailable, gateFor } = useKeeperAccess();
   const intent = adoptionIntent({ adding, hasPet: pet != null });
   const available = isAvailable(species.id);
@@ -138,22 +139,24 @@ function ShowcaseBody({
   const [mode, setMode] = useState<FormMode>('both');
   const [naming, setNaming] = useState(false);
   const [nickname, setNickname] = useState('Pip');
-  const [nameError, setNameError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<TranslationKey | null>(null);
   const [purchasing, setPurchasing] = useState(false);
-  const [purchaseError, setPurchaseError] = useState<string | null>(null);
+  const [purchaseError, setPurchaseError] = useState<TranslationKey | null>(null);
+  const dossier = useRef<ScrollView>(null);
+  const factsY = useRef(0);
+  const [readingFacts, setReadingFacts] = useState(false);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
   const speciesProductId = productIdForSpecies(species.id);
   const speciesPrice = speciesProductId ? priceStringFor(packages, speciesProductId) : '';
   const passPrice = priceStringFor(packages, SANCTUARY_PASS_PRODUCT_ID);
   const roomy = height >= 760;
   const frameWidth = Math.min(width, 640);
+  const hatchDays = species.incubationDays.toLocaleString(locale);
+  const growthDays = species.adultMaturationDays.toLocaleString(locale);
+  const titleSize = Math.max(24, Math.min(34, Math.floor((frameWidth - 48) / (species.commonName.length * 0.52))));
   const accent = speciesAccent(species, palette.scheme);
   const alarm = palette.scheme === 'dark' ? '#E7B2A2' : '#8E3B24';
-
-  useEffect(() => {
-    setMode('both');
-    setNaming(false);
-    setNameError(null);
-  }, [species.id]);
 
   const buy = (productId: string) => {
     setPurchasing(true);
@@ -166,7 +169,7 @@ function ShowcaseBody({
       })
       .catch((error: unknown) => {
         if (!isPurchaseCancelled(error)) {
-          setPurchaseError(t('showcase.purchaseFailed'));
+          setPurchaseError('showcase.purchaseFailed');
         }
       })
       .finally(() => {
@@ -186,14 +189,14 @@ function ShowcaseBody({
   const confirmAdoption = () => {
     const trimmed = nickname.trim();
     if (!trimmed) {
-      setNameError(t('showcase.nameRequired'));
+      setNameError('showcase.nameRequired');
       return;
     }
     try {
       if (intent === 'add') {
         const created = adoptEggInNewCradle(species.id, trimmed);
         if (!created) {
-          setNameError(t('showcase.cradleFull'));
+          setNameError('showcase.cradleFull');
           return;
         }
       } else {
@@ -207,11 +210,12 @@ function ShowcaseBody({
         router.replace('/');
       }
     } catch {
-      setNameError(t('adoption.error'));
+      setNameError('adoption.error');
     }
   };
 
   const passPrimary = speciesProductId == null;
+  const canScroll = contentHeight > viewportHeight + 1;
 
   return (
     <View style={[styles.root, { backgroundColor: palette.ground }]}>
@@ -235,33 +239,107 @@ function ShowcaseBody({
               fallback={<Text style={[styles.backGlyph, { color: palette.ink }]}>‹</Text>}
             />
           </Pressable>
+          {canScroll ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={readingFacts ? species.commonName : t('showcase.facts')}
+              onPress={() => dossier.current?.scrollTo({ y: readingFacts ? 0 : factsY.current, animated: !reduceMotion })}
+              style={({ pressed }) => [styles.shortcut, { opacity: pressed ? 0.6 : 1 }]}>
+              <Text maxFontSizeMultiplier={1.15} style={[styles.shortcutText, { color: palette.amber }]}>
+                {readingFacts ? species.commonName : t('showcase.facts')}
+              </Text>
+              <SymbolView
+                name={readingFacts
+                  ? { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' }
+                  : { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }}
+                tintColor={palette.amber}
+                size={14}
+                fallback={<Text style={{ color: palette.amber }}>{readingFacts ? '↑' : '↓'}</Text>}
+              />
+            </Pressable>
+          ) : null}
           <SettingsButton tint={palette.ink} />
         </View>
 
-        <Animated.View style={[styles.body, arrival]}>
-          <FormToggle
-            mode={mode}
-            accent={accent}
-            palette={palette}
-            onChange={(next) => {
-              void triggerImpact(ImpactFeedbackStyle.Light);
-              setMode(next);
-            }}
-          />
-          <FormStage
-            species={species}
-            mode={mode}
-            reduceMotion={reduceMotion}
-            palette={palette}
-            frameWidth={frameWidth}
-            stageHeight={roomy ? 228 : 176}
-          />
-          <FormCaption species={species} mode={mode} palette={palette} />
+        <Animated.View style={styles.body} entering={reduceMotion ? undefined : FadeIn.duration(260)}>
           <ScrollView
-            style={styles.scroll}
+            ref={dossier}
             contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}>
-            <FieldPlate species={species} palette={palette} roomy={roomy} frameWidth={frameWidth} accent={accent} />
+            onContentSizeChange={(_, nextHeight) => setContentHeight(nextHeight)}
+            onLayout={({ nativeEvent }) => setViewportHeight(nativeEvent.layout.height)}
+            scrollEventThrottle={80}
+            onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+              const target = Math.min(factsY.current, contentSize.height - layoutMeasurement.height);
+              const reached = target > 0 && contentOffset.y >= target * 0.75;
+              if (readingFacts !== reached) {
+                setReadingFacts(reached);
+              }
+            }}>
+            <View style={styles.heading}>
+              <Text maxFontSizeMultiplier={1.15} style={[styles.taxon, { color: accent }]}>
+                {t(TAG_LABEL[species.tag])}
+              </Text>
+              <Text
+                accessibilityRole="header"
+                maxFontSizeMultiplier={1.2}
+                style={[
+                  styles.common,
+                  { fontFamily: Fonts?.serif, color: palette.ink, fontSize: titleSize, lineHeight: Math.round(titleSize * 1.2) },
+                ]}>
+                {species.commonName}
+              </Text>
+              <Text
+                maxFontSizeMultiplier={1.15}
+                style={[styles.scientific, { fontFamily: Fonts?.serif, color: palette.muted }]}>
+                {species.scientificName}
+              </Text>
+            </View>
+            <FormToggle
+              mode={mode}
+              accent={accent}
+              palette={palette}
+              onChange={(next) => {
+                void triggerImpact(ImpactFeedbackStyle.Light);
+                setMode(next);
+              }}
+            />
+            <FormStage
+              species={species}
+              mode={mode}
+              reduceMotion={reduceMotion}
+              palette={palette}
+              frameWidth={frameWidth}
+              stageHeight={Math.round(Math.min(224, Math.max(140, height * 0.23), frameWidth * 0.52))}
+            />
+            <FormCaption species={species} mode={mode} palette={palette} />
+            <View style={[styles.ledger, { backgroundColor: `rgba(${palette.veil}, 0.06)` }]}>
+              <LedgerFigure
+                value={hatchDays}
+                caption={t('showcase.ledgerHatch')}
+                accessibilityLabel={t('showcase.hatchBanner', { days: hatchDays })}
+                palette={palette}
+                roomy={roomy}
+              />
+              <View style={[styles.ledgerRule, { backgroundColor: `rgba(${palette.veil}, 0.18)` }]} />
+              <LedgerFigure
+                value={growthDays}
+                caption={t('showcase.ledgerAdult')}
+                accessibilityLabel={t('showcase.adultBanner', { days: growthDays })}
+                palette={palette}
+                roomy={roomy}
+              />
+            </View>
+            <View style={styles.shellRow}>
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <SpeciesEggArt species={species} width={54} height={72} />
+              </View>
+              <Text maxFontSizeMultiplier={1.2} style={[styles.shell, { color: palette.muted }]}>
+                {species.egg.description}
+              </Text>
+            </View>
+            <View style={styles.details} onLayout={({ nativeEvent }) => { factsY.current = nativeEvent.layout.y; }}>
+              <FieldPlate species={species} palette={palette} accent={accent} />
+            </View>
           </ScrollView>
         </Animated.View>
 
@@ -287,13 +365,10 @@ function ShowcaseBody({
                 {
                   backgroundColor: palette.amber,
                   opacity: pressed ? 0.88 : 1,
-                  transform: [{ scale: pressed ? 0.985 : 1 }],
+                  transform: [{ scale: pressed && !reduceMotion ? 0.985 : 1 }],
                 },
               ]}>
               <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.8}
                 maxFontSizeMultiplier={1.15}
                 style={[styles.beginLabel, { color: palette.amberInk }]}>
                 {t(showcaseActionKey(intent))}
@@ -321,13 +396,10 @@ function ShowcaseBody({
                     {
                       backgroundColor: palette.amber,
                       opacity: purchasing ? 0.6 : pressed ? 0.88 : 1,
-                      transform: [{ scale: pressed ? 0.985 : 1 }],
+                      transform: [{ scale: pressed && !reduceMotion ? 0.985 : 1 }],
                     },
                   ]}>
                   <Text
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.75}
                     maxFontSizeMultiplier={1.15}
                     style={[styles.beginLabel, { color: palette.amberInk }]}>
                     {t('showcase.unlockSpecies', { price: speciesPrice })}
@@ -346,15 +418,11 @@ function ShowcaseBody({
                   { opacity: purchasing ? 0.6 : pressed ? 0.88 : 1 },
                 ]}>
                 <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.75}
                   maxFontSizeMultiplier={1.15}
                   style={[styles.beginLabel, { color: passPrimary ? palette.amberInk : palette.ink }]}>
                   {t('showcase.getPass', { price: passPrice })}
                 </Text>
                 <Text
-                  numberOfLines={1}
                   maxFontSizeMultiplier={1.15}
                   style={[
                     styles.passHint,
@@ -367,7 +435,7 @@ function ShowcaseBody({
           )}
           {purchaseError ? (
             <Text maxFontSizeMultiplier={1.2} style={[styles.purchaseError, { color: alarm }]}>
-              {purchaseError}
+              {t(purchaseError)}
             </Text>
           ) : null}
           <Pressable accessibilityRole="button" onPress={close} style={styles.pickAnother}>
@@ -381,7 +449,7 @@ function ShowcaseBody({
       <NamingSheet
         visible={naming}
         nickname={nickname}
-        nameError={nameError}
+        nameError={nameError && t(nameError)}
         palette={palette}
         alarm={alarm}
         bottomInset={insets.bottom}
@@ -403,28 +471,6 @@ function speciesAccent(species: SpeciesConfig, scheme: HatcheryPalette['scheme']
   return scheme === 'dark' ? atmosphere.rim : atmosphere.low;
 }
 
-function useArrival(token: string, reduceMotion: boolean) {
-  const opacity = useSharedValue(1);
-  const seen = useRef<string | null>(null);
-
-  if (seen.current !== token) {
-    const first = seen.current == null;
-    seen.current = token;
-    if (!first && !reduceMotion) {
-      opacity.value = 0.25;
-    }
-  }
-
-  useEffect(() => {
-    opacity.value = withTiming(1, {
-      duration: reduceMotion ? 0 : 420,
-      easing: Easing.out(Easing.cubic),
-    });
-  }, [opacity, reduceMotion, token]);
-
-  return useAnimatedStyle(() => ({ opacity: opacity.value }));
-}
-
 function Horizon({ species, palette }: { species: SpeciesConfig; palette: HatcheryPalette }) {
   const atmosphere = ADOPTION_ATMOSPHERE[species.id];
   const dark = palette.scheme === 'dark';
@@ -440,14 +486,6 @@ function Horizon({ species, palette }: { species: SpeciesConfig; palette: Hatche
         </LinearGradient>
       </Defs>
       <Rect x="0" y="42" width="100" height="58" fill={`url(#${id})`} />
-      <Ellipse
-        cx="50"
-        cy="93"
-        rx="18"
-        ry="1.15"
-        fill={dark ? atmosphere.rim : atmosphere.low}
-        opacity={dark ? 0.4 : 0.28}
-      />
     </Svg>
   );
 }
@@ -486,6 +524,8 @@ function FormToggle({
             ]}>
             <Text
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
               maxFontSizeMultiplier={1.15}
               style={[styles.toggleLabel, { color: selected ? palette.ink : palette.quiet }]}>
               {t(option.label)}
@@ -512,24 +552,23 @@ function FormStage({
   frameWidth: number;
   stageHeight: number;
 }) {
-  const stageInner = Math.max(240, frameWidth - 12);
-  const adultH = Math.round(stageHeight * 0.78);
+  const stageInner = frameWidth - 2 * Math.max(24, Math.round(frameWidth * 0.075));
+  const adultH = Math.round(stageHeight * 0.82);
   const babyScale = fieldScale(species.growth.hatchlingMeasureCm, species.growth.adultMeasureCm);
   const babyH = Math.max(64, Math.round(adultH * babyScale));
   const adultFit = fitSilhouette(species.id, stageInner, adultH);
-  const babyFit = { width: babyH, height: babyH };
-  const pairGap = 36;
-  const pairScale =
-    adultFit.width + babyFit.width + pairGap > stageInner
-      ? stageInner / (adultFit.width + babyFit.width + pairGap)
-      : 1;
-  const adultW = Math.round(adultFit.width * pairScale);
-  const adultDrawH = Math.round(adultFit.height * pairScale);
-  const babyW = Math.round(babyFit.width * pairScale);
-  const babyDrawH = Math.round(babyFit.height * pairScale);
-  const babyHome = -Math.round((adultW + pairGap) / 2);
-  const adultHome = Math.round((babyW + pairGap) / 2);
-  const solo = Math.min(1.8, adultH / babyH);
+  const babyFit = fitSilhouette(species.id, adultFit.width * babyScale, babyH);
+  const pairGap = Math.round(Math.min(36, frameWidth * 0.065));
+  // The gap doesn't scale with the figures. Reserve it before fitting the pair.
+  const pairScale = Math.min(1, (stageInner - pairGap) / (adultFit.width + babyFit.width));
+  const adultW = adultFit.width * pairScale;
+  const adultDrawH = adultFit.height * pairScale;
+  const babyW = babyFit.width * pairScale;
+  const babyDrawH = babyFit.height * pairScale;
+  const babyHome = -(adultW + pairGap) / 2;
+  const adultHome = (babyW + pairGap) / 2;
+  const solo = Math.min(adultFit.width / babyW, 2.4);
+  const adultSolo = 1 / pairScale;
   const accent = speciesAccent(species, palette.scheme);
 
   const babyX = useSharedValue(babyHome);
@@ -562,10 +601,10 @@ function FormStage({
     babyX.value = withTiming(babyHome, timing);
     adultX.value = withTiming(0, timing);
     babyZoom.value = withTiming(0.9, timing);
-    adultZoom.value = withTiming(1.04, timing);
+    adultZoom.value = withTiming(adultSolo, timing);
     babyOpacity.value = withTiming(0, timing);
     adultOpacity.value = withTiming(1, timing);
-  }, [adultHome, adultOpacity, adultX, adultZoom, babyHome, babyOpacity, babyX, babyZoom, mode, reduceMotion, solo]);
+  }, [adultHome, adultOpacity, adultSolo, adultX, adultZoom, babyHome, babyOpacity, babyX, babyZoom, mode, reduceMotion, solo]);
 
   const babyShift = useAnimatedStyle(() => ({
     opacity: babyOpacity.value,
@@ -597,12 +636,13 @@ function FormStage({
         importantForAccessibility={mode === 'adult' ? 'no-hide-descendants' : 'yes'}
         style={[styles.figureAnchor, babyShift]}>
         <Animated.View style={[styles.scaler, babyScaleStyle]}>
+          <View style={[styles.shadow, { backgroundColor: palette.amber }]} />
           <GrowthSilhouette
             speciesId={species.id}
             stage="juvenile"
             width={babyW}
             height={babyDrawH}
-            fill={accent}
+            fill={palette.amber}
             opacity={0.94}
             filterSuffix={`showcase-baby-${palette.scheme}`}
           />
@@ -614,6 +654,7 @@ function FormStage({
         importantForAccessibility={mode === 'baby' ? 'no-hide-descendants' : 'yes'}
         style={[styles.figureAnchor, adultShift]}>
         <Animated.View style={[styles.scaler, adultScaleStyle]}>
+          <View style={[styles.shadow, { backgroundColor: accent }]} />
           <GrowthSilhouette
             speciesId={species.id}
             stage="adult"
@@ -638,7 +679,7 @@ function FormCaption({
   mode: FormMode;
   palette: HatcheryPalette;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const baby = mode !== 'adult';
   const adult = mode !== 'baby';
 
@@ -647,9 +688,10 @@ function FormCaption({
       {baby ? (
         <MeasureCaption
           title={t('showcase.babyForm')}
+          tint={palette.amber}
           mass={massLabel(species.hatchWeightGrams, t)}
           measure={t('showcase.measure', {
-            value: formatCm(species.growth.hatchlingMeasureCm),
+            value: formatCm(species.growth.hatchlingMeasureCm, locale),
             kind: t('showcase.length'),
           })}
           label={t('showcase.a11y.baby', { name: species.commonName })}
@@ -662,9 +704,10 @@ function FormCaption({
       {adult ? (
         <MeasureCaption
           title={t('showcase.adultForm')}
+          tint={speciesAccent(species, palette.scheme)}
           mass={massLabel(species.adultWeightGrams, t)}
           measure={t('showcase.measure', {
-            value: formatCm(species.growth.adultMeasureCm),
+            value: formatCm(species.growth.adultMeasureCm, locale),
             kind: t(species.growth.adultMetricKind === 'wingspan' ? 'showcase.wingspan' : 'showcase.length'),
           })}
           label={t('showcase.a11y.adult', { name: species.commonName })}
@@ -677,12 +720,14 @@ function FormCaption({
 
 function MeasureCaption({
   title,
+  tint,
   mass,
   measure,
   label,
   palette,
 }: {
   title: string;
+  tint: string;
   mass: string;
   measure: string;
   label: string;
@@ -692,16 +737,15 @@ function MeasureCaption({
     <View accessible accessibilityLabel={`${label}. ${mass}. ${measure}`} style={styles.captionItem}>
       <Text
         maxFontSizeMultiplier={1.15}
-        style={[styles.captionTitle, { color: palette.quiet }]}
+        style={[styles.captionTitle, { color: tint }]}
         accessibilityElementsHidden>
         {title}
       </Text>
       <Text
-        numberOfLines={2}
         maxFontSizeMultiplier={1.15}
         style={[styles.captionValue, { color: palette.ink, fontFamily: Fonts?.serif }]}
         accessibilityElementsHidden>
-        {mass} · {measure}
+        {mass}{'\n'}{measure}
       </Text>
     </View>
   );
@@ -710,88 +754,31 @@ function MeasureCaption({
 function FieldPlate({
   species,
   palette,
-  roomy,
-  frameWidth,
   accent,
 }: {
   species: SpeciesConfig;
   palette: HatcheryPalette;
-  roomy: boolean;
-  frameWidth: number;
   accent: string;
 }) {
   const { t } = useTranslation();
-  const atmosphere = ADOPTION_ATMOSPHERE[species.id];
-  const eggHeight = roomy ? 108 : 86;
-  const titleSize = Math.max(26, Math.min(36, Math.floor((frameWidth - 56) / (species.commonName.length * 0.5))));
   const difficulty = species.showcase.difficultyTag;
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width / Math.min(fontScale, 1.2) < 380;
 
   return (
     <View>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.eggSeal}>
-        <SpeciesEggArt species={species} width={Math.round(eggHeight * (120 / 160))} height={eggHeight} />
-      </View>
-      <Text
-        maxFontSizeMultiplier={1.15}
-        style={[styles.taxon, { color: palette.scheme === 'dark' ? atmosphere.rim : atmosphere.low }]}>
-        {t(TAG_LABEL[species.tag])}
-      </Text>
-      <Text
-        numberOfLines={1}
-        maxFontSizeMultiplier={1.2}
-        style={[
-          styles.common,
-          {
-            fontFamily: Fonts?.serif,
-            color: palette.ink,
-            fontSize: titleSize,
-            lineHeight: Math.round(titleSize * 1.16),
-          },
-        ]}>
-        {species.commonName}
-      </Text>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.75}
-        maxFontSizeMultiplier={1.15}
-        style={[styles.scientific, { fontFamily: Fonts?.serif, color: palette.muted }]}>
-        {species.scientificName}
-      </Text>
-      <Text numberOfLines={2} maxFontSizeMultiplier={1.15} style={[styles.shell, { color: palette.muted }]}>
-        {species.egg.description}
-      </Text>
-
-      <View style={styles.ledger}>
-        <LedgerFigure
-          value={String(species.incubationDays)}
-          caption={t('showcase.ledgerHatch')}
-          accessibilityLabel={t('showcase.hatchBanner', { days: species.incubationDays })}
-          palette={palette}
-          roomy={roomy}
-        />
-        <View style={[styles.ledgerRule, { backgroundColor: `rgba(${palette.veil}, 0.18)` }]} />
-        <LedgerFigure
-          value={String(species.adultMaturationDays)}
-          caption={t('showcase.ledgerAdult')}
-          accessibilityLabel={t('showcase.adultBanner', { days: species.adultMaturationDays })}
-          palette={palette}
-          roomy={roomy}
-        />
-      </View>
-
-      <View style={styles.noteRow}>
-        <FieldNote label={t('showcase.temperament')} value={species.showcase.temperament} palette={palette} />
-        <View style={[styles.noteRule, { backgroundColor: `rgba(${palette.veil}, 0.16)` }]} />
-        <FieldNote label={t('showcase.habitat')} value={species.showcase.habitat} palette={palette} />
-      </View>
-
-      <Text maxFontSizeMultiplier={1.15} style={[styles.section, { color: palette.quiet }]}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} style={[styles.section, { color: palette.quiet }]}>
         {t('showcase.facts')}
       </Text>
       <FactPager facts={species.showcase.funFacts} accent={accent} palette={palette} />
 
-      <Text maxFontSizeMultiplier={1.15} style={[styles.section, { color: palette.quiet }]}>
+      <View style={[styles.noteRow, stacked && styles.noteStack]}>
+        <FieldNote label={t('showcase.temperament')} value={species.showcase.temperament} palette={palette} />
+        {!stacked ? <View style={[styles.noteRule, { backgroundColor: `rgba(${palette.veil}, 0.16)` }]} /> : null}
+        <FieldNote label={t('showcase.habitat')} value={species.showcase.habitat} palette={palette} />
+      </View>
+
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} style={[styles.section, { color: palette.quiet }]}>
         {t('showcase.care')}
       </Text>
       <View style={styles.careRow}>
@@ -833,7 +820,7 @@ function LedgerFigure({
   palette: HatcheryPalette;
   roomy: boolean;
 }) {
-  const size = roomy ? 40 : 34;
+  const size = roomy ? 34 : 28;
   return (
     <View accessible accessibilityLabel={accessibilityLabel} style={styles.ledgerItem}>
       <Text
@@ -878,6 +865,8 @@ function FactPager({
   palette: HatcheryPalette;
 }) {
   const { t } = useTranslation();
+  const pager = useRef<ScrollView>(null);
+  const reduceMotion = useReduceMotion();
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
 
@@ -893,6 +882,7 @@ function FactPager({
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
       {width > 0 ? (
         <ScrollView
+          ref={pager}
           horizontal
           pagingEnabled
           decelerationRate="fast"
@@ -916,15 +906,26 @@ function FactPager({
           </Text>
         </View>
       )}
-      <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {facts.map((fact, factIndex) => (
-          <View
+      <View style={styles.dots}>
+        {facts.map((_, factIndex) => (
+          <Pressable
             key={`${factIndex}-dot`}
-            style={[
-              styles.dot,
-              { backgroundColor: factIndex === index ? accent : `rgba(${palette.veil}, 0.2)` },
-            ]}
-          />
+            accessibilityRole="button"
+            accessibilityLabel={t('showcase.a11y.fact', { index: factIndex + 1, total: facts.length })}
+            accessibilityState={{ selected: factIndex === index }}
+            onPress={() => {
+              setIndex(factIndex);
+              pager.current?.scrollTo({ x: width * factIndex, animated: !reduceMotion });
+            }}
+            style={styles.dotHit}>
+            <View
+              style={[
+                styles.dot,
+                { backgroundColor: factIndex === index ? accent : `rgba(${palette.veil}, 0.24)` },
+                factIndex === index && { width: 22 },
+              ]}
+            />
+          </Pressable>
         ))}
       </View>
     </View>
@@ -955,11 +956,10 @@ function NamingSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const card = palette.scheme === 'dark' ? '#1C1814' : '#FFF9F1';
-  const field = palette.scheme === 'dark' ? '#100E0C' : palette.ground;
+  const reduceMotion = useReduceMotion();
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalRoot}>
         <Pressable
           accessibilityRole="button"
@@ -967,9 +967,12 @@ function NamingSheet({
           style={styles.modalScrim}
           onPress={onClose}
         />
-        <View
+        <ScrollView
           accessibilityViewIsModal
-          style={[styles.modalCard, { backgroundColor: card, paddingBottom: bottomInset + 20 }]}>
+          keyboardShouldPersistTaps="handled"
+          alwaysBounceVertical={false}
+          style={[styles.modalCard, { backgroundColor: palette.ground }]}
+          contentContainerStyle={[styles.modalContent, { paddingBottom: bottomInset + 20 }]}>
           <Text maxFontSizeMultiplier={1.2} style={[styles.modalTitle, { color: palette.ink, fontFamily: Fonts?.serif }]}>
             {t('showcase.nicknameTitle')}
           </Text>
@@ -995,7 +998,7 @@ function NamingSheet({
               styles.input,
               {
                 borderColor: nameError ? alarm : `rgba(${palette.veil}, 0.16)`,
-                backgroundColor: field,
+                backgroundColor: `rgba(${palette.veil}, 0.06)`,
                 color: palette.ink,
                 fontFamily: Fonts?.serif,
               },
@@ -1014,7 +1017,7 @@ function NamingSheet({
               {
                 backgroundColor: palette.amber,
                 opacity: pressed ? 0.88 : 1,
-                transform: [{ scale: pressed ? 0.985 : 1 }],
+                transform: [{ scale: pressed && !reduceMotion ? 0.985 : 1 }],
               },
             ]}>
             <Text maxFontSizeMultiplier={1.15} style={[styles.beginLabel, { color: palette.amberInk }]}>
@@ -1026,7 +1029,7 @@ function NamingSheet({
               {t('showcase.cancelName')}
             </Text>
           </Pressable>
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -1040,8 +1043,8 @@ function fieldScale(subjectCm: number, referenceCm: number): number {
   return Math.min(1, Math.max(0.42, perceived));
 }
 
-function formatCm(cm: number): string {
-  return new Intl.NumberFormat('en-US', {
+function formatCm(cm: number, locale: AppLocale): string {
+  return new Intl.NumberFormat(locale, {
     maximumFractionDigits: cm >= 100 ? 0 : 1,
   }).format(cm);
 }
@@ -1095,6 +1098,20 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     marginTop: -1,
   },
+  shortcut: {
+    minHeight: 44,
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    gap: 6,
+  },
+  shortcutText: {
+    flexShrink: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
   body: {
     flex: 1,
     minHeight: 0,
@@ -1102,15 +1119,15 @@ const styles = StyleSheet.create({
   toggle: {
     flexDirection: 'row',
     alignSelf: 'center',
-    maxWidth: '92%',
+    maxWidth: '94%',
     padding: 3,
     borderRadius: 999,
-    marginBottom: 4,
+    marginTop: 14,
   },
   toggleItem: {
     flexShrink: 1,
-    minHeight: 32,
-    paddingHorizontal: 14,
+    minHeight: 40,
+    paddingHorizontal: 10,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1118,6 +1135,7 @@ const styles = StyleSheet.create({
   toggleLabel: {
     fontSize: 13,
     fontWeight: '600',
+    textAlign: 'center',
   },
   stage: {
     alignItems: 'center',
@@ -1129,15 +1147,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   scaler: {
+    alignItems: 'center',
     transformOrigin: 'bottom',
+  },
+  shadow: {
+    position: 'absolute',
+    bottom: -2,
+    width: '72%',
+    height: 5,
+    borderRadius: '50%',
+    opacity: 0.25,
   },
   captionRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'center',
-    gap: 16,
-    paddingHorizontal: 24,
-    paddingTop: 2,
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingTop: 8,
     paddingBottom: 6,
   },
   captionItem: {
@@ -1152,27 +1179,27 @@ const styles = StyleSheet.create({
     marginVertical: 4,
   },
   captionTitle: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
-    letterSpacing: 1.6,
+    letterSpacing: 0.7,
+    textAlign: 'center',
     textTransform: 'uppercase',
   },
   captionValue: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 19,
     textAlign: 'center',
   },
-  scroll: {
-    flex: 1,
-  },
   scrollContent: {
-    paddingHorizontal: 28,
     paddingTop: 6,
     paddingBottom: 28,
   },
-  eggSeal: {
-    alignItems: 'center',
-    marginBottom: 2,
+  heading: {
+    paddingHorizontal: 24,
+    gap: 2,
+  },
+  details: {
+    paddingHorizontal: 22,
   },
   taxon: {
     textAlign: 'center',
@@ -1194,15 +1221,23 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   shell: {
-    marginTop: 6,
-    textAlign: 'center',
-    fontSize: 14,
-    lineHeight: 20,
+    flex: 1,
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  shellRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 22,
+    gap: 14,
+    marginTop: 10,
   },
   ledger: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 22,
+    marginTop: 12,
+    marginHorizontal: 18,
+    paddingVertical: 12,
+    borderRadius: 22,
   },
   ledgerItem: {
     flex: 1,
@@ -1228,11 +1263,17 @@ const styles = StyleSheet.create({
   noteRow: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    gap: 16,
-    marginTop: 26,
+    gap: 10,
+    marginTop: 8,
+  },
+  noteStack: {
+    flexDirection: 'column',
+    gap: 18,
   },
   note: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'auto',
     gap: 4,
   },
   noteRule: {
@@ -1241,7 +1282,7 @@ const styles = StyleSheet.create({
   noteLabel: {
     fontSize: 11,
     fontWeight: '600',
-    letterSpacing: 2.2,
+    letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
   noteValue: {
@@ -1274,8 +1315,13 @@ const styles = StyleSheet.create({
   },
   dots: {
     flexDirection: 'row',
-    gap: 6,
-    marginTop: 12,
+    justifyContent: 'center',
+  },
+  dotHit: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dot: {
     width: 6,
@@ -1297,6 +1343,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   careTag: {
+    flexShrink: 1,
     fontSize: 16,
   },
   careBody: {
@@ -1305,7 +1352,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   dock: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 18,
     paddingTop: 12,
     gap: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -1346,6 +1393,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pickAnotherLabel: {
+    textAlign: 'center',
     fontSize: 15,
     fontWeight: '600',
   },
@@ -1358,8 +1406,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(22, 16, 12, 0.46)',
   },
   modalCard: {
+    flexGrow: 0,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
+  },
+  modalContent: {
     paddingHorizontal: 24,
     paddingTop: 24,
     gap: 10,

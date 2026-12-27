@@ -7,11 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SpeciesPortrait } from '@/components/portraits/SpeciesPortrait';
-import { SettingsCorner } from '@/components/SettingsMenu';
+import { SettingsButton, SettingsCorner } from '@/components/SettingsMenu';
 import { SpeciesEggArt } from '@/components/SpeciesEggArt';
 import { hexToRgba, useNestPalette, type NestPaletteTokens } from '@/constants/nest';
 import { BottomTabInset, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
-import { getSpeciesConfig } from '@/data/species';
 import { visibleArchiveCare } from '@/domain/archiveCare';
 import { cradleAllowance, SANCTUARY_CRADLE_LIMIT } from '@/domain/cradleCapacity';
 import { priceStringFor, productIdForSpecies, SANCTUARY_PASS_PRODUCT_ID } from '@/domain/entitlements';
@@ -34,10 +33,11 @@ import {
 } from '@/hooks/useKeeperMilestones';
 import { formatLocaleDate, useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n/en';
+import { localizedSpecies } from '@/i18n/species-text';
 import type { TranslateFn } from '@/i18n/translate';
 import { NotificationFeedbackType, triggerImpact, triggerNotification, ImpactFeedbackStyle } from '@/services/hapticFeedback';
 import { isPurchaseCancelled } from '@/services/purchaseErrors';
-import { orderedCradleIds } from '@/store/createPetStore';
+import { selectCradlePets } from '@/store/createPetStore';
 import { countArchivedSpecies, useCollectionStore, type HatchedSpecimen } from '@/store/useCollectionStore';
 import { usePetStore } from '@/store/usePetStore';
 import { usePurchasesStore } from '@/store/usePurchasesStore';
@@ -61,27 +61,37 @@ const TEMPERAMENT_TINT: Record<Temperament, string> = {
 export default function SanctuaryGalleryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const palette = useNestPalette();
   const { width, fontScale } = useWindowDimensions();
-  const compact = width < 370 * Math.max(1, fontScale);
+  const compact = width < (locale === 'en' ? 370 : 420) * Math.max(1, fontScale);
   const archive = useCollectionStore((state) => state.hatchedArchive);
   const pets = usePetStore((state) => state.pets);
   const cradleOrder = usePetStore((state) => state.cradleOrder);
+  const activePetIndex = usePetStore((state) => state.activePetIndex);
+  const hasHydrated = usePetStore((state) => state.hasHydrated);
   const packages = usePurchasesStore((state) => state.availablePackages);
   const purchaseProduct = usePurchasesStore((state) => state.purchaseProduct);
   const { milestones, isAvailable, isProUnlocked } = useKeeperAccess();
-  const nextMilestone = milestones.find((item) => !item.unlocked);
+  const [pathExpanded, setPathExpanded] = useState(false);
   const [buying, setBuying] = useState(false);
   const params = useLocalSearchParams<{ reward?: string | string[] }>();
   const rewardParam = Array.isArray(params.reward) ? params.reward[0] : params.reward;
   const rewardKey = rewardParam ?? '';
   const [dismissedReward, setDismissedReward] = useState('');
-  const cradles = orderedCradleIds(pets, cradleOrder).flatMap((id) => {
-    const pet = pets[id];
-    return pet ? [pet] : [];
-  });
+  const cradles = selectCradlePets({ pets, cradleOrder });
   const allowance = cradleAllowance(isProUnlocked, archive.length);
+  const ownsReward = (reward: KeeperReward) =>
+    reward.kind === 'cradle' ? allowance >= 2 : isAvailable(reward.speciesId);
+  // Show the closest new reward first. Keep personal goals available even with the pass.
+  const pending = milestones.filter((item) => !item.unlocked).sort(
+    (a, b) => Number(a.rewards.every(ownsReward)) - Number(b.rewards.every(ownsReward))
+      || (a.goal - a.progress) - (b.goal - b.progress)
+  );
+  const nextMilestone = pending[0];
+  const visibleGoals = pathExpanded
+    ? [...pending, ...milestones.filter((item) => item.unlocked)]
+    : pending.slice(0, 1);
   const speciesCount = countArchivedSpecies(archive);
   const passPrice = priceStringFor(packages, SANCTUARY_PASS_PRODUCT_ID);
   const reserve = RESERVE_SPECIES_IDS.filter((speciesId) => !isAvailable(speciesId));
@@ -105,7 +115,7 @@ export default function SanctuaryGalleryScreen() {
   };
 
   const openNest = (index: number) => {
-    if (index < cradles.length) {
+    if (cradles[index]) {
       usePetStore.getState().switchCradle(index);
       void triggerImpact(ImpactFeedbackStyle.Light);
       router.push('/');
@@ -117,10 +127,18 @@ export default function SanctuaryGalleryScreen() {
     }
   };
 
+  if (!hasHydrated) {
+    return (
+      <View style={[styles.flex, { backgroundColor: palette.background }]}>
+        <NestStatusBar />
+        <SettingsCorner />
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.flex, { backgroundColor: palette.background }]}>
       <NestStatusBar />
-      <SettingsCorner />
       <ScrollView
         contentContainerStyle={[
           styles.content,
@@ -130,15 +148,16 @@ export default function SanctuaryGalleryScreen() {
           },
         ]}
         showsVerticalScrollIndicator={false}>
-        <Text accessibilityRole="header" style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
-          {t('sanctuary.title')}
-        </Text>
-        <Text style={[styles.subtitle, { color: palette.textMuted }]}>{t('sanctuary.subtitle')}</Text>
-
+        <View style={styles.header}>
+          <Text accessibilityRole="header" style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
+            {t('sanctuary.title')}
+          </Text>
+          <SettingsButton />
+        </View>
         {showReward ? (
           <View style={[styles.banner, { backgroundColor: palette.action }]}>
             <Text accessibilityLiveRegion="polite" style={[styles.bannerBody, { color: palette.actionText }]}>
-              {t('sanctuary.rewardBanner', { rewards: formatProseList(rewardLabels) })}
+              {t('sanctuary.rewardBanner', { rewards: formatProseList(rewardLabels, locale) })}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -147,6 +166,43 @@ export default function SanctuaryGalleryScreen() {
               style={styles.dismiss}>
               <Text style={[styles.bannerDismiss, { color: palette.actionText }]}>{t('sanctuary.dismissReward')}</Text>
             </Pressable>
+          </View>
+        ) : null}
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: pathExpanded }}
+          onPress={() => setPathExpanded((expanded) => !expanded)}
+          style={({ pressed }) => [styles.pathHeading, { opacity: pressed ? 0.7 : 1 }]}>
+          <Text style={[styles.section, styles.pathTitle, { color: palette.text }]}>{t('sanctuary.path')}</Text>
+          <View style={styles.pathCount}>
+            <Text style={[styles.stat, { color: nextMilestone ? palette.textMuted : palette.optimal }]}>
+              {t('metric.spanOf', { day: milestones.length - pending.length, total: milestones.length })}
+            </Text>
+            <Svg width={18} height={18} viewBox="0 0 18 18">
+              <Path
+                d={pathExpanded ? 'M3 12L9 6L15 12' : 'M3 6L9 12L15 6'}
+                stroke={palette.action}
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            </Svg>
+          </View>
+        </Pressable>
+        {visibleGoals.length > 0 ? (
+          <View style={[styles.path, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+            {visibleGoals.map((milestone, index) => (
+              <PathCard
+                key={milestone.id}
+                milestone={milestone}
+                palette={palette}
+                first={index === 0}
+                next={nextMilestone === milestone}
+                ownsReward={ownsReward}
+              />
+            ))}
           </View>
         ) : null}
 
@@ -161,16 +217,49 @@ export default function SanctuaryGalleryScreen() {
                 palette={palette}
                 compact={compact}
                 occupant={occupant}
-                open={index < allowance}
+                focused={Boolean(occupant) && index === activePetIndex}
+                open={Boolean(occupant) || index < allowance}
                 onOpen={() => openNest(index)}
               />
             );
           })}
         </View>
+        <View style={styles.residentsHeading}>
+          <SectionLabel label={t('sanctuary.residents')} color={palette.text} />
+          {archive.length > 0 ? (
+            <Text style={[styles.stat, { color: palette.textMuted }]}>
+              {t('sanctuary.speciesCount', { count: speciesCount })} · {archive.length} {t('sanctuary.specimens')}
+            </Text>
+          ) : null}
+        </View>
+        {archive.length === 0 ? (
+          <View style={[styles.empty, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+            <Text style={[styles.emptyBody, { color: palette.textMuted }]}>{t('sanctuary.emptyBody')}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => openNest(cradles[activePetIndex] ? activePetIndex : 0)}
+              style={({ pressed }) => [
+                styles.adopt,
+                { backgroundColor: palette.action, opacity: pressed ? 0.88 : 1 },
+              ]}>
+              <Text style={[styles.adoptLabel, { color: palette.actionText }]}>
+                {t(cradles.length > 0 ? 'candling.backToNest' : 'sanctuary.emptyCta')}
+              </Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.stack}>
+            {archive.map((specimen) => (
+              <ResidentRow key={specimen.id} specimen={specimen} palette={palette} />
+            ))}
+          </View>
+        )}
+
+        {reserve.length > 0 ? <SectionLabel label={t('sanctuary.reserveTitle')} color={palette.text} /> : null}
         {allowance < SANCTUARY_CRADLE_LIMIT ? (
           <View style={styles.passBlock}>
             <Text style={[styles.passNote, { color: palette.textMuted }]}>
-              {t(allowance < 2 ? 'sanctuary.passNote' : 'sanctuary.passNoteThird')}
+              {t(allowance < 2 ? 'nest.passBody' : 'sanctuary.passNoteThird')}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -189,67 +278,18 @@ export default function SanctuaryGalleryScreen() {
           </View>
         ) : null}
 
-        <View style={styles.residentsHeading}>
-          <SectionLabel label={t('sanctuary.residents')} color={palette.text} />
-          <Text style={[styles.stat, { color: palette.textMuted }]}>
-            {t('sanctuary.speciesCount', { count: speciesCount })} · {archive.length} {t('sanctuary.specimens')}
-          </Text>
-        </View>
-        {archive.length === 0 ? (
-          <View style={[styles.empty, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-            <Text style={[styles.emptyTitle, { color: palette.text, fontFamily: Fonts?.serif }]}>
-              {t('sanctuary.emptyTitle')}
-            </Text>
-            <Text style={[styles.emptyBody, { color: palette.textMuted }]}>{t('sanctuary.emptyBody')}</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/adopt')}
-              style={({ pressed }) => [
-                styles.adopt,
-                { backgroundColor: palette.action, opacity: pressed ? 0.88 : 1 },
-              ]}>
-              <Text style={[styles.adoptLabel, { color: palette.actionText }]}>{t('sanctuary.emptyCta')}</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <View style={styles.stack}>
-            {archive.map((specimen) => (
-              <ResidentRow key={specimen.id} specimen={specimen} palette={palette} />
+        {reserve.length > 0 ? (
+          <View style={styles.reserveGrid}>
+            {reserve.map((speciesId) => (
+              <ReserveCard
+                key={speciesId}
+                speciesId={speciesId}
+                palette={palette}
+                price={priceStringFor(packages, productIdForSpecies(speciesId) ?? '')}
+                onPress={() => router.push({ pathname: '/showcase', params: { speciesId } })}
+              />
             ))}
           </View>
-        )}
-
-        <SectionLabel label={t('sanctuary.path')} color={palette.text} />
-        <View style={[styles.path, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          {milestones.map((milestone, index) => (
-            <PathCard
-              key={milestone.id}
-              milestone={milestone}
-              palette={palette}
-              first={index === 0}
-              next={nextMilestone === milestone}
-              speciesOwned={isAvailable}
-              nestOwned={allowance >= 2}
-            />
-          ))}
-        </View>
-
-        {reserve.length > 0 ? (
-          <>
-            <SectionLabel label={t('sanctuary.reserveTitle')} color={palette.text} />
-            <Text style={[styles.reserveBody, { color: palette.textMuted }]}>{t('sanctuary.reserveBody')}</Text>
-            <View style={styles.reserveGrid}>
-              {reserve.map((speciesId) => (
-                <ReserveCard
-                  key={speciesId}
-                  speciesId={speciesId}
-                  palette={palette}
-                  price={priceStringFor(packages, productIdForSpecies(speciesId) ?? '')}
-                  onPress={() => router.push({ pathname: '/showcase', params: { speciesId } })}
-                />
-              ))}
-            </View>
-          </>
         ) : null}
       </ScrollView>
     </View>
@@ -269,6 +309,7 @@ function NestWell({
   palette,
   compact,
   occupant,
+  focused,
   open,
   onOpen,
 }: {
@@ -276,11 +317,12 @@ function NestWell({
   palette: NestPaletteTokens;
   compact: boolean;
   occupant?: PetInstance;
+  focused: boolean;
   open: boolean;
   onOpen: () => void;
 }) {
-  const { t } = useTranslation();
-  const species = occupant ? getSpeciesConfig(occupant.speciesId) : null;
+  const { t, locale } = useTranslation();
+  const species = occupant ? localizedSpecies(occupant.speciesId, locale) : null;
   const unviable = occupant?.status === 'unviable';
   const baby = occupant?.isHatched && species
     ? resolvePetSnapshot(occupant, species, occupant.lastVerifiedEpoch).lifeStage === 'hatchling'
@@ -300,7 +342,7 @@ function NestWell({
     compact ? styles.compactWell : styles.columnWell,
     {
       backgroundColor: open ? palette.surface : hexToRgba(palette.surface, 0.48),
-      borderColor: open ? palette.action : palette.border,
+      borderColor: focused ? palette.action : palette.border,
     },
   ];
   const straw = open ? palette.progressFill : palette.textMuted;
@@ -358,15 +400,15 @@ function NestWell({
           !compact && styles.centered,
           { color: open ? palette.text : palette.textMuted },
         ]}>
-          {occupant?.nickname ?? status}
+          {occupant?.nickname ?? (open ? t('sanctuary.nestChoose') : status)}
         </Text>
-        {occupant || open ? (
+        {occupant && (unviable || occupant.nickname !== species?.commonName) ? (
           <Text style={[
             styles.wellMeta,
             !compact && styles.centered,
-            { color: unviable ? palette.warning : occupant ? palette.textMuted : palette.action },
+            { color: unviable ? palette.warning : palette.textMuted },
           ]}>
-            {occupant ? (unviable ? t('sanctuary.nestCold') : species?.commonName) : t('sanctuary.nestChoose')}
+            {unviable ? t('sanctuary.nestCold') : species?.commonName}
           </Text>
         ) : null}
       </View>
@@ -385,6 +427,7 @@ function NestWell({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ selected: focused }}
       accessibilityHint={!occupant ? t('sanctuary.nestChoose') : undefined}
       onPress={onOpen}
       style={({ pressed }) => [well, pressed && { backgroundColor: hexToRgba(palette.action, 0.12) }]}>
@@ -427,15 +470,13 @@ function PathCard({
   palette,
   first,
   next,
-  speciesOwned,
-  nestOwned,
+  ownsReward,
 }: {
   milestone: KeeperMilestone;
   palette: NestPaletteTokens;
   first: boolean;
   next: boolean;
-  speciesOwned: (speciesId: string) => boolean;
-  nestOwned: boolean;
+  ownsReward: (reward: KeeperReward) => boolean;
 }) {
   const { t } = useTranslation();
   const ratio = milestone.goal === 0 ? 0 : milestone.progress / milestone.goal;
@@ -452,30 +493,36 @@ function PathCard({
         <Text style={[styles.cardTitle, { color: palette.text, fontFamily: Fonts?.serif }]}>{title}</Text>
         {milestone.unlocked ? (
           <Text style={[styles.opened, { color: palette.optimal }]}>✓ {t('sanctuary.opened')}</Text>
+        ) : next ? (
+          <Text style={[styles.opened, { color: palette.action }]}>{t('journal.upcoming')}</Text>
         ) : null}
       </View>
-      <Text style={[styles.cardDetail, { color: palette.textMuted }]}>{t(KEEPER_DETAIL_KEY[milestone.id])}</Text>
-      <View
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={title}
-        accessibilityValue={{ min: 0, max: milestone.goal, now: milestone.progress, text: progress }}
-        style={styles.progressRow}>
-        <Text style={[styles.cardProgress, { color: palette.text }]}>{progress}</Text>
-        <View style={[styles.track, { backgroundColor: palette.progressTrack }]}>
-          <View style={[
-            styles.fill,
-            { width: `${Math.round(ratio * 100)}%`, backgroundColor: next ? palette.progressFill : palette.optimal },
-          ]} />
-        </View>
-      </View>
+      {!milestone.unlocked ? (
+        <>
+          <Text style={[styles.cardDetail, { color: palette.textMuted }]}>{t(KEEPER_DETAIL_KEY[milestone.id])}</Text>
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={title}
+            accessibilityValue={{ min: 0, max: milestone.goal, now: milestone.progress, text: progress }}
+            style={styles.progressRow}>
+            <Text style={[styles.cardProgress, { color: palette.text }]}>{progress}</Text>
+            <View style={[styles.track, { backgroundColor: palette.progressTrack }]}>
+              <View style={[
+                styles.fill,
+                { width: `${ratio * 100}%`, backgroundColor: next ? palette.progressFill : palette.optimal },
+              ]} />
+            </View>
+          </View>
+        </>
+      ) : null}
       <View style={styles.chips}>
         {milestone.rewards.map((reward) => (
           <RewardChip
             key={rewardKey(reward)}
             reward={reward}
             palette={palette}
-            owned={reward.kind === 'cradle' ? nestOwned : speciesOwned(reward.speciesId)}
+            owned={ownsReward(reward)}
             unlocked={milestone.unlocked}
           />
         ))}
@@ -523,7 +570,8 @@ function RewardChip({
 }
 
 function ResidentRow({ specimen, palette }: { specimen: HatchedSpecimen; palette: NestPaletteTokens }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const { commonName } = localizedSpecies(specimen.speciesId, locale);
   const hatchedOn = formatLocaleDate(specimen.hatchDateEpoch);
   const care = visibleArchiveCare(specimen);
   const temperamentLabel = care.temperament
@@ -539,7 +587,7 @@ function ResidentRow({ specimen, palette }: { specimen: HatchedSpecimen; palette
           species: specimen.scientificName,
           date: hatchedOn,
         }),
-        specimen.commonName,
+        commonName,
         t('sanctuary.incubation', { days: specimen.incubationDurationDays }),
         temperamentLabel,
         care.hearts > 0 ? t('sanctuary.heartsA11y', { count: care.hearts }) : null,
@@ -565,11 +613,11 @@ function ResidentRow({ specimen, palette }: { specimen: HatchedSpecimen; palette
         <Text style={[styles.residentName, { color: palette.text, fontFamily: Fonts?.serif }]}>
           {specimen.nickname}
         </Text>
-        <Text style={[styles.residentLatin, { color: palette.secondaryAction, fontFamily: Fonts?.serif }]}>
+        {specimen.nickname !== commonName ? (
+          <Text style={[styles.residentMeta, { color: palette.text }]}>{commonName}</Text>
+        ) : null}
+        <Text style={[styles.residentLatin, { color: palette.optimal, fontFamily: Fonts?.serif }]}>
           {specimen.scientificName}
-        </Text>
-        <Text style={[styles.residentMeta, { color: palette.textMuted }]}>
-          {specimen.commonName}
         </Text>
         <Text style={[styles.residentMeta, { color: palette.textMuted }]}>
           {t('sanctuary.hatchedOn', { date: hatchedOn })}
@@ -614,7 +662,8 @@ function ReserveCard({
   price: string;
   onPress: () => void;
 }) {
-  const species = getSpeciesConfig(speciesId);
+  const { locale } = useTranslation();
+  const species = localizedSpecies(speciesId, locale);
   return (
     <Pressable
       accessibilityRole="button"
@@ -664,16 +713,16 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.two,
+  },
   title: {
+    flex: 1,
     fontSize: 36,
     lineHeight: 42,
     fontWeight: '700',
-    paddingRight: 44,
-  },
-  subtitle: {
-    fontSize: 16,
-    lineHeight: 23,
-    maxWidth: 460,
   },
   residentsHeading: {
     flexDirection: 'row',
@@ -684,9 +733,12 @@ const styles = StyleSheet.create({
     rowGap: Spacing.one,
   },
   stat: {
+    flexShrink: 1,
+    maxWidth: '100%',
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   banner: {
     marginTop: Spacing.two,
@@ -710,6 +762,7 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
   section: {
+    maxWidth: '100%',
     marginTop: Spacing.three,
     fontFamily: Fonts?.serif,
     fontSize: 24,
@@ -810,6 +863,26 @@ const styles = StyleSheet.create({
   stack: {
     gap: 12,
   },
+  pathHeading: {
+    minHeight: 44,
+    marginTop: Spacing.two,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    columnGap: Spacing.two,
+    rowGap: Spacing.one,
+  },
+  pathTitle: {
+    marginTop: 0,
+    marginBottom: 0,
+  },
+  pathCount: {
+    maxWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
   path: {
     borderRadius: 22,
     borderWidth: 1,
@@ -828,11 +901,13 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     flexGrow: 1,
+    maxWidth: '100%',
     fontSize: 20,
     lineHeight: 25,
     fontWeight: '600',
   },
   opened: {
+    maxWidth: '100%',
     fontSize: 13,
     fontWeight: '700',
   },
@@ -847,7 +922,10 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   cardProgress: {
-    fontSize: 13,
+    maxWidth: '100%',
+    fontSize: 14,
+    lineHeight: 20,
+    fontVariant: ['tabular-nums'],
     fontWeight: '700',
   },
   track: {
@@ -901,11 +979,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 20,
     gap: Spacing.two,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    lineHeight: 25,
-    fontWeight: '600',
   },
   emptyBody: {
     fontSize: 15,
@@ -981,18 +1054,13 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-  reserveBody: {
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: Spacing.one,
-  },
   reserveGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.two,
   },
   reserveCard: {
-    flexBasis: 138,
+    flexBasis: 158,
     flexGrow: 1,
     borderRadius: 20,
     borderWidth: 1,
@@ -1003,6 +1071,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   reserveName: {
+    maxWidth: '100%',
     fontSize: 17,
     lineHeight: 22,
     fontFamily: Fonts?.serif,
@@ -1010,6 +1079,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   reservePrice: {
+    maxWidth: '100%',
+    textAlign: 'center',
     fontSize: 15,
     fontWeight: '700',
   },

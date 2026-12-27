@@ -3,8 +3,7 @@ export const HATCHERY_WELCOME_DELAY_MS = 1100;
 
 /**
  * First run, in order:
- * 1. Welcome. The empty nest stays quiet. Pip meets a keeper on the hatchery,
- *    or on the nest when an egg is already home.
+ * 1. After language selection, meet Pip on the nest or a direct hatchery entry.
  * 2. Adopt (hatchery tip, then pick an egg) or stay on the nest.
  * 3. Coach marks, once that egg is incubating.
  * 4. Done or skip. Those flags persist, so the next launch stays quiet.
@@ -33,10 +32,7 @@ export function resolveFirstRun(input: FirstRunInput): FirstRunBeat {
     return 'quiet';
   }
   if (!input.hasSeenWelcome) {
-    if (input.surface === 'hatchery') {
-      return 'welcome';
-    }
-    return input.hasPet ? 'welcome' : 'quiet';
+    return 'welcome';
   }
   if (input.surface === 'hatchery' && !input.hasSeenAdoptionTip) {
     return 'adoption-tip';
@@ -47,7 +43,7 @@ export function resolveFirstRun(input: FirstRunInput): FirstRunBeat {
   return 'quiet';
 }
 
-/** Pip's nest greeting. The empty cradle never opens it; an egg already at home does. */
+/** Pip greets new keepers before the first egg selection. */
 export function shouldStartWelcome(input: {
   hasSeenWelcome: boolean;
   hasPet: boolean;

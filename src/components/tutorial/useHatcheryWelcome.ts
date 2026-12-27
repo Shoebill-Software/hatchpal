@@ -12,18 +12,15 @@ export function useHatcheryWelcome(blocked: boolean): boolean {
   const preferencesReady = usePreferencesHydrated();
   const hasSeenWelcome = usePreferencesStore((state) => state.hasSeenWelcome);
   const [landed, setLanded] = useState(false);
+  if (landed && (hasSeenWelcome || !focused)) setLanded(false);
 
   useEffect(() => {
-    if (hasSeenWelcome) {
-      setLanded(false);
-      return;
-    }
-    if (!focused || blocked) {
+    if (hasSeenWelcome || !focused || blocked || landed) {
       return;
     }
     const timer = setTimeout(() => setLanded(true), HATCHERY_WELCOME_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [blocked, focused, hasSeenWelcome]);
+  }, [blocked, focused, hasSeenWelcome, landed]);
 
   return shouldStartHatcheryWelcome({
     hasSeenWelcome,

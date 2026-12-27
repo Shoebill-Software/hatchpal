@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { ImpactFeedbackStyle, triggerImpact } from '@/services/hapticFeedback';
@@ -19,8 +19,7 @@ export function useHapticHeartbeat({
   onPulse,
 }: UseHapticHeartbeatOptions): void {
   const inFlightRef = useRef(false);
-  const onPulseRef = useRef(onPulse);
-  onPulseRef.current = onPulse;
+  const emitPulse = useEffectEvent(() => onPulse?.());
 
   useEffect(() => {
     if (!active) {
@@ -31,7 +30,7 @@ export function useHapticHeartbeat({
     let stop: (() => void) | null = null;
 
     const pulse = (): void => {
-      onPulseRef.current?.();
+      emitPulse();
       if (inFlightRef.current) {
         return;
       }

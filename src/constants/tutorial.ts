@@ -1,4 +1,5 @@
 import type { TranslationKey } from '@/i18n/en';
+import { LULLABY_TAPS } from '@/domain/nestCare';
 
 /**
  * Controls the nest still mounts after the care HUD.
@@ -11,6 +12,7 @@ export const NEST_ANCHOR = {
   telemetryHeart: 'telemetry_heart',
   warmControl: 'warm_control',
   mistControl: 'mist_control',
+  peek: 'peek',
   almanacWeather: 'almanac_weather',
   almanacHearts: 'almanac_hearts',
 } as const;
@@ -20,6 +22,7 @@ export const TUTORIAL_TARGET_IDS = [
   NEST_ANCHOR.telemetryHeart,
   NEST_ANCHOR.warmControl,
   NEST_ANCHOR.mistControl,
+  NEST_ANCHOR.peek,
   NEST_ANCHOR.almanacWeather,
   NEST_ANCHOR.almanacHearts,
 ] as const;
@@ -34,10 +37,8 @@ export type TutorialAction = 'egg_taps' | 'brood' | 'mist';
 
 export type NestTutorialStepId =
   | 'hello'
-  | 'heart'
   | 'warmth'
   | 'moisture'
-  | 'weather'
   | 'hearts'
   | 'stakes'
   | 'candling'
@@ -66,14 +67,6 @@ export const NEST_TUTORIAL_STEPS: readonly NestTutorialStep[] = [
     waitFor: 'egg_taps',
   },
   {
-    id: 'heart',
-    target: 'telemetry_heart',
-    titleKey: 'tutorial.heart.title',
-    bodyKey: 'tutorial.heart.body',
-    rim: '#C45B5B',
-    mood: 'talk',
-  },
-  {
     id: 'warmth',
     target: 'warm_control',
     titleKey: 'tutorial.warm.title',
@@ -92,10 +85,10 @@ export const NEST_TUTORIAL_STEPS: readonly NestTutorialStep[] = [
     waitFor: 'mist',
   },
   {
-    id: 'weather',
+    id: 'stakes',
     target: 'almanac_weather',
     titleKey: 'tutorial.weather.title',
-    bodyKey: 'tutorial.weather.body',
+    bodyKey: 'tutorial.stakes.body',
     rim: '#9DB8D6',
     mood: 'wink',
   },
@@ -108,22 +101,6 @@ export const NEST_TUTORIAL_STEPS: readonly NestTutorialStep[] = [
     mood: 'happy',
   },
   {
-    id: 'stakes',
-    target: 'telemetry_heart',
-    titleKey: 'tutorial.stakes.title',
-    bodyKey: 'tutorial.stakes.body',
-    rim: '#C45B5B',
-    mood: 'talk',
-  },
-  {
-    id: 'candling',
-    target: 'egg',
-    titleKey: 'tutorial.candle.title',
-    bodyKey: 'tutorial.candle.body',
-    rim: '#F6E2B8',
-    mood: 'wow',
-  },
-  {
     id: 'finale',
     target: null,
     titleKey: 'tutorial.finale.title',
@@ -131,12 +108,20 @@ export const NEST_TUTORIAL_STEPS: readonly NestTutorialStep[] = [
     rim: '#E4C07A',
     mood: 'happy',
   },
+  {
+    id: 'candling',
+    target: 'peek',
+    titleKey: 'tutorial.candle.title',
+    bodyKey: 'tutorial.candle.body',
+    rim: '#F6E2B8',
+    mood: 'wow',
+  },
 ];
 
 export const NEST_TUTORIAL_STEP_COUNT = NEST_TUTORIAL_STEPS.length;
 
 /** Taps on the shell that complete the hello step. */
-export const TUTORIAL_HELLO_TAPS = 3;
+export const TUTORIAL_HELLO_TAPS = LULLABY_TAPS;
 
 /** Waits out the nest landing motion before the first spotlight appears. */
 export const TUTORIAL_ENTRANCE_DELAY_MS = 1100;
@@ -158,7 +143,7 @@ export function tutorialActionAvailable(action: TutorialAction, nest: { canMist:
 }
 
 /** Glide between spotlight holes. */
-export const SPOTLIGHT_MOVE_MS = 520;
+export const SPOTLIGHT_MOVE_MS = 280;
 
 export const SPOTLIGHT_VEIL = 'rgba(14, 14, 16, 0.74)';
 
@@ -167,6 +152,7 @@ export const SPOTLIGHT_PADDING: Record<TutorialTargetId, number> = {
   telemetry_heart: 12,
   warm_control: 12,
   mist_control: 12,
+  peek: 6,
   almanac_weather: 8,
   almanac_hearts: 8,
 };

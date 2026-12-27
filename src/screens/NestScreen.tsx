@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, Modal, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useRouter, useIsFocused } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
@@ -7,12 +7,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { ChangeEggDialog } from '@/components/ChangeEggDialog';
+import { ClosedNest } from '@/components/ClosedNest';
 import { CradlePager } from '@/components/CradlePager';
 import { ClimateControls, describeClimate } from '@/components/ClimateControls';
 import { EGG_FRAME, EggContainer, MIN_EGG_SCALE } from '@/components/EggContainer';
 import { EmptyNestView } from '@/components/EmptyNestView';
 import { HatchingCeremony } from '@/components/HatchingCeremony';
-import { HeartBurst, NestAlmanac, WISH_SLOT_HEIGHT, WishBubble } from '@/components/NestCareHud';
+import { HeartBurst, NestAlmanac, WishBubble } from '@/components/NestCareHud';
 import { NestPresence } from '@/components/NestPresence';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsButton, useSettings } from '@/components/SettingsMenu';
@@ -21,7 +22,7 @@ import { TutorialAnchor, TutorialAnchorProvider, useTutorialRemeasure } from '@/
 import { shouldStartWelcome } from '@/components/tutorial/cradleWelcome';
 import { useNestTutorialTrigger } from '@/components/tutorial/useNestTutorialTrigger';
 import { WelcomeIntro, type WelcomeMode } from '@/components/tutorial/WelcomeIntro';
-import { NEST_ANCHOR } from '@/constants/tutorial';
+import { NEST_ANCHOR, NEST_TUTORIAL_STEPS } from '@/constants/tutorial';
 import { useNestPalette } from '@/constants/nest';
 import { adjacentCradle, chooseCradleSlot, cradleAllowance, cradleOffer } from '@/domain/cradleCapacity';
 import { priceStringFor, SANCTUARY_PASS_PRODUCT_ID } from '@/domain/entitlements';
@@ -62,9 +63,6 @@ import { usePurchasesStore } from '@/store/usePurchasesStore';
 const TAB_CLEARANCE = Platform.select({ ios: 106, android: 96, default: 94 });
 /** Lets the settings sheet or a route transition finish before Pip appears. */
 const WELCOME_DELAY_MS = 700;
-/** Specimen chrome subtracted from the stage so the shell, wish, and hint share one screen. */
-const SPECIMEN_GAP = 8;
-const WELL_EXTRA = 8;
 
 export default function NestScreen() {
   const router = useRouter();
@@ -113,14 +111,14 @@ export default function NestScreen() {
   useNestPipAudio(Boolean(snapshot?.isPipped), snapshot?.currentMilestone.stage ?? null);
 
   const showCreature = Boolean(hasHydrated && pet && species && snapshot);
-  const incubating = Boolean(showCreature && pet && !pet.isHatched);
-  const ceremony = Boolean(snapshot?.isReadyToHatch && pet && !pet.isHatched);
+  const incubating = Boolean(showCreature && pet && !pet.isHatched && !snapshot?.isUnviable);
+  const ceremony = Boolean(incubating && snapshot?.isReadyToHatch);
   const nestFocused = useIsFocused();
   const preferencesReady = usePreferencesHydrated();
   const hasSeenWelcome = usePreferencesStore((state) => state.hasSeenWelcome);
   const completeWelcome = usePreferencesStore((state) => state.completeWelcome);
   const skipAllTutorials = usePreferencesStore((state) => state.skipAllTutorials);
-  const [welcomeArmed, setWelcomeArmed] = useState(false);
+  const [welcomeArmed, setWelcomeArmed] = useState(!hasSeenWelcome && !pet);
   const welcomeBlocked =
     !hasHydrated ||
     !preferencesReady ||
@@ -135,16 +133,19 @@ export default function NestScreen() {
     blocked: welcomeBlocked,
   });
   const welcomeVisible = welcomeArmed && welcomeEligible;
-  const welcomeMode: WelcomeMode = !pet ? 'adopt' : incubating && !snapshot?.isUnviable ? 'meet' : 'close';
+  const welcomeMode: WelcomeMode = !pet ? 'adopt' : incubating ? 'meet' : 'close';
+
+  if (!welcomeEligible && welcomeArmed) {
+    setWelcomeArmed(false);
+  }
 
   useEffect(() => {
-    if (!welcomeEligible) {
-      setWelcomeArmed(false);
+    if (!welcomeEligible || welcomeArmed) {
       return;
     }
     const timer = setTimeout(() => setWelcomeArmed(true), WELCOME_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [welcomeEligible]);
+  }, [welcomeArmed, welcomeEligible]);
 
   useNestTutorialTrigger({
     incubating,
@@ -211,7 +212,7 @@ export default function NestScreen() {
                 title={pet?.nickname ?? t('common.hatchpal')}
                 subtitle={species?.commonName}
                 accessory={
-                  showCreature && pet
+                  showCreature && pet && !snapshot?.isUnviable
                     ? {
                         label: pet.isHatched ? t('nest.changeCompanion') : t('nest.changeEgg'),
                         onPress: () => setChangeEggVisible(true),
@@ -224,7 +225,7 @@ export default function NestScreen() {
                   occupied={cradles.length}
                   activeIndex={activePetIndex}
                   onSelect={openCradle}
-                  addOffer={addOffer}
+                  addOffer={snapshot?.isUnviable ? null : addOffer}
                 />
               ) : null}
               <NestPresence
@@ -240,7 +241,7 @@ export default function NestScreen() {
                       nowEpoch={nowEpoch}
                       performCare={performCare}
                       markHatched={markHatched}
-                      onStepCradle={cradles.length > 0 ? stepCradle : undefined}
+                      onStepCradle={cradles.length > 1 ? stepCradle : undefined}
                       abandonActivePet={abandonActivePet}
                       archiveSpecimen={archiveSpecimen}
                     />
@@ -260,6 +261,7 @@ export default function NestScreen() {
           mode={welcomeMode}
           nickname={pet?.nickname}
           onFinish={completeWelcome}
+          onAdopt={() => router.push('/adopt')}
           onSkip={skipAllTutorials}
         />
         <ChangeEggDialog
@@ -334,6 +336,11 @@ function OccupiedNest({
   });
   const [stageBox, setStageBox] = useState({ width: 0, height: 0 });
   const remeasure = useTutorialRemeasure();
+  const scrollRef = useRef<ScrollView>(null);
+  const stageTop = useRef(0);
+  const tutorialTarget = usePreferencesStore((state) =>
+    state.isTutorialActive ? NEST_TUTORIAL_STEPS[state.currentTutorialStep]?.target : null
+  );
   const glide = useCallback(
     (direction: -1 | 1) => {
       onStepCradle?.(direction);
@@ -342,8 +349,18 @@ function OccupiedNest({
   );
 
   useEffect(() => {
+    // A short viewport or larger text can push a hands-on tutorial target below the fold.
+    if (
+      tutorialTarget === NEST_ANCHOR.warmControl ||
+      tutorialTarget === NEST_ANCHOR.mistControl ||
+      tutorialTarget === NEST_ANCHOR.peek
+    ) {
+      scrollRef.current?.scrollToEnd({ animated: false });
+    } else {
+      scrollRef.current?.scrollTo({ y: tutorialTarget === NEST_ANCHOR.egg ? stageTop.current : 0, animated: false });
+    }
     remeasure();
-  }, [pet.id, remeasure]);
+  }, [pet.id, remeasure, tutorialTarget]);
 
   const onStageLayout = useCallback((event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -391,48 +408,6 @@ function OccupiedNest({
     router.push('/sanctuary');
   };
 
-  if (snapshot.isUnviable) {
-    return (
-      <View style={[styles.flex, styles.somberCenter]}>
-        <Text style={styles.somberKicker}>{pet.nickname}</Text>
-        <Text style={[styles.somberTitle, { color: palette.text }]}>{t('nest.unviableTitle')}</Text>
-        <Text style={[styles.somberBody, { color: palette.textMuted }]}>{t('nest.unviableBody')}</Text>
-        <Text style={[styles.somberDetail, { color: palette.textMuted }]}>{t('nest.unviableDetail')}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('nest.clearA11y')}
-          onPress={() => {
-            void triggerImpact(ImpactFeedbackStyle.Medium);
-            abandonActivePet();
-          }}
-          style={({ pressed }) => [styles.somberButton, { opacity: pressed ? 0.85 : 1 }]}>
-          <Text style={styles.somberButtonLabel}>{t('nest.clearAndRestart')}</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  if (hatched) {
-    return (
-      <View style={[styles.flex, styles.somberCenter]}>
-        <Text style={[styles.somberTitle, { color: palette.text }]}>
-          {t('nest.hatchedReady', { nickname: pet.nickname })}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => placeInSanctuary(pet.nickname)}
-          style={({ pressed }) => [
-            styles.somberButton,
-            { backgroundColor: palette.action, opacity: pressed ? 0.86 : 1 },
-          ]}>
-          <Text style={[styles.somberButtonLabel, { color: palette.actionText }]}>{t('nest.placeHatched')}</Text>
-        </Pressable>
-      </View>
-    );
-  }
-  const eggScale = fitToStage(stageBox, EGG_FRAME);
-  const holdHint = t('nest.holdToCandle');
-  const wish = activeWish(pet, species, nowEpoch);
   const cradlePan = Gesture.Pan()
     .enabled(onStepCradle != null)
     .activeOffsetX([-28, 28])
@@ -447,10 +422,53 @@ function OccupiedNest({
       }
     });
 
+  if (snapshot.isUnviable) {
+    return (
+      <ScrollView key={pet.id} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
+        <GestureDetector gesture={cradlePan}>
+          <View style={styles.content}>
+            <ClosedNest nickname={pet.nickname} onClear={abandonActivePet} />
+          </View>
+        </GestureDetector>
+      </ScrollView>
+    );
+  }
+
+  if (hatched) {
+    return (
+      <ScrollView contentContainerStyle={[styles.content, styles.somberCenter]} alwaysBounceVertical={false}>
+        <Text style={[styles.somberTitle, { color: palette.text }]}>
+          {t('nest.hatchedReady', { nickname: pet.nickname })}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => placeInSanctuary(pet.nickname)}
+          style={({ pressed }) => [
+            styles.somberButton,
+            { backgroundColor: palette.action, opacity: pressed ? 0.86 : 1 },
+          ]}>
+          <Text style={[styles.somberButtonLabel, { color: palette.actionText }]}>{t('nest.placeHatched')}</Text>
+        </Pressable>
+      </ScrollView>
+    );
+  }
+  const eggScale = fitToStage(stageBox);
+  const holdHint = t('nest.holdToCandle');
+  const wish = activeWish(pet, species, nowEpoch);
+
   return (
-    <View style={styles.flex}>
+    <ScrollView
+      ref={scrollRef}
+      contentContainerStyle={styles.content}
+      alwaysBounceVertical={false}
+      contentInsetAdjustmentBehavior="never"
+      onContentSizeChange={remeasure}
+      onScrollEndDrag={remeasure}
+      onMomentumScrollEnd={remeasure}
+      onScroll={tutorialTarget ? remeasure : undefined}
+      scrollEventThrottle={64}>
       {isClockTampered ? (
-        <Text accessibilityRole="alert" numberOfLines={2} style={[styles.clock, { color: palette.bannerText }]}>
+        <Text accessibilityRole="alert" style={[styles.clock, { color: palette.bannerText }]}>
           {t('clock.paused')}
         </Text>
       ) : null}
@@ -493,18 +511,18 @@ function OccupiedNest({
       />
 
       <GestureDetector gesture={cradlePan}>
-        <View style={styles.stage} onLayout={onStageLayout}>
-          <View style={styles.specimen}>
-            <WishBubble
-              wish={wish}
-              species={species}
-              nowEpoch={nowEpoch}
-              lullabyTaps={care.lullabyTaps}
-              cradleId={pet.id}
-              nextCheck={wishWindowEndsAt(pet, wishWindowIndex(pet, nowEpoch))}
-            />
-            <View style={[styles.eggWell, { height: Math.round(EGG_FRAME.height * eggScale + WELL_EXTRA) }]}>
-              <View pointerEvents="none" style={styles.haloLayer}>
+        <View style={styles.stage} onLayout={(event) => { stageTop.current = event.nativeEvent.layout.y; }}>
+          <WishBubble
+            wish={wish}
+            species={species}
+            nowEpoch={nowEpoch}
+            lullabyTaps={care.lullabyTaps}
+            cradleId={pet.id}
+            nextCheck={wishWindowEndsAt(pet, wishWindowIndex(pet, nowEpoch))}
+          />
+          <View style={styles.eggWell} onLayout={onStageLayout}>
+            <View style={styles.layer}>
+              <View pointerEvents="none" style={styles.layer}>
                 <NestHalo color={species.growth.glow} sweet={climate.inSweetSpot} scale={eggScale} />
               </View>
               <TutorialAnchor targetId={NEST_ANCHOR.egg}>
@@ -533,7 +551,7 @@ function OccupiedNest({
                   onCandle={() => router.push('/candling')}
                 />
               </TutorialAnchor>
-              <HeartBurst pulse={care.heartPulse} />
+              <HeartBurst pulse={care.heartPulse} scale={eggScale} />
             </View>
           </View>
         </View>
@@ -549,7 +567,12 @@ function OccupiedNest({
           onBroodEnd={care.onBroodEnd}
           onBroodTooShort={care.onBroodTooShort}
           onSpritz={care.onSpritz}
-          onPeek={() => router.push('/candling')}
+          onPeek={() => {
+            if (tutorialTarget === NEST_ANCHOR.peek) {
+              usePreferencesStore.getState().nextTutorialStep();
+            }
+            router.push('/candling');
+          }}
         />
       </View>
 
@@ -562,7 +585,7 @@ function OccupiedNest({
           placeInSanctuary(name);
         }}
       />
-    </View>
+    </ScrollView>
   );
 }
 
@@ -584,7 +607,7 @@ function NestTopBar({
           {title}
         </Text>
         {subtitle ? (
-          <Text numberOfLines={1} style={[styles.hatchDate, { color: palette.textMuted }]}>
+          <Text maxFontSizeMultiplier={1.3} style={[styles.hatchDate, { color: palette.textMuted }]}>
             {subtitle}
           </Text>
         ) : null}
@@ -597,9 +620,8 @@ function NestTopBar({
           hitSlop={8}
           style={({ pressed }) => [styles.changeHit, { opacity: pressed ? 0.6 : 1 }]}>
           <Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.2}
-            style={[styles.changeLabel, { color: palette.textMuted }]}>
+            maxFontSizeMultiplier={1.3}
+            style={[styles.changeLabel, { color: palette.action }]}>
             {accessory.label}
           </Text>
         </Pressable>
@@ -667,13 +689,12 @@ function eggLabel(base: string, aside: string | null): string {
   return aside ? `${base}. ${aside}` : base;
 }
 
-function fitToStage(box: { width: number; height: number }, frame: { width: number; height: number }): number {
+function fitToStage(box: { width: number; height: number }): number {
   if (box.width < 1 || box.height < 1) {
     return 1;
   }
-  const reserved = WISH_SLOT_HEIGHT + SPECIMEN_GAP + WELL_EXTRA;
-  const widthScale = (box.width - 16) / frame.width;
-  const heightScale = (box.height - reserved) / frame.height;
+  const widthScale = (box.width - 16) / 332;
+  const heightScale = box.height / EGG_FRAME.height;
   return Math.max(MIN_EGG_SCALE, Math.min(1, widthScale, heightScale));
 }
 
@@ -681,6 +702,7 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  content: { flexGrow: 1 },
   frame: {
     width: '100%',
     maxWidth: MaxContentWidth,
@@ -702,15 +724,15 @@ const styles = StyleSheet.create({
     letterSpacing: -0.6,
   },
   changeHit: {
-    maxWidth: 108,
+    maxWidth: '40%',
     minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
   changeLabel: {
-    fontSize: 12,
-    fontWeight: '500',
-    letterSpacing: 0.2,
+    fontSize: 13,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   clock: {
     fontSize: 12,
@@ -721,22 +743,20 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   stage: {
-    flex: 1,
-    minHeight: 0,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  specimen: {
-    width: '100%',
-    alignItems: 'center',
-    gap: SPECIMEN_GAP,
   },
   eggWell: {
     width: '100%',
+    flexGrow: 1,
+    flexBasis: EGG_FRAME.height * MIN_EGG_SCALE,
+    minHeight: EGG_FRAME.height * MIN_EGG_SCALE,
+    maxHeight: EGG_FRAME.height,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  haloLayer: {
+  layer: {
     position: 'absolute',
     top: 0,
     right: 0,
@@ -745,10 +765,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  journey: { marginHorizontal: 20, gap: 9, marginBottom: 14, marginTop: 4 },
-  progressLabels: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  day: { fontSize: 15, fontWeight: '700' },
-  hatchDate: { fontSize: 13, fontWeight: '500' },
+  journey: { marginHorizontal: 16, gap: 7, marginBottom: 12, marginTop: 4 },
+  progressLabels: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  day: { flexShrink: 1, fontSize: 15, fontWeight: '700' },
+  hatchDate: { flexShrink: 1, fontSize: 13, fontWeight: '500' },
   track: { height: 8, borderRadius: 5, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 5 },
   tick: { position: 'absolute', width: 2, height: '100%' },
@@ -763,31 +783,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     gap: Spacing.three,
   },
-  somberKicker: {
-    color: '#8A8178',
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
   somberTitle: {
     fontSize: 26,
     lineHeight: 32,
     fontWeight: '700',
     textAlign: 'center',
-  },
-  somberBody: {
-    fontSize: 16,
-    lineHeight: 23,
-    fontWeight: '600',
-    textAlign: 'center',
-    maxWidth: 360,
-  },
-  somberDetail: {
-    fontSize: 14,
-    lineHeight: 21,
-    textAlign: 'center',
-    maxWidth: 360,
   },
   somberButton: {
     marginTop: Spacing.two,
@@ -797,10 +797,10 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#5A4A40',
+    paddingVertical: Spacing.two,
   },
   somberButtonLabel: {
-    color: '#F1E9DF',
+    textAlign: 'center',
     fontSize: 16,
     fontWeight: '700',
   },

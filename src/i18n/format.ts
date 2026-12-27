@@ -1,9 +1,13 @@
 import type { LifeStage } from '@/domain/types';
 
 import type { TranslationKey } from './en';
+import { currentLocale } from './locale';
 import type { TranslateFn } from './translate';
 
-const NUMBER_LOCALE = 'en-US';
+export function formatTemperature(value: number, locale = currentLocale()): string {
+  const fixed = value.toFixed(1);
+  return locale === 'en' ? fixed : fixed.replace('.', ',');
+}
 
 export type ElapsedSpan =
   | { unit: 'now' }
@@ -104,7 +108,7 @@ export function formatBiologicalWeight(grams: number): BiologicalWeight {
     const kilograms = grams / 1000;
     const digits = kilograms >= 100 ? 0 : 1;
     return {
-      value: new Intl.NumberFormat(NUMBER_LOCALE, {
+      value: new Intl.NumberFormat(currentLocale(), {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
       }).format(kilograms),
@@ -114,7 +118,7 @@ export function formatBiologicalWeight(grams: number): BiologicalWeight {
 
   const digits = grams < 10 ? 1 : 0;
   return {
-    value: new Intl.NumberFormat(NUMBER_LOCALE, {
+    value: new Intl.NumberFormat(currentLocale(), {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     }).format(grams),
@@ -143,7 +147,7 @@ export function formatLocaleDate(epoch: number): string {
     return '—';
   }
 
-  return new Intl.DateTimeFormat(NUMBER_LOCALE, {
+  return new Intl.DateTimeFormat(currentLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -156,7 +160,7 @@ export function formatCompactDate(epoch: number): string {
     return '—';
   }
 
-  return new Intl.DateTimeFormat(NUMBER_LOCALE, {
+  return new Intl.DateTimeFormat(currentLocale(), {
     month: 'short',
     day: 'numeric',
   }).format(new Date(epoch));
@@ -169,7 +173,7 @@ export function formatBiologicalDay(day: number): string {
 
   const tenths = Math.round(day * 10) / 10;
   const whole = Math.abs(tenths - Math.round(tenths)) < 0.001;
-  return new Intl.NumberFormat(NUMBER_LOCALE, {
+  return new Intl.NumberFormat(currentLocale(), {
     minimumFractionDigits: 0,
     maximumFractionDigits: whole ? 0 : 1,
   }).format(tenths);
@@ -177,7 +181,7 @@ export function formatBiologicalDay(day: number): string {
 
 export function formatWholePercent(fraction: number): string {
   const safe = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
-  return new Intl.NumberFormat(NUMBER_LOCALE, {
+  return new Intl.NumberFormat(currentLocale(), {
     maximumFractionDigits: 0,
   }).format(Math.round(safe * 100));
 }

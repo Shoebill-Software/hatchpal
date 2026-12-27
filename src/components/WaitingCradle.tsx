@@ -80,12 +80,12 @@ export function WaitingCradle() {
       {size.width > 1 && size.height > 1 ? (
         <Canvas style={StyleSheet.absoluteFill}>
           <CradlePaint
-          width={size.width}
-          height={size.height}
-          palette={palette}
-          motion={motion}
-          reduceMotion={reduceMotion}
-        />
+            width={size.width}
+            height={size.height}
+            palette={palette}
+            motion={motion}
+            reduceMotion={reduceMotion}
+          />
         </Canvas>
       ) : null}
     </View>
@@ -158,7 +158,7 @@ function CradlePaint({
     return [
       { translateX: EGG.cx },
       { translateY: EGG_PIVOT_Y },
-      { rotate: EGG.lean },
+      { rotate: EGG.lean + (motion.breath.value - 0.5) * 0.045 },
       { scale: settle },
       { translateX: -EGG.cx },
       { translateY: -EGG_PIVOT_Y },
@@ -166,7 +166,8 @@ function CradlePaint({
   });
   const aura = useDerivedValue(() => 0.76 + motion.glow.value * 0.24);
   const halo = useDerivedValue(() => palette.haloStrength * (0.62 + motion.glow.value * 0.55));
-  const moteStrength = palette.scheme === 'dark' ? 0.9 : 0.5;
+  const moteStrength = palette.scheme === 'dark' ? 0.9 : 0.65;
+  const glint = palette.scheme === 'dark' ? palette.moteCore : palette.rim[2];
   const room = palette.scheme === 'dark' ? 1 : 0;
   const uniforms = useDerivedValue(() => ({
     center: [EGG.cx, EGG.cy],
@@ -211,6 +212,10 @@ function CradlePaint({
         opacity={palette.shadowStrength}>
         <BlurMask blur={18} style="normal" />
       </Oval>
+      <Group opacity={halo} color={glint} style="stroke" strokeWidth={1.2}>
+        <Oval x={EGG.cx - 78} y={EGG.cy + EGG.ry + 7} width={156} height={18} opacity={0.68} />
+        <Oval x={EGG.cx - 106} y={EGG.cy + EGG.ry + 2} width={212} height={28} opacity={0.32} />
+      </Group>
       <Group transform={pose}>
         <Group transform={[{ translateX: 10 }, { translateY: 18 }]}>
           <Path path={EGG_PATH} color={palette.shadow} opacity={palette.scheme === 'dark' ? 0.55 : 0.2}>
@@ -308,6 +313,12 @@ function DustMote({
           positions={[0.15, 1]}
         />
       </Circle>
+      {mote.r >= 1.6 ? (
+        <Path
+          path="M0 -8 Q1 -1 6 0 Q1 1 0 8 Q-1 1 -6 0 Q-1 -1 0 -8 Z"
+          color={palette.scheme === 'dark' ? palette.moteCore : palette.rim[2]}
+        />
+      ) : null}
     </Group>
   );
 }

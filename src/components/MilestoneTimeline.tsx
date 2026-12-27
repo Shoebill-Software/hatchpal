@@ -46,9 +46,19 @@ export function MilestoneTimeline({ milestones, closed = false, onSelect }: Mile
     <View style={styles.chapters}>
       {chapters.map((chapter) => (
         <View key={chapter.id} style={styles.chapter}>
-          <Text accessibilityRole="header" style={[styles.heading, { color: palette.text }]}>
-            {chapter.title}
-          </Text>
+          <View style={styles.chapterHead}>
+            <Text accessibilityRole="header" style={[styles.heading, { color: palette.text }]}>
+              {chapter.title}
+            </Text>
+            {!closed ? (
+              <Text style={[styles.count, { color: palette.textMuted }]}>
+                {t('metric.spanOf', {
+                  day: chapter.entries.filter((entry) => entry.status !== 'upcoming').length,
+                  total: chapter.entries.length,
+                })}
+              </Text>
+            ) : null}
+          </View>
           <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
             {chapter.entries.map((entry, index) => (
               <TimelineEntry
@@ -98,15 +108,10 @@ function TimelineEntry({
   const { t } = useTranslation();
   const openable = entry.status !== 'upcoming';
   const dayText = dayLabel(entry, t);
-  const date = formatLocaleDate(entry.unlockEpoch);
-  const unreached = closed && entry.status === 'upcoming';
-  const dateText = unreached
-    ? ''
-    : entry.status === 'upcoming'
-      ? t('journal.expectedOn', { date })
-      : t('journal.unlockedOn', { date });
+  const unreached = closed && !openable;
+  const dateText = openable ? t('journal.unlockedOn', { date: formatLocaleDate(entry.unlockEpoch) }) : '';
   const statusLabel = unreached ? t('journal.notReached') : t(statusKey(entry.status));
-  const meta = `${dayText} · ${dateText || statusLabel}`;
+  const hint = openable ? null : tooltipFor(entry, t, closed);
   const line = openable ? hexToRgba(palette.action, 0.42) : palette.border;
   const lineTop = index === 0 ? DOT_CENTER : 0;
   const lineHeight = last ? (index === 0 ? 0 : DOT_CENTER) : undefined;
@@ -114,8 +119,8 @@ function TimelineEntry({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[dayText, entry.title, statusLabel, dateText].filter(Boolean).join('. ')}
-      accessibilityHint={openable ? undefined : tooltipFor(entry, t, closed)}
+      accessibilityLabel={[dayText, entry.title, statusLabel, dateText, hinted && hint].filter(Boolean).join('. ')}
+      accessibilityHint={!hinted && hint ? hint : undefined}
       accessibilityState={openable ? { selected: entry.status === 'active' } : { expanded: hinted }}
       onPress={onPress}
       style={({ pressed }) => [
@@ -141,13 +146,19 @@ function TimelineEntry({
         {entry.status === 'active' ? (
           <Text style={[styles.status, { color: palette.action }]}>{statusLabel}</Text>
         ) : null}
-        <Text style={[styles.entryTitle, { color: palette.text }]}>{entry.title}</Text>
-        <Text style={[styles.meta, { color: palette.textMuted }]}>{meta}</Text>
-        {!openable && hinted ? (
-          <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: palette.secondaryAction }]}>
-            {tooltipFor(entry, t, closed)}
-          </Text>
+        <Text style={[styles.entryTitle, { color: openable ? palette.text : palette.textMuted }]}>{entry.title}</Text>
+        {entry.status === 'active' ? (
+          <Text style={[styles.excerpt, { color: palette.textMuted }]}>{entry.scientificSummary}</Text>
         ) : null}
+        {hinted && hint ? (
+          <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: palette.text }]}>
+            {hint}
+          </Text>
+        ) : (
+          <Text style={[styles.meta, { color: palette.textMuted }]}>
+            {openable || unreached ? `${dayText} · ${dateText || statusLabel}` : dayText}
+          </Text>
+        )}
       </View>
       <Svg width={16} height={16} style={styles.arrow} viewBox="0 0 16 16">
         <Path
@@ -246,10 +257,25 @@ const styles = StyleSheet.create({
   chapter: {
     gap: 12,
   },
+  chapterHead: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    columnGap: Spacing.two,
+    rowGap: Spacing.one,
+  },
   heading: {
+    maxWidth: '100%',
     fontFamily: Fonts?.serif,
     fontSize: 24,
     lineHeight: 30,
+    fontWeight: '600',
+  },
+  count: {
+    maxWidth: '100%',
+    fontSize: 14,
+    fontVariant: ['tabular-nums'],
     fontWeight: '600',
   },
   card: {
@@ -307,6 +333,12 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 23,
     fontWeight: '600',
+  },
+  excerpt: {
+    fontFamily: Fonts?.serif,
+    fontSize: 16,
+    lineHeight: 23,
+    marginVertical: Spacing.one,
   },
   meta: {
     fontSize: 13,

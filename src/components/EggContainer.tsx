@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -13,11 +13,14 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { createEggPath } from '@/components/candlingGeometry';
+import { SpeciesEggArt } from '@/components/SpeciesEggArt';
 import type { HumidityStatus, NestTemper, TemperatureStatus } from '@/domain/climateEngine';
 import type { PetSnapshot, SpeciesConfig } from '@/domain/types';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import {
   ImpactFeedbackStyle,
@@ -31,11 +34,22 @@ export const EGG_FRAME = { width: 220, height: 278 } as const;
 /** Short phones shrink the hero so the care HUD and dials stay on the first screen. */
 export const MIN_EGG_SCALE = 0.5;
 
-const EGG_VIEWBOX = { width: 196, height: 248 };
-const EGG_POLE_Y = 204;
-export const EGG_OUTLINE =
-  'M98 28 C58 28 40 92 40 128 C40 178 64 204 98 204 C132 204 156 178 156 128 C156 92 138 28 98 28 Z';
+// Match SpeciesEggArt's 120 × 160 viewBox, keeping the lower pole on the nest rim.
+const ART_SCALE = 1.6;
+const EGG_POLE_Y = 144 * ART_SCALE;
 const HOLD_MS = 450;
+
+/** Bounds for the transient effects only; the journal component paints the actual shell. */
+function shellBounds({ widthMm, lengthMm, shape }: SpeciesConfig['egg']) {
+  const ratio = widthMm > 0 && lengthMm > 0 ? widthMm / lengthMm : 0.75;
+  const aspect = Math.min(0.98, Math.max(0.54, ratio));
+  const ry = Math.min(62, 48 / aspect) * ART_SCALE;
+  const rx = ry * aspect;
+  const cx = EGG_FRAME.width / 2;
+  const cy = EGG_POLE_Y - ry;
+  const taper = shape === 'oval' || shape === 'pitted' ? 0.55 : shape === 'elliptical' ? 0.25 : 0;
+  return { rx, ry, cx, cy, path: createEggPath(cx, cy, rx, ry, shape, taper) };
+}
 
 export interface EggContainerProps {
   snapshot: PetSnapshot;
@@ -60,6 +74,15 @@ export interface EggContainerProps {
   brooding?: boolean;
   /** Shrinks the egg to the measured hero slot. 1 is the design size. */
   fitScale?: number;
+}
+
+/** Keep gestures stable across clock ticks without acting on an uncommitted render. */
+function useGestureCallback(handler: () => void) {
+  const current = useRef(handler);
+  useLayoutEffect(() => {
+    current.current = handler;
+  }, [handler]);
+  return useCallback(() => current.current(), []);
 }
 
 export function EggContainer({
@@ -106,14 +129,17 @@ export function EggContainer({
   }, []);
 
   const playTapMotion = useCallback(() => {
-    scale.value = withSequence(withTiming(1.06, { duration: 80 }), withSpring(1, { damping: 12, stiffness: 220 }));
-    wiggle.value = withSequence(
+    if (reduceMotion) {
+      return;
+    }
+    scale.set(withSequence(withTiming(1.06, { duration: 80 }), withSpring(1, { damping: 12, stiffness: 220 })));
+    wiggle.set(withSequence(
       withTiming(-5, { duration: 50 }),
       withTiming(5, { duration: 80 }),
       withTiming(-2.5, { duration: 70 }),
       withTiming(0, { duration: 90 })
-    );
-  }, [scale, wiggle]);
+    ));
+  }, [reduceMotion, scale, wiggle]);
 
   const shellAcceptsCare = !snapshot.isHatched && !snapshot.isUnviable;
 
@@ -143,12 +169,13 @@ export function EggContainer({
     }
   }, [clearHoldTimer, onTap, play, playTapMotion, shellAcceptsCare, snapshot]);
 
+  const lastCheer = useRef(0);
   useEffect(() => {
-    if (cheerPulse <= 0) {
+    if (cheerPulse <= lastCheer.current) {
       return;
     }
+    lastCheer.current = cheerPulse;
     if (reduceMotion) {
-      scale.value = withSequence(withTiming(1.05, { duration: 120 }), withTiming(1, { duration: 220 }));
       return;
     }
     hop.value = withSequence(
@@ -157,13 +184,13 @@ export function EggContainer({
       withTiming(-7 * layout, { duration: 110, easing: Easing.out(Easing.quad) }),
       withSpring(0, { damping: 9, stiffness: 260 })
     );
-    wiggle.value = withSequence(
+    wiggle.set(withSequence(
       withTiming(-6, { duration: 90 }),
       withTiming(6, { duration: 120 }),
       withTiming(-3, { duration: 100 }),
       withTiming(0, { duration: 120 })
-    );
-  }, [cheerPulse]);
+    ));
+  }, [cheerPulse, hop, layout, reduceMotion, wiggle]);
 
   const armHold = useCallback(() => {
     clearHoldTimer();
@@ -222,27 +249,10 @@ export function EggContainer({
     };
   }, [lean, reduceMotion, shiver, shivering, temper]);
 
-  const tapRef = useRef(handleTap);
-  const candleRef = useRef(activateCandle);
-  const armRef = useRef(armHold);
-  const disarmRef = useRef(disarmHold);
-  tapRef.current = handleTap;
-  candleRef.current = activateCandle;
-  armRef.current = armHold;
-  disarmRef.current = disarmHold;
-
-  const invokeTap = useCallback(() => {
-    tapRef.current();
-  }, []);
-  const invokeCandle = useCallback(() => {
-    candleRef.current();
-  }, []);
-  const invokeArm = useCallback(() => {
-    armRef.current();
-  }, []);
-  const invokeDisarm = useCallback(() => {
-    disarmRef.current();
-  }, []);
+  const invokeTap = useGestureCallback(handleTap);
+  const invokeCandle = useGestureCallback(activateCandle);
+  const invokeArm = useGestureCallback(armHold);
+  const invokeDisarm = useGestureCallback(disarmHold);
 
   const gesture = useMemo(
     () =>
@@ -251,14 +261,14 @@ export function EggContainer({
           .minDuration(HOLD_MS)
           .maxDistance(28)
           .onBegin(() => {
-            hold.value = withTiming(1.035, { duration: HOLD_MS });
+            hold.set(reduceMotion ? 1 : withTiming(1.035, { duration: HOLD_MS }));
             scheduleOnRN(invokeArm);
           })
           .onStart(() => {
             scheduleOnRN(invokeCandle);
           })
           .onFinalize(() => {
-            hold.value = withSpring(1, { damping: 14, stiffness: 180 });
+            hold.set(withSpring(1, { damping: 14, stiffness: 180 }));
             scheduleOnRN(invokeDisarm);
           }),
         Gesture.Tap()
@@ -270,7 +280,7 @@ export function EggContainer({
             }
           })
       ),
-    [hold, invokeArm, invokeCandle, invokeDisarm, invokeTap]
+    [hold, invokeArm, invokeCandle, invokeDisarm, invokeTap, reduceMotion]
   );
 
   const eggStyle = useAnimatedStyle(() => ({
@@ -280,7 +290,7 @@ export function EggContainer({
       { scale: scale.value * hold.value },
     ],
   }));
-  const shell = species.egg.nest;
+  const bounds = useMemo(() => shellBounds(species.egg), [species.egg]);
   const crackOpacity = snapshot.isPipped
     ? snapshot.currentMilestone.stage === 'external_pip'
       ? 1
@@ -315,90 +325,61 @@ export function EggContainer({
               handleTap();
             }}
             style={[styles.eggHit, eggStyle, { width: eggWidth, height: eggHeight }]}>
-            <Svg width={eggWidth} height={eggHeight} viewBox={`0 0 ${EGG_VIEWBOX.width} ${EGG_VIEWBOX.height}`}>
-              <Defs>
-                <RadialGradient id="shellLight" cx="35%" cy="27%" r="76%">
-                  <Stop offset="0%" stopColor={shell.highlight} />
-                  <Stop offset="47%" stopColor={shell.body} />
-                  <Stop offset="93%" stopColor={shell.stroke} />
-                  <Stop offset="100%" stopColor={shell.body} />
-                </RadialGradient>
-              </Defs>
-              <Path d={EGG_OUTLINE} fill="url(#shellLight)" stroke={shell.stroke} strokeWidth="1.4" />
-              {chalky ? <Path d={EGG_OUTLINE} fill="#E4DCCF" opacity={temper === 'on_strike' ? 0.34 : 0.2} /> : null}
-              {coolWash ? <Path d={EGG_OUTLINE} fill="#8FB4C8" opacity={0.16} /> : null}
-              {warmWash ? <Path d={EGG_OUTLINE} fill="#F0B56A" opacity={0.14} /> : null}
-              {inSweetSpot ? (
-                <Path
-                  d="M98 28 C58 28 40 92 40 128 C40 178 64 204 98 204 C132 204 156 178 156 128 C156 92 138 28 98 28 Z"
-                  fill="#F6C56A"
-                  opacity={0.08 + 0.12 * vitality}
-                />
-              ) : null}
-              <Path
-                d="M69 62 Q61 74 59 89 M56 101 L56 103"
-                stroke={shell.highlight}
-                strokeWidth="8"
-                strokeLinecap="round"
-                opacity={inSweetSpot ? 0.42 : 0.28}
-                fill="none"
-              />
-              {species.egg.speckle !== 'none' && Array.from({ length: 44 }, (_, i) => {
-                const radius = Math.sqrt((i + 1) / 44);
-                const size = (1 + (i * 11) % 5) * (species.egg.speckle === 'mottled' ? 1.5 : 0.52);
-                return <Ellipse key={i} cx={98 + 50 * Math.sin(i * 2.4) * radius}
-                  cy={119 + 78 * Math.cos(i * 2.4) * radius} rx={size} ry={size * 0.8}
-                  fill={shell.speckle} opacity={0.22 + (i % 4) * 0.1} />;
-              })}
-              <Path
-                d="M108 46 L116 64 L110 82 L122 98"
-                stroke={shell.crack}
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                fill="none"
-                opacity={crackOpacity}
-              />
-              <Path
-                d="M90 52 L84 70 L92 86"
-                stroke={shell.crack}
-                strokeWidth="1.3"
-                strokeLinecap="round"
-                fill="none"
-                opacity={crackOpacity * 0.85}
-              />
-              <Path
-                d="M118 58 L126 74 L118 90 L130 108"
-                stroke={shell.crack}
-                strokeWidth="1.1"
-                strokeLinecap="round"
-                fill="none"
-                opacity={crackOpacity * 0.7}
-              />
-              {hatchCrack ? (
-                <Path
-                  d="M104 40 L128 58 L118 78 L138 96 L126 118"
-                  stroke={shell.crack}
-                  strokeWidth="2"
+            <SpeciesEggArt species={species} width={120 * ART_SCALE * layout} height={160 * ART_SCALE * layout} />
+            {chalky || coolWash || warmWash || crackOpacity || hatchCrack ? (
+              <Svg
+                width={eggWidth}
+                height={eggHeight}
+                viewBox={`0 0 ${EGG_FRAME.width} ${EGG_FRAME.height}`}
+                style={StyleSheet.absoluteFill}>
+                {chalky ? <Path d={bounds.path} fill="#E4DCCF" opacity={temper === 'on_strike' ? 0.34 : 0.2} /> : null}
+                {coolWash ? <Path d={bounds.path} fill="#8FB4C8" opacity={0.16} /> : null}
+                {warmWash ? <Path d={bounds.path} fill="#F0B56A" opacity={0.14} /> : null}
+                <G
+                  transform={`translate(${bounds.cx} ${bounds.cy}) scale(${bounds.rx / 60} ${bounds.ry / 90})`}
+                  stroke={species.egg.nest.crack}
                   strokeLinecap="round"
-                  fill="none"
-                  opacity={0.92}
-                />
-              ) : null}
-            </Svg>
+                  strokeLinejoin="round"
+                  fill="none">
+                  <Path d="M10 -70 L18 -52 L12 -34 L24 -18" strokeWidth={1.6} opacity={crackOpacity} />
+                  <Path d="M-8 -64 L-14 -46 L-6 -30" strokeWidth={1.3} opacity={crackOpacity * 0.85} />
+                  <Path d="M20 -58 L28 -42 L20 -26 L32 -8" strokeWidth={1.1} opacity={crackOpacity * 0.7} />
+                  {hatchCrack ? (
+                    <Path d="M6 -76 L30 -58 L20 -38 L40 -20 L28 2" strokeWidth={2} opacity={0.92} />
+                  ) : null}
+                </G>
+              </Svg>
+            ) : null}
           </Animated.View>
         </GestureDetector>
 
-        {showHeart ? <EmbryoHeart bpm={heartRate} reduceMotion={reduceMotion} scale={layout} /> : null}
+        {showHeart ? (
+          <EmbryoHeart
+            bpm={heartRate}
+            reduceMotion={reduceMotion}
+            scale={layout}
+            top={(bounds.cy - bounds.ry - 27) * layout}
+            vitality={vitality}
+          />
+        ) : null}
 
         {warmPulse > 0 ? <SunBurst key={`sun-${warmPulse}`} eggWidth={eggWidth} reduceMotion={reduceMotion} /> : null}
 
-        {mistPulse > 0 ? <RainBurst key={`rain-${mistPulse}`} eggWidth={eggWidth} reduceMotion={reduceMotion} /> : null}
+        {mistPulse > 0 ? (
+          <RainBurst key={`rain-${mistPulse}`} eggWidth={eggWidth} bounds={bounds} reduceMotion={reduceMotion} />
+        ) : null}
       </View>
     </View>
   );
 }
 
-function EmbryoHeart({ bpm, reduceMotion, scale }: { bpm: number; reduceMotion: boolean; scale: number }) {
+function EmbryoHeart({ bpm, reduceMotion, scale, top, vitality }: {
+  bpm: number;
+  reduceMotion: boolean;
+  scale: number;
+  top: number;
+  vitality: number;
+}) {
   const pulse = useSharedValue(1);
 
   useEffect(() => {
@@ -425,18 +406,20 @@ function EmbryoHeart({ bpm, reduceMotion, scale }: { bpm: number; reduceMotion: 
   const style = useAnimatedStyle(() => ({
     transform: [{ scale: pulse.value }],
   }));
-  const size = 20 * scale;
+  const size = 26 * scale;
 
   return (
     <Animated.View
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.heart, { top: 12 * scale }, style]}>
+      style={[styles.heart, { top, opacity: 0.7 + vitality * 0.3 }, style]}>
       <Svg width={size} height={size * 0.9} viewBox="0 0 22 20">
         <Path
           d="M11 17 C4 12 2 8 4.2 5.2 C6 2.8 9 3.2 11 6 C13 3.2 16 2.8 17.8 5.2 C20 8 18 12 11 17 Z"
-          fill="#F0C56A"
+          fill="#EC7588"
+          stroke="#FFF1D9"
+          strokeWidth={1.2}
         />
       </Svg>
     </Animated.View>
@@ -501,12 +484,9 @@ function BroodGlow({
   );
 }
 
-/** Effect canvas in egg viewBox units, extended above and beside the egg. */
-const FX = { left: -40, top: -84, width: 276, height: 332 } as const;
-const SKY = { x: 98 - FX.left, y: -28 - FX.top } as const;
-const EGG_CENTER_X = 98;
-const EGG_HALF_WIDTH = 58;
-const EGG_WIDEST_Y = 128;
+/** Keep the sun and cloud within the egg stage, clear of the wish text. */
+const FX = { left: -28, top: 0, width: 276, height: EGG_FRAME.height } as const;
+const SKY = { x: EGG_FRAME.width / 2 - FX.left, y: 24 } as const;
 const SUN_RAYS = Array.from({ length: 12 }, (_, index) => index * 30);
 const SUN_BEAMS = [
   { spread: -78, width: 10 },
@@ -527,7 +507,7 @@ const RAIN_DROPS = RAIN_LANES.map((x, index) => ({
 const RAIN = 'rgba(122, 176, 212, 0.92)';
 
 function fxFrame(eggWidth: number) {
-  const unit = eggWidth / EGG_VIEWBOX.width;
+  const unit = eggWidth / EGG_FRAME.width;
   return {
     unit,
     style: {
@@ -537,34 +517,6 @@ function fxFrame(eggWidth: number) {
       height: FX.height * unit,
     },
   };
-}
-
-/** Upper-left shell contour sampled from `EGG_OUTLINE` (98,28 → 40,128). The egg is mirror-symmetric. */
-const SHELL_CONTOUR = Array.from({ length: 41 }, (_, index) => {
-  const t = index / 40;
-  const u = 1 - t;
-  return {
-    x: u * u * u * 98 + 3 * u * u * t * 58 + 3 * u * t * t * 40 + t * t * t * 40,
-    y: u * u * u * 28 + 3 * u * u * t * 28 + 3 * u * t * t * 92 + t * t * t * EGG_WIDEST_Y,
-  };
-});
-
-/** Where a falling drop meets the shell, or the nest floor beside it. */
-function landingY(x: number): number {
-  const offset = Math.abs(x - EGG_CENTER_X);
-  if (offset >= EGG_HALF_WIDTH) {
-    return EGG_POLE_Y;
-  }
-  const target = EGG_CENTER_X - offset;
-  for (let index = 1; index < SHELL_CONTOUR.length; index += 1) {
-    const a = SHELL_CONTOUR[index - 1];
-    const b = SHELL_CONTOUR[index];
-    if (a && b && target <= a.x && target >= b.x) {
-      const span = a.x - b.x;
-      return span > 0 ? a.y + ((a.x - target) / span) * (b.y - a.y) : a.y;
-    }
-  }
-  return EGG_WIDEST_Y;
 }
 
 function SunBurst({ eggWidth, reduceMotion }: { eggWidth: number; reduceMotion: boolean }) {
@@ -597,7 +549,7 @@ function SunBurst({ eggWidth, reduceMotion }: { eggWidth: number; reduceMotion: 
         ],
   }));
 
-  const sunSize = 76 * unit;
+  const sunSize = 56 * unit;
   const beamTop = SKY.y;
   const beamBottom = EGG_POLE_Y - FX.top;
 
@@ -668,7 +620,11 @@ function SunBurst({ eggWidth, reduceMotion }: { eggWidth: number; reduceMotion: 
   );
 }
 
-function RainBurst({ eggWidth, reduceMotion }: { eggWidth: number; reduceMotion: boolean }) {
+function RainBurst({ eggWidth, bounds, reduceMotion }: {
+  eggWidth: number;
+  bounds: ReturnType<typeof shellBounds>;
+  reduceMotion: boolean;
+}) {
   const { unit, style: frame } = fxFrame(eggWidth);
   const progress = useSharedValue(0);
 
@@ -686,14 +642,19 @@ function RainBurst({ eggWidth, reduceMotion }: { eggWidth: number; reduceMotion:
         ],
   }));
 
-  const cloudWidth = 132 * unit;
-  const cloudHeight = 62 * unit;
+  const cloudWidth = 106 * unit;
+  const cloudHeight = 48 * unit;
 
   return (
     <View pointerEvents="none" style={[styles.fx, styles.rain, frame]}>
       {reduceMotion
         ? null
-        : RAIN_DROPS.map((drop) => <RainDrop key={drop.x} drop={drop} unit={unit} />)}
+        : RAIN_DROPS.map((drop) => {
+            // Approximate the upper contour of this species, not a fixed chicken egg.
+            const dx = (drop.x - bounds.cx) / bounds.rx;
+            const landing = Math.abs(dx) < 1 ? bounds.cy - bounds.ry * Math.sqrt(1 - dx * dx) : EGG_POLE_Y;
+            return <RainDrop key={drop.x} drop={drop} unit={unit} landing={landing} />;
+          })}
       <Animated.View
         style={[
           styles.cloud,
@@ -730,7 +691,7 @@ function RainBurst({ eggWidth, reduceMotion }: { eggWidth: number; reduceMotion:
   );
 }
 
-function RainDrop({ drop, unit }: { drop: (typeof RAIN_DROPS)[number]; unit: number }) {
+function RainDrop({ drop, unit, landing }: { drop: (typeof RAIN_DROPS)[number]; unit: number; landing: number }) {
   const fall = useSharedValue(0);
   const splash = useSharedValue(0);
 
@@ -742,11 +703,10 @@ function RainDrop({ drop, unit }: { drop: (typeof RAIN_DROPS)[number]; unit: num
     );
   }, [drop.delay, drop.duration, fall, splash]);
 
-  const startY = (SKY.y + 12) * unit;
-  const landing = landingY(drop.x);
+  const startY = SKY.y * unit;
   const endY = (landing - FX.top) * unit;
   const left = (drop.x - FX.left) * unit;
-  const length = 17 * unit;
+  const length = Math.min(17 * unit, (endY - startY) / 2);
   const width = Math.max(1.6, 2.4 * unit);
   const splashWidth = 16 * unit;
   const onShell = landing < EGG_POLE_Y;
@@ -815,30 +775,6 @@ function resolveScale(value: number): number {
   return Math.min(1, Math.max(MIN_EGG_SCALE, value));
 }
 
-function useReduceMotion(): boolean {
-  const [reduceMotion, setReduceMotion] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((enabled) => {
-        if (active) {
-          setReduceMotion(enabled);
-        }
-      })
-      .catch(() => undefined);
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
-      setReduceMotion(enabled);
-    });
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, []);
-
-  return reduceMotion;
-}
-
 const styles = StyleSheet.create({
   stage: {
     alignItems: 'center',
@@ -849,6 +785,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   eggHit: {
+    alignItems: 'center',
     zIndex: 2,
   },
   heart: {

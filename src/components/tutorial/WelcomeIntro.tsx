@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import Animated, {
   Easing,
@@ -81,11 +81,20 @@ export type WelcomeIntroProps = {
   mode: WelcomeMode;
   nickname?: string;
   onFinish: (mode: WelcomeMode) => void;
+  onAdopt?: () => void;
   onSkip: () => void;
 };
 
-export function WelcomeIntro({ visible, mode, nickname, onFinish, onSkip }: WelcomeIntroProps) {
+export function WelcomeIntro({ visible, mode, nickname, onFinish, onAdopt, onSkip }: WelcomeIntroProps) {
   const reduceMotion = useReduceMotion();
+  const openAfterDismiss = useRef(false);
+  const finish = (completedMode: WelcomeMode) => {
+    onFinish(completedMode);
+    if (completedMode !== 'adopt' || !onAdopt) return;
+    // iOS can't present the hatchery until the full-screen welcome has closed.
+    if (Platform.OS === 'ios') openAfterDismiss.current = true;
+    else onAdopt();
+  };
   return (
     <Modal
       visible={visible}
@@ -93,10 +102,15 @@ export function WelcomeIntro({ visible, mode, nickname, onFinish, onSkip }: Welc
       animationType={reduceMotion ? 'none' : 'fade'}
       presentationStyle="fullScreen"
       statusBarTranslucent
+      onDismiss={() => {
+        if (!openAfterDismiss.current) return;
+        openAfterDismiss.current = false;
+        onAdopt?.();
+      }}
       onRequestClose={onSkip}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         {visible ? (
-          <WelcomeStage mode={mode} nickname={nickname} reduceMotion={reduceMotion} onFinish={onFinish} onSkip={onSkip} />
+          <WelcomeStage mode={mode} nickname={nickname} reduceMotion={reduceMotion} onFinish={finish} onSkip={onSkip} />
         ) : null}
       </SafeAreaProvider>
     </Modal>
@@ -136,16 +150,9 @@ function WelcomeStage({
 
   const lines = useMemo<Line[]>(() => {
     const base: Line[] = [
-      { key: 'welcome.line1', mood: 'happy' },
-      { key: 'welcome.line2', mood: 'wow', extra: 'species' },
-      { key: 'welcome.line3', mood: 'talk', extra: 'jobs' },
-      { key: 'welcome.line4', mood: 'wink' },
+      { key: 'welcome.line1', mood: 'happy', extra: 'species' },
+      { key: mode === 'meet' ? 'welcome.lineMeet' : 'welcome.line3', mood: 'talk', extra: 'jobs' },
     ];
-    if (mode === 'adopt') {
-      base.push({ key: 'welcome.lineAdopt', mood: 'happy' });
-    } else if (mode === 'meet') {
-      base.push({ key: 'welcome.lineMeet', mood: 'happy' });
-    }
     return base;
   }, [mode]);
 
@@ -187,14 +194,14 @@ function WelcomeStage({
     }
     const next = taps + 1;
     setTaps(next);
-    squash.value = withSequence(withTiming(0.94, { duration: 70 }), withSpring(1, { damping: 8, stiffness: 300 }));
     if (!reduceMotion) {
-      wobble.value = withSequence(
+      squash.set(withSequence(withTiming(0.94, { duration: 70 }), withSpring(1, { damping: 8, stiffness: 300 })));
+      wobble.set(withSequence(
         withTiming(-9, { duration: 60 }),
         withTiming(9, { duration: 90 }),
         withTiming(-4, { duration: 80 }),
         withTiming(0, { duration: 90 })
-      );
+      ));
     }
     if (next < CRACK_TAPS) {
       play('tap');
@@ -255,6 +262,7 @@ function WelcomeStage({
       <SafeAreaView style={styles.fill} edges={['bottom', 'left', 'right']}>
         <View style={[styles.topRow, { paddingTop: skipTop }]}>
           <Pressable
+            testID="welcome-skip"
             accessibilityRole="button"
             accessibilityLabel={t('welcome.skip')}
             onPress={onSkip}
@@ -266,6 +274,7 @@ function WelcomeStage({
           </Pressable>
         </View>
 
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
         <View style={styles.stage}>
           <Glow color="#FFC85C" />
           <View style={styles.nest}>
@@ -290,6 +299,7 @@ function WelcomeStage({
               </Animated.View>
             ) : null}
             <Pressable
+              testID="welcome-egg"
               accessible={!hatched}
               accessibilityRole="button"
               accessibilityLabel={t('welcome.tapEgg')}
@@ -334,10 +344,11 @@ function WelcomeStage({
               entering={reduceMotion ? undefined : FadeIn.duration(260)}
               maxFontSizeMultiplier={1.3}
               style={[styles.prompt, { color: palette.text, fontFamily: Fonts.serif }]}>
-              {taps === 0 ? t('welcome.tapEgg') : t('welcome.tapMore')}
+              {taps === 0 ? t('welcome.tapEgg') : `${t('welcome.tapMore')}  ${taps} / ${CRACK_TAPS}`}
             </Animated.Text>
           )}
         </View>
+        </ScrollView>
       </SafeAreaView>
     </View>
   );
@@ -372,14 +383,6 @@ function SpeechBubble({
     onTyping(!typed.done);
   }, [onTyping, typed.done]);
 
-  const press = () => {
-    if (!typed.done) {
-      typed.finish();
-      return;
-    }
-    onAdvance();
-  };
-
   return (
     <Animated.View
       entering={reduceMotion ? undefined : FadeInDown.duration(280)}
@@ -399,8 +402,8 @@ function SpeechBubble({
           </Text>
         </View>
       </Pressable>
-      {extra === 'species' ? <SpeciesChips visible={typed.done} reduceMotion={reduceMotion} /> : null}
-      {extra === 'jobs' ? <JobTiles visible={typed.done} reduceMotion={reduceMotion} /> : null}
+      {extra === 'species' ? <SpeciesChips reduceMotion={reduceMotion} /> : null}
+      {extra === 'jobs' ? <JobTiles reduceMotion={reduceMotion} /> : null}
       <View style={styles.bubbleFooter}>
         <View style={styles.dots}>
           {Array.from({ length: total }, (_, dot) => (
@@ -411,13 +414,14 @@ function SpeechBubble({
           ))}
         </View>
         <Pressable
+          testID="welcome-next"
           accessibilityRole="button"
           accessibilityLabel={isFinal ? cta : t('welcome.next')}
-          onPress={press}
+          onPress={onAdvance}
           style={({ pressed }) => [
             styles.pill,
             isFinal ? styles.pillFinal : null,
-            { backgroundColor: palette.action, opacity: typed.done ? (pressed ? 0.86 : 1) : 0.5, transform: [{ scale: pressed ? 0.97 : 1 }] },
+            { backgroundColor: palette.action, opacity: pressed ? 0.86 : 1 },
           ]}>
           <Text maxFontSizeMultiplier={1.2} style={[styles.pillLabel, { color: palette.actionText }]}>
             {isFinal ? cta : t('welcome.next')}
@@ -428,12 +432,9 @@ function SpeechBubble({
   );
 }
 
-function SpeciesChips({ visible, reduceMotion }: { visible: boolean; reduceMotion: boolean }) {
+function SpeciesChips({ reduceMotion }: { reduceMotion: boolean }) {
   const palette = useNestPalette();
   const { t } = useTranslation();
-  if (!visible) {
-    return <View style={styles.extraSlot} />;
-  }
   const chips: { name: TranslationKey; id: string }[] = [
     { name: 'welcome.chick', id: 'silkie_chicken' },
     { name: 'welcome.gecko', id: 'leopard_gecko' },
@@ -461,18 +462,15 @@ const JOBS: { label: TranslationKey; symbol: SymbolViewProps['name']; glyph: str
   { label: 'welcome.icon.wishes', symbol: { ios: 'heart.fill', android: 'favorite', web: 'favorite' }, glyph: '♥', color: '#E07A8D' },
   {
     label: 'welcome.icon.candling',
-    symbol: { ios: 'flashlight.on.fill', android: 'flashlight_on', web: 'flashlight_on' },
-    glyph: '🔦',
+    symbol: { ios: 'eye.fill', android: 'visibility', web: 'visibility' },
+    glyph: '◉',
     color: '#C9962E',
   },
 ];
 
-function JobTiles({ visible, reduceMotion }: { visible: boolean; reduceMotion: boolean }) {
+function JobTiles({ reduceMotion }: { reduceMotion: boolean }) {
   const palette = useNestPalette();
   const { t } = useTranslation();
-  if (!visible) {
-    return <View style={styles.extraSlot} />;
-  }
   return (
     <View style={[styles.extraSlot, styles.jobs]}>
       {JOBS.map((job, index) => (
@@ -488,7 +486,7 @@ function JobTiles({ visible, reduceMotion }: { visible: boolean; reduceMotion: b
               fallback={<Text style={{ color: job.color, fontSize: 16 }}>{job.glyph}</Text>}
             />
           </View>
-          <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.jobLabel, { color: palette.textMuted }]}>
+          <Text maxFontSizeMultiplier={1.15} style={[styles.jobLabel, { color: palette.textMuted }]}>
             {t(job.label)}
           </Text>
         </Animated.View>
@@ -595,7 +593,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   stage: {
-    flex: 1,
+    flexGrow: 1,
+    minHeight: 244,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -726,6 +725,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   jobLabel: {
+    textAlign: 'center',
     fontSize: 11,
     fontWeight: '600',
     letterSpacing: 0.3,
@@ -749,16 +749,18 @@ const styles = StyleSheet.create({
     width: 16,
   },
   pill: {
-    minHeight: 46,
+    minHeight: 48,
+    flexShrink: 1,
     paddingHorizontal: 24,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pillFinal: {
-    paddingHorizontal: 28,
+    paddingHorizontal: 16,
   },
   pillLabel: {
+    textAlign: 'center',
     fontSize: 16,
     fontWeight: '700',
     letterSpacing: 0.2,

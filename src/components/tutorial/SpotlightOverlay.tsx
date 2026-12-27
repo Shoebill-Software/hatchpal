@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
-import { useIsFocused } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { Canvas, DiffRect, RoundedRect, rect, rrect } from '@shopify/react-native-skia';
 import Animated, {
   Easing,
@@ -27,6 +27,7 @@ import {
   type NestTutorialStep,
   type PipMood,
 } from '@/constants/tutorial';
+import { HEARTBEAT_START_PROGRESS } from '@/domain/timeEngine';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n/en';
@@ -89,6 +90,7 @@ export function SpotlightOverlay({ nickname, canMist = true }: { nickname: strin
 
 function ActiveSpotlight({ nickname, canMist }: { nickname: string; canMist: boolean }) {
   const { t } = useTranslation();
+  const router = useRouter();
   const stepIndex = usePreferencesStore((state) => state.currentTutorialStep);
   const signal = usePreferencesStore((state) => state.tutorialSignal);
   const skipTutorial = usePreferencesStore((state) => state.skipTutorial);
@@ -99,13 +101,9 @@ function ActiveSpotlight({ nickname, canMist }: { nickname: string; canMist: boo
   const window = useWindowDimensions();
   const hostRef = useRef<ComponentRef<typeof View>>(null);
   const [frame, setFrame] = useState<Frame>({ x: 0, y: 0, width: window.width, height: window.height });
-  const [reaction, setReaction] = useState<Reaction | null>(null);
-  const [taps, setTaps] = useState(0);
-  const [measureGaveUp, setMeasureGaveUp] = useState(false);
+  const [expiredStep, setExpiredStep] = useState<number | null>(null);
   const placed = useRef(false);
 
-  const frameW = useSharedValue(window.width);
-  const frameH = useSharedValue(window.height);
   const holeX = useSharedValue(window.width / 2);
   const holeY = useSharedValue(window.height / 2);
   const holeW = useSharedValue(0);
@@ -115,49 +113,32 @@ function ActiveSpotlight({ nickname, canMist }: { nickname: string; canMist: boo
 
   const index = clampTutorialStep(stepIndex);
   const step = NEST_TUTORIAL_STEPS[index] ?? NEST_TUTORIAL_STEPS[0];
+  const taps = signal?.action === 'egg_taps' ? Number(signal.detail ?? 0) : 0;
+  const reaction = signal ? reactionFor(step, signal, taps) : null;
   const anchor = step.target ? anchors[step.target] : undefined;
   const hole: SpotlightHole | null =
     step.target && anchor && frame.width > 0 ? spotlightHole(anchor, frame.x, frame.y, step.target) : null;
-  const holeReady = hole != null && hole.width >= 1 && hole.height >= 1;
+  const holeReady = hole != null && hole.width >= 1 && hole.height >= 1 &&
+    hole.y + hole.height / 2 > 0 && hole.y + hole.height / 2 < frame.height - TAB_BAR_CLEARANCE;
   const waitingOnAction =
     step.waitFor != null && reaction == null && tutorialActionAvailable(step.waitFor, { canMist });
   const chrome = spotlightChrome({
     hasTarget: step.target != null,
     holeReady,
-    measureFailed: measureGaveUp && !holeReady,
-    waitingOnAction,
+    measureFailed: expiredStep === index && !holeReady,
+    // The final step can be completed from the highlighted Peek button or Pip's card.
+    waitingOnAction: waitingOnAction || step.id === 'candling',
   });
   const waiting = waitingOnAction && !chrome.releaseWait;
   const presentedHole = chrome.showVeil ? hole : null;
 
   useEffect(() => {
-    setReaction(null);
-    setTaps(0);
-  }, [index]);
-
-  useEffect(() => {
-    setMeasureGaveUp(false);
     if (!step.target) {
       return;
     }
-    const timer = setTimeout(() => setMeasureGaveUp(true), TUTORIAL_MEASURE_GRACE_MS);
+    const timer = setTimeout(() => setExpiredStep(index), TUTORIAL_MEASURE_GRACE_MS);
     return () => clearTimeout(timer);
   }, [index, step.target]);
-
-  useEffect(() => {
-    if (!signal || reaction) {
-      return;
-    }
-    const nextTaps = signal.action === 'egg_taps' && step.waitFor === 'egg_taps' ? taps + 1 : taps;
-    if (nextTaps !== taps) {
-      setTaps(nextTaps);
-    }
-    const reply = reactionFor(step, signal, nextTaps);
-    if (reply) {
-      setReaction(reply);
-    }
-    // Each signal is consumed once, keyed by its nonce.
-  }, [signal?.nonce]);
 
   const syncFrame = useCallback(
     (event?: LayoutChangeEvent) => {
@@ -166,8 +147,6 @@ function ActiveSpotlight({ nickname, canMist }: { nickname: string; canMist: boo
         if (next.width < 1 || next.height < 1) {
           return;
         }
-        frameW.value = next.width;
-        frameH.value = next.height;
         setFrame((current) => (sameFrame(current, next) ? current : next));
       };
       const node = hostRef.current;
@@ -187,7 +166,7 @@ function ActiveSpotlight({ nickname, canMist }: { nickname: string; canMist: boo
         apply({ x: 0, y: 0, width: layout.width, height: layout.height });
       }
     },
-    [frameH, frameW]
+    []
   );
 
   useEffect(() => {
@@ -258,7 +237,7 @@ function ActiveSpotlight({ nickname, canMist }: { nickname: string; canMist: boo
     targetY,
   ]);
 
-  const outer = useDerivedValue(() => rrect(rect(-8, -8, frameW.value + 16, frameH.value + 16), 0, 0));
+  const outer = rrect(rect(-8, -8, frame.width + 16, frame.height + 16), 0, 0);
   const inner = useDerivedValue(() =>
     rrect(
       rect(holeX.value, holeY.value, Math.max(0, holeW.value), Math.max(0, holeH.value)),
@@ -271,7 +250,12 @@ function ActiveSpotlight({ nickname, canMist }: { nickname: string; canMist: boo
 
   const title = t(step.titleKey, { name: nickname });
   const dryMist = step.waitFor === 'mist' && !canMist;
-  const body = reaction ? t(reaction.key) : t(dryMist ? 'tutorial.mist.dryNest' : step.bodyKey, { name: nickname });
+  const bodyKey = dryMist ? 'tutorial.mist.dryNest' :
+    step.id === 'stakes' && !canMist ? 'tutorial.stakes.dry' : step.bodyKey;
+  const body = reaction ? t(reaction.key) : t(bodyKey, {
+    name: nickname,
+    percent: Math.round(HEARTBEAT_START_PROGRESS * 100),
+  });
   const mood = reaction?.mood ?? step.mood;
 
   return (
@@ -313,7 +297,10 @@ function ActiveSpotlight({ nickname, canMist }: { nickname: string; canMist: boo
           bottomClearance={TAB_BAR_CLEARANCE}
           reduceMotion={reduceMotion}
           onSkip={skipTutorial}
-          onNext={nextTutorialStep}
+          onNext={() => {
+            nextTutorialStep();
+            if (step.id === 'candling') router.push('/candling');
+          }}
         />
       ) : null}
       </View>

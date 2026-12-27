@@ -21,15 +21,18 @@ export function useTypewriter(text: string, options: { instant?: boolean; muted?
   const { play } = useSoundEffects();
   const [count, setCount] = useState(instant ? text.length : 0);
   const countRef = useRef(count);
+  const [line, setLine] = useState(text);
+  if (line !== text) {
+    setLine(text);
+    setCount(0);
+  }
 
   useEffect(() => {
     if (instant) {
       countRef.current = text.length;
-      setCount(text.length);
       return;
     }
     countRef.current = 0;
-    setCount(0);
     let timer: ReturnType<typeof setTimeout> | null = null;
     const step = () => {
       const next = countRef.current + 1;
@@ -58,6 +61,6 @@ export function useTypewriter(text: string, options: { instant?: boolean; muted?
     setCount(text.length);
   }, [text]);
 
-  const done = count >= text.length;
+  const done = instant || count >= text.length;
   return { shown: done ? text : text.slice(0, count), done, finish };
 }

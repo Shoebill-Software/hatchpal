@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
@@ -35,7 +35,7 @@ export function EmptyNestView() {
   );
 
   return (
-    <View style={styles.root}>
+    <ScrollView contentContainerStyle={styles.root} alwaysBounceVertical={false}>
       <View style={[styles.hero, compact ? styles.heroCompact : null]}>
         <Pressable
           accessibilityRole="button"
@@ -81,12 +81,11 @@ export function EmptyNestView() {
           />
         </View>
         <Text
-          numberOfLines={2}
-          maxFontSizeMultiplier={1.15}
+          accessibilityRole="header"
           style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
           {t('nest.emptyTitle')}
         </Text>
-        <Text maxFontSizeMultiplier={1.15} style={[styles.body, { color: palette.textMuted }]}>
+        <Text style={[styles.body, { color: palette.textMuted }]}>
           {t('nest.emptyBody')}
         </Text>
         <Pressable
@@ -103,20 +102,19 @@ export function EmptyNestView() {
               transform: [{ scale: pressed && !reduceMotion ? 0.98 : 1 }],
             },
           ]}>
-          <Text maxFontSizeMultiplier={1.15} style={[styles.ctaLabel, { color: palette.actionText }]}>
+          <Text style={[styles.ctaLabel, { color: palette.actionText }]}>
             {t('nest.adoptEgg')}
           </Text>
         </Pressable>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
-    flex: 1,
+    flexGrow: 1,
     width: '100%',
-    minHeight: 0,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
@@ -126,8 +124,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 420,
     flexGrow: 1,
-    flexShrink: 1,
-    minHeight: 0,
+    minHeight: 145,
     maxHeight: 420,
     alignItems: 'center',
     justifyContent: 'center',
@@ -136,8 +133,7 @@ const styles = StyleSheet.create({
     maxHeight: 300,
   },
   cradleHit: {
-    width: '100%',
-    height: '100%',
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -169,6 +165,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     width: '100%',
     paddingHorizontal: 28,
+    paddingVertical: 12,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
@@ -177,6 +174,7 @@ const styles = StyleSheet.create({
   ctaLabel: {
     fontSize: 16,
     fontWeight: '600',
+    textAlign: 'center',
     letterSpacing: 0.3,
   },
 });

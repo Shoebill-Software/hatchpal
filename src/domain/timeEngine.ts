@@ -202,13 +202,15 @@ export function nextVerifiedEpoch(
   return Math.max(verified, resolution.effectiveEpoch);
 }
 
+export const HEARTBEAT_START_PROGRESS = 0.1;
+
 export function calculateEmbryoHeartRate(
   baseBpm: number,
   progress: number,
   isPipped: boolean
 ): number {
   const bpm = Number.isFinite(baseBpm) ? Math.max(0, baseBpm) : 0;
-  if (!Number.isFinite(progress) || progress < 0.1) {
+  if (!Number.isFinite(progress) || progress < HEARTBEAT_START_PROGRESS) {
     return 0;
   }
   if (isPipped) {

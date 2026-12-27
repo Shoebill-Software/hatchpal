@@ -10,6 +10,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 
 import { useTutorialAnchor } from '@/components/tutorial/TutorialAnchor';
 import { hexToRgba, useNestPalette } from '@/constants/nest';
@@ -17,13 +18,27 @@ import { NEST_ANCHOR } from '@/constants/tutorial';
 import { bondFromHearts, LULLABY_TAPS, type ActiveWish } from '@/domain/nestCare';
 import type { NestWeather } from '@/domain/nestWeather';
 import type { SpeciesConfig } from '@/domain/types';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { formatDuration, getElapsedSpan, useTranslation } from '@/i18n';
+import { formatDuration, formatTemperature, getElapsedSpan, useTranslation } from '@/i18n';
 import type { TranslateFn } from '@/i18n/translate';
 
-const HEART = '#E07A8D';
-/** Reserved above the egg so a wish never shoves the shell down. */
-export const WISH_SLOT_HEIGHT = 38;
+function useHeartColor() {
+  return useColorScheme() === 'dark' ? '#FF9EAE' : '#B93659';
+}
+
+function HeartGlyph({ color, size, outline }: { color: string; size: number; outline?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden>
+      <Path
+        d="M12 21 C8 18 2 14 2 8.5 C2 3 8 1 12 6 C16 1 22 3 22 8.5 C22 14 16 18 12 21Z"
+        fill={color}
+        stroke={outline}
+        strokeWidth={outline ? 1.6 : 0}
+      />
+    </Svg>
+  );
+}
 
 const WEATHER_LOOK: Record<NestWeather, { symbol: SymbolViewProps['name']; glyph: string; color: string }> = {
   mild: {
@@ -50,6 +65,7 @@ export function NestAlmanac({
   heartValue: string;
 }) {
   const palette = useNestPalette();
+  const heartColor = useHeartColor();
   const { t } = useTranslation();
   const reduceMotion = useReduceMotion();
   const { ref: weatherRef, onLayout: measureWeather } = useTutorialAnchor(NEST_ANCHOR.almanacWeather);
@@ -86,17 +102,16 @@ export function NestAlmanac({
         <View style={styles.weatherLead}>
           <SymbolView
             name={look.symbol}
-            size={14}
+            size={17}
             tintColor={look.color}
             fallback={<Text style={[styles.glyph, { color: look.color }]}>{look.glyph}</Text>}
           />
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.chipLabel, { color: palette.text }]}>
+          <Text maxFontSizeMultiplier={1.3} style={[styles.chipLabel, { color: palette.text }]}>
             {name}
           </Text>
         </View>
         <Text
-          numberOfLines={1}
-          maxFontSizeMultiplier={1.15}
+          maxFontSizeMultiplier={1.3}
           style={[styles.chipDetail, { color: palette.textMuted }]}>
           {effect}
         </Text>
@@ -108,10 +123,10 @@ export function NestAlmanac({
         accessible
         accessibilityLabel={t('candling.heartA11y', { label: heartValue })}
         style={[styles.chip, styles.column, { borderColor: palette.border, backgroundColor: palette.surface }]}>
-        <Text style={[styles.chipLabel, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.1}>
+        <Text style={[styles.chipLabel, styles.count, { color: palette.text }]} maxFontSizeMultiplier={1.3}>
           {heartValue}
         </Text>
-        <Text style={[styles.chipDetail, { color: palette.textMuted }]} maxFontSizeMultiplier={1.1}>
+        <Text style={[styles.chipDetail, { color: palette.textMuted }]} maxFontSizeMultiplier={1.3}>
           {t('nest.heartLabel')}
         </Text>
       </View>
@@ -120,22 +135,18 @@ export function NestAlmanac({
         collapsable={false}
         onLayout={measureHearts}
         accessible
+        accessibilityLiveRegion="polite"
         accessibilityLabel={`${t('hearts.a11y', { count: hearts })}. ${bond}`}
-        style={[styles.chip, styles.column, { borderColor: palette.border, backgroundColor: hexToRgba(HEART, 0.1) }]}>
+        style={[styles.chip, styles.column, { borderColor: palette.border, backgroundColor: hexToRgba(heartColor, 0.08) }]}>
         <View style={styles.weatherLead}>
           <Animated.View style={bumpStyle}>
-            <SymbolView
-              name={{ ios: 'heart.fill', android: 'favorite', web: 'favorite' }}
-              size={13}
-              tintColor={HEART}
-              fallback={<Text style={[styles.glyph, { color: HEART }]}>♥</Text>}
-            />
+            <HeartGlyph color={heartColor} size={18} />
           </Animated.View>
-          <Text maxFontSizeMultiplier={1.15} style={[styles.chipLabel, styles.count, { color: palette.text }]}>
+          <Text maxFontSizeMultiplier={1.3} style={[styles.chipLabel, styles.count, { color: palette.text }]}>
             {hearts}
           </Text>
         </View>
-        <Text style={[styles.chipDetail, { color: palette.textMuted }]} maxFontSizeMultiplier={1.1}>
+        <Text style={[styles.chipDetail, { color: palette.textMuted }]} maxFontSizeMultiplier={1.3}>
           {bond}
         </Text>
       </View>
@@ -143,7 +154,7 @@ export function NestAlmanac({
   );
 }
 
-/** The egg's current wish, floating above the shell. Keeps its slot so the egg never jumps. */
+/** A wish can grow beyond the reserved two lines on narrow screens. */
 export function WishBubble({
   wish,
   species,
@@ -160,6 +171,7 @@ export function WishBubble({
   nextCheck: number;
 }) {
   const palette = useNestPalette();
+  const heartColor = useHeartColor();
   const { t } = useTranslation();
   const reduceMotion = useReduceMotion();
   const float = useSharedValue(0);
@@ -178,18 +190,20 @@ export function WishBubble({
   if (!wish) {
     return (
       <View style={styles.wishSlot}>
-        <Text style={[styles.wishText, { color: palette.textMuted }]}>
+        <Text maxFontSizeMultiplier={1.4} style={[styles.wishText, { color: palette.textMuted }]}>
           {t('nest.rest', { time: compactWishTime(nowEpoch, nextCheck, t) })}
         </Text>
       </View>
     );
   }
   const text = t(`wish.${wish.kind}`, {
-    temp: species.temperatureTargetCelsius.toFixed(1),
+    temp: formatTemperature(species.temperatureTargetCelsius),
     humidity: Math.round(species.humidityTargetPct),
   });
   const remaining = formatDuration(getElapsedSpan(nowEpoch, wish.endsAt), t);
   const compact = compactWishTime(nowEpoch, wish.endsAt, t);
+  const bubbleColors = { backgroundColor: palette.surface, borderColor: hexToRgba(heartColor, 0.5) };
+  const progress = wish.kind === 'lullaby' ? t('metric.spanOf', { day: lullabyTaps, total: LULLABY_TAPS }) : '';
 
   return (
     <View style={styles.wishSlot}>
@@ -198,10 +212,10 @@ export function WishBubble({
         entering={reduceMotion ? undefined : FadeIn.duration(320)}
         exiting={reduceMotion ? undefined : FadeOut.duration(220)}
         accessible
-        accessibilityLabel={t('wish.a11y', { wish: text, time: remaining })}
-        style={[styles.wish, { backgroundColor: palette.surface, borderColor: hexToRgba(HEART, 0.45) }, floatStyle]}>
-        <Text style={[styles.wishHeart, { color: HEART }]}>♥</Text>
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.wishText, { color: palette.text }]}>
+        accessibilityLabel={`${t('wish.a11y', { wish: text, time: remaining })} ${progress}`.trim()}
+        style={[styles.wish, bubbleColors, floatStyle]}>
+        <HeartGlyph color={heartColor} size={18} />
+        <Text maxFontSizeMultiplier={1.4} style={[styles.wishText, { color: palette.text }]}>
           {text}
         </Text>
         {wish.kind === 'lullaby' ? (
@@ -211,32 +225,32 @@ export function WishBubble({
                 key={dot}
                 style={[
                   styles.tapDot,
-                  { borderColor: HEART, backgroundColor: dot < lullabyTaps ? HEART : 'transparent' },
+                  { borderColor: heartColor, backgroundColor: dot < lullabyTaps ? heartColor : 'transparent' },
                 ]}
               />
             ))}
           </View>
         ) : (
-          <Text maxFontSizeMultiplier={1.1} style={[styles.wishTime, { color: palette.textMuted }]}>
-            {compact}
-          </Text>
+          <View style={[styles.timer, { backgroundColor: hexToRgba(heartColor, 0.1) }]}>
+            <Text maxFontSizeMultiplier={1.3} style={[styles.wishTime, { color: heartColor }]}>{compact}</Text>
+          </View>
         )}
-        <View style={[styles.wishTail, { backgroundColor: palette.surface, borderColor: hexToRgba(HEART, 0.45) }]} />
+        <View style={[styles.wishTail, bubbleColors]} />
       </Animated.View>
     </View>
   );
 }
 
 /** Hearts that float up from the egg when a wish is granted. */
-export function HeartBurst({ pulse }: { pulse: number }) {
+export function HeartBurst({ pulse, scale }: { pulse: number; scale: number }) {
   const reduceMotion = useReduceMotion();
-  if (pulse <= 0) {
+  if (pulse <= 0 || reduceMotion) {
     return null;
   }
   return (
-    <View pointerEvents="none" style={styles.burst}>
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.burst}>
       {HEART_FLIGHTS.map((flight, index) => (
-        <FloatingHeart key={`${pulse}-${index}`} flight={flight} reduceMotion={reduceMotion} />
+        <FloatingHeart key={`${pulse}-${index}`} flight={flight} scale={scale} />
       ))}
     </View>
   );
@@ -250,32 +264,32 @@ const HEART_FLIGHTS = [
   { x: 30, rise: 138, delay: 320, size: 18 },
 ];
 
-function FloatingHeart({ flight, reduceMotion }: { flight: (typeof HEART_FLIGHTS)[number]; reduceMotion: boolean }) {
+function FloatingHeart({ flight, scale }: { flight: (typeof HEART_FLIGHTS)[number]; scale: number }) {
   const progress = useSharedValue(0);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      progress.value = withTiming(1, { duration: reduceMotion ? 700 : 1300 });
+      progress.value = withTiming(1, { duration: 1300 });
     }, flight.delay);
     return () => clearTimeout(timer);
-  }, [flight.delay, progress, reduceMotion]);
+  }, [flight.delay, progress]);
 
   const style = useAnimatedStyle(() => {
     const p = progress.value;
     return {
       opacity: p <= 0 ? 0 : p < 0.15 ? p / 0.15 : 1 - Math.max(0, (p - 0.55) / 0.45),
-      transform: reduceMotion
-        ? [{ scale: 0.6 + 0.4 * Math.min(1, p * 3) }]
-        : [
-            { translateX: flight.x * p + Math.sin(p * Math.PI * 3) * 8 },
-            { translateY: -flight.rise * p },
-            { scale: 0.4 + 0.6 * Math.min(1, p * 3) },
-          ],
+      transform: [
+        { translateX: (flight.x * p + Math.sin(p * Math.PI * 3) * 8) * scale },
+        { translateY: -flight.rise * p * scale },
+        { scale: 0.4 + 0.6 * Math.min(1, p * 3) },
+      ],
     };
   });
 
   return (
-    <Animated.Text style={[styles.flyingHeart, { fontSize: flight.size, color: HEART }, style]}>♥</Animated.Text>
+    <Animated.View style={[styles.flyingHeart, style]}>
+      <HeartGlyph color="#EB5477" outline="#FFF2DF" size={flight.size + 5} />
+    </Animated.View>
   );
 }
 
@@ -297,96 +311,91 @@ const styles = StyleSheet.create({
   almanac: {
     flexDirection: 'row',
     justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    minHeight: 36,
+    alignItems: 'stretch',
+    gap: 6,
+    paddingHorizontal: 12,
   },
   chip: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 2,
     borderWidth: 1,
     borderRadius: 16,
-    minHeight: 46,
+    minHeight: 53,
     justifyContent: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    flexShrink: 1,
+    paddingHorizontal: 5,
+    paddingVertical: 6,
   },
   weatherChip: {
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: 1,
-    borderRadius: 16,
-    paddingVertical: 5,
-    flex: 1.65,
+    flex: 1.4,
   },
   weatherLead: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
+    maxWidth: '100%',
   },
   column: {
-    flexDirection: 'column',
     flex: 1,
-    gap: 1,
   },
   glyph: {
     fontSize: 12,
   },
   chipLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.2,
+    flexShrink: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'center',
   },
   chipDetail: {
-    fontSize: 11,
+    fontSize: 12,
+    textAlign: 'center',
     fontWeight: '500',
-    flexShrink: 1,
   },
   count: {
     fontVariant: ['tabular-nums'],
   },
   wishSlot: {
-    height: WISH_SLOT_HEIGHT,
+    minHeight: 64,
+    width: '100%',
+    maxWidth: 480,
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    paddingHorizontal: 16,
-    paddingBottom: 6,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    paddingTop: 9,
+    paddingBottom: 8,
   },
   wish: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
-    borderRadius: 18,
+    borderRadius: 20,
     paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingVertical: 8,
     maxWidth: '100%',
-  },
-  wishHeart: {
-    fontSize: 13,
   },
   wishText: {
     flexShrink: 1,
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: 14,
+    lineHeight: 19,
+    textAlign: 'center',
     fontWeight: '600',
   },
+  timer: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 12 },
   wishTime: {
-    fontSize: 11,
-    fontWeight: '500',
+    fontSize: 12,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   tapDots: {
     flexDirection: 'row',
     gap: 4,
   },
   tapDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    borderWidth: 1.5,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 2,
   },
   wishTail: {
     position: 'absolute',
@@ -401,7 +410,7 @@ const styles = StyleSheet.create({
   },
   burst: {
     position: 'absolute',
-    top: '42%',
+    top: '56%',
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -409,6 +418,5 @@ const styles = StyleSheet.create({
   },
   flyingHeart: {
     position: 'absolute',
-    fontWeight: '700',
   },
 });

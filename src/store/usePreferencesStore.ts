@@ -3,17 +3,19 @@ import { createStore, type StateCreator, type StoreApi } from 'zustand/vanilla';
 import { persist, type StateStorage } from 'zustand/middleware';
 
 import { NEST_TUTORIAL_STEP_COUNT, type TutorialAction } from '@/constants/tutorial';
+import { DEFAULT_LOCALE, isAppLocale, registerLocaleReader, type AppLocale } from '@/i18n/locale';
 import { createMemoryStateStorage, createSafeJsonStorage } from '@/store/createPetStore';
 import { preferencesMmkvStateStorage } from '@/store/storage';
 
 export const PREFERENCES_STORE_PERSIST_KEY = 'hatchpal.preferences';
-export const PREFERENCES_STORE_PERSIST_VERSION = 5;
+export const PREFERENCES_STORE_PERSIST_VERSION = 6;
 /** Saves older than this predate Pip's tutorial, so it plays once for them too. */
 const GUIDED_TUTORIAL_VERSION = 5;
 
 export type AppearancePreference = 'system' | 'light' | 'dark';
 
 export type PreferencesState = {
+  locale: AppLocale | null;
   appearance: AppearancePreference;
   soundEnabled: boolean;
   hapticsEnabled: boolean;
@@ -43,6 +45,7 @@ export type TutorialSessionState = {
 
 export type PreferencesStore = PreferencesState &
   TutorialSessionState & {
+    setLocale: (locale: AppLocale) => void;
     setAppearance: (appearance: AppearancePreference) => void;
     setSoundEnabled: (enabled: boolean) => void;
     setHapticsEnabled: (enabled: boolean) => void;
@@ -65,6 +68,7 @@ export type PreferencesStore = PreferencesState &
   };
 
 export const DEFAULT_PREFERENCES: PreferencesState = {
+  locale: null,
   appearance: 'system',
   soundEnabled: true,
   hapticsEnabled: true,
@@ -95,13 +99,14 @@ export function isAppearancePreference(value: unknown): value is AppearancePrefe
   return value === 'system' || value === 'light' || value === 'dark';
 }
 
-/** Drops unknown or corrupt fields, including a retired language override. */
+/** A missing language means the player still needs to choose one. */
 export function sanitizePreferences(value: unknown): PreferencesState {
   const record =
     value != null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
   const flag = (input: unknown, fallback: boolean): boolean => (typeof input === 'boolean' ? input : fallback);
 
   return {
+    locale: isAppLocale(record.locale) ? record.locale : null,
     appearance: isAppearancePreference(record.appearance) ? record.appearance : 'system',
     soundEnabled: flag(record.soundEnabled, true),
     hapticsEnabled: flag(record.hapticsEnabled, true),
@@ -116,6 +121,10 @@ export function sanitizePreferences(value: unknown): PreferencesState {
 export function migratePreferences(value: unknown, version: number): PreferencesState {
   const sanitized = sanitizePreferences(value);
   if (version >= GUIDED_TUTORIAL_VERSION) {
+    // Keep returning keepers on English without interrupting a nest in progress.
+    if (version < 6 && sanitized.hasSeenWelcome) {
+      return { ...sanitized, locale: DEFAULT_LOCALE };
+    }
     return sanitized;
   }
   return {
@@ -178,6 +187,7 @@ function createPreferencesSlice(initial: PreferencesState = DEFAULT_PREFERENCES)
   return (set) => ({
     ...initial,
     ...DEFAULT_TUTORIAL_SESSION,
+    setLocale: (locale) => set({ locale }),
     setAppearance: (appearance) => {
       set({ appearance });
       appearanceApplier(appearance);
@@ -269,6 +279,7 @@ function persistPreferences(storage: StateStorage, initial: PreferencesState = D
     version: PREFERENCES_STORE_PERSIST_VERSION,
     storage: createSafeJsonStorage<PreferencesState>(() => storage),
     partialize: (state): PreferencesState => ({
+      locale: state.locale,
       appearance: state.appearance,
       soundEnabled: state.soundEnabled,
       hapticsEnabled: state.hapticsEnabled,
@@ -292,3 +303,10 @@ export function createPreferencesStoreApi(
 export const usePreferencesStore = create<PreferencesStore>()(
   persistPreferences(preferencesMmkvStateStorage, readStoredPreferences(preferencesMmkvStateStorage))
 );
+
+registerLocaleReader(() => usePreferencesStore.getState().locale);
+usePreferencesStore.subscribe((state, previous) => {
+  if (state.locale !== previous.locale && previous.locale !== null) {
+    void refreshAlerts().catch(() => undefined);
+  }
+});

@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NestStatusBar } from '@/components/NestStatusBar';
+import { LanguageOptions } from '@/components/language-choice';
 import { useNestPalette, type NestPaletteTokens } from '@/constants/nest';
 import { FREE_STARTER_IDS } from '@/domain/entitlements';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -118,10 +119,10 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
   });
   const abandonActivePet = usePetStore((state) => state.abandonActivePet);
   const restartTutorial = usePreferencesStore((state) => state.replayTutorial);
+  if (!visible && resetStep !== 0) setResetStep(0);
 
   useEffect(() => {
     if (!visible) {
-      setResetStep(0);
       return;
     }
     let active = true;
@@ -205,6 +206,7 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
             ]}>
             <Text style={[styles.title, { color: palette.text }]}>{t('settings.title')}</Text>
             <Pressable
+              testID="close-settings"
               accessibilityRole="button"
               accessibilityLabel={t('settings.close')}
               onPress={closeSettings}
@@ -220,6 +222,10 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
               { paddingBottom: Math.max(insets.bottom, Spacing.four) + Spacing.three },
             ]}
             showsVerticalScrollIndicator={false}>
+            <Section title={t('settings.language')}>
+              <LanguageOptions />
+            </Section>
+
             <Section title={t('settings.appearanceTitle')}>
               <Text style={[styles.hint, { color: palette.textMuted }]}>{t('settings.appearanceHint')}</Text>
               <AppearancePicker

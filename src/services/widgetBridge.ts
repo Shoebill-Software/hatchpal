@@ -1,4 +1,4 @@
-import { getSpeciesConfig } from '@/data/species';
+import { localizedSpecies } from '@/i18n/species-text';
 import {
   projectedClimateLossEpoch,
   readClimate,
@@ -10,8 +10,8 @@ import {
 import { activeWish, careLogOf, prefersDryNest, WISH_WINDOW_MS } from '@/domain/nestCare';
 import { DAY_MS, weatherAt, type NestWeather } from '@/domain/nestWeather';
 import { calculateIncubationProgress, resolveEffectiveEpoch, resolvePetSnapshot } from '@/domain/timeEngine';
-import type { EggShape, PetInstance, SpeckleStyle, WishKind } from '@/domain/types';
-import { getElapsedSpan, translate, type TranslationKey } from '@/i18n';
+import type { EggShape, PetInstance, SpeciesConfig, SpeckleStyle, WishKind } from '@/domain/types';
+import { formatTemperature, getElapsedSpan, translate, type TranslationKey } from '@/i18n';
 
 export const APP_GROUP_ID = 'group.com.shoebillsoftware.hatchpal';
 export const WIDGET_PAYLOAD_KEY = 'hatchpal.widget.payload';
@@ -290,7 +290,7 @@ export function buildWidgetPayload(
   if (!pet.id) {
     return null;
   }
-  const species = getSpeciesConfig(pet.speciesId);
+  const species = localizedSpecies(pet.speciesId);
   const now = Number.isFinite(nowEpoch) ? Math.round(nowEpoch) : Date.now();
   const shell = shellOf(species);
   const nickname = displayName(pet.nickname, species.commonName);
@@ -493,7 +493,7 @@ type FrameShared = {
   hatchedDetail: string;
 };
 
-function makeFrame(pet: PetInstance, species: ReturnType<typeof getSpeciesConfig>, epoch: number, shared: FrameShared): WidgetFrame {
+function makeFrame(pet: PetInstance, species: SpeciesConfig, epoch: number, shared: FrameShared): WidgetFrame {
   const clock = resolveEffectiveEpoch(epoch, pet.lastVerifiedEpoch);
   const snapshot = resolvePetSnapshot(pet, species, epoch);
   const climate = readClimate(pet, species, clock.effectiveEpoch);
@@ -535,7 +535,7 @@ function makeFrame(pet: PetInstance, species: ReturnType<typeof getSpeciesConfig
     lossEpoch != null
       ? clampUnit(calculateIncubationProgress(pet.laidAtEpoch, lossEpoch, species.incubationDays))
       : clampUnit(snapshot.incubationProgress);
-  const temperatureText = formatTemperature(climate.temperatureCelsius);
+  const temperatureText = widgetTemperature(climate.temperatureCelsius);
   const humidityText = formatHumidity(climate.humidityPct);
   const warmthLabel = translate(WARMTH_KEY[climate.temperatureStatus]);
   const humidityLabel = translate(HUMIDITY_KEY[climate.humidityStatus]);
@@ -719,7 +719,7 @@ function pictureKey(frame: WidgetFrame): string {
   ].join('|');
 }
 
-function shellOf(species: ReturnType<typeof getSpeciesConfig>): WidgetShell {
+function shellOf(species: SpeciesConfig): WidgetShell {
   const nest = species.egg.nest;
   return {
     shape: species.egg.shape,
@@ -751,11 +751,8 @@ function parseReading(text: string): number {
   return Number.isFinite(value) ? value : 0;
 }
 
-function formatTemperature(celsius: number): string {
-  if (!Number.isFinite(celsius)) {
-    return '0.0°';
-  }
-  return `${(Math.round(celsius * 10) / 10).toFixed(1)}°`;
+function widgetTemperature(celsius: number): string {
+  return `${formatTemperature(Number.isFinite(celsius) ? Math.round(celsius * 10) / 10 : 0)}°`;
 }
 
 function formatHumidity(pct: number): string {

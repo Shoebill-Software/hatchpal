@@ -1,4 +1,7 @@
+import { de } from './de';
 import { en, type TranslationKey } from './en';
+import { es } from './es';
+import { currentLocale, type AppLocale } from './locale';
 
 export type { TranslationKey } from './en';
 
@@ -6,8 +9,10 @@ export type TranslationParams = Record<string, string | number>;
 
 export type TranslateFn = (key: TranslationKey, params?: TranslationParams) => string;
 
-export function translate(key: TranslationKey, params?: TranslationParams): string {
-  const template = en[key];
+const dictionaries = { en, de, es };
+
+export function translate(key: TranslationKey, params?: TranslationParams, locale = currentLocale()): string {
+  const template = dictionaries[locale][key];
   if (!params) {
     return template;
   }
@@ -18,6 +23,6 @@ export function translate(key: TranslationKey, params?: TranslationParams): stri
   });
 }
 
-export function createTranslator(): TranslateFn {
-  return (key, params) => translate(key, params);
+export function createTranslator(locale: AppLocale = currentLocale()): TranslateFn {
+  return (key, params) => translate(key, params, locale);
 }

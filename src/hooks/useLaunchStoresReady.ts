@@ -1,23 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 import { usePetStore } from '@/store/usePetStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { usePurchasesStore } from '@/store/usePurchasesStore';
 
 export function usePreferencesHydrated(): boolean {
-  const [preferencesReady, setPreferencesReady] = useState(() => usePreferencesStore.persist.hasHydrated());
-
-  useEffect(() => {
-    const unsubscribe = usePreferencesStore.persist.onFinishHydration(() => {
-      setPreferencesReady(true);
-    });
-    if (usePreferencesStore.persist.hasHydrated()) {
-      setPreferencesReady(true);
-    }
-    return unsubscribe;
-  }, []);
-
-  return preferencesReady;
+  const { onFinishHydration, hasHydrated } = usePreferencesStore.persist;
+  return useSyncExternalStore(onFinishHydration, hasHydrated, () => false);
 }
 
 /**

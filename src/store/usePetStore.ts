@@ -1,6 +1,7 @@
 import { persist } from 'zustand/middleware';
 import { create } from 'zustand';
 import { mmkvStateStorage } from './storage';
+import { usePreferencesStore } from './usePreferencesStore';
 import {
   PET_STORE_PERSIST_KEY,
   PET_STORE_PERSIST_VERSION,
@@ -70,6 +71,12 @@ usePetStore.subscribe((state, previous) => {
     return;
   }
   publishWidgetSnapshot(state, Date.now(), { reload: true });
+});
+
+usePreferencesStore.subscribe((state, previous) => {
+  if (state.locale !== previous.locale && usePetStore.getState().hasHydrated) {
+    publishWidgetSnapshot(usePetStore.getState(), Date.now(), { reload: true });
+  }
 });
 
 if (usePetStore.getState().hasHydrated) {

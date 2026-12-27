@@ -10,6 +10,7 @@ export default function AppTabs() {
   return (
     <NativeTabs
       backgroundColor={palette.background}
+      disableTransparentOnScrollEdge
       indicatorColor={palette.surface}
       iconColor={{ default: palette.textMuted, selected: palette.action }}
       labelStyle={{

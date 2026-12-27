@@ -18,6 +18,8 @@ import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsButton } from '@/components/SettingsMenu';
 import { Fonts, Spacing } from '@/constants/theme';
 import { caredHeartRate, displayedVitality, readClimate } from '@/domain/climateEngine';
+import { BOND_STARS, bondFromHearts, careLogOf } from '@/domain/nestCare';
+import { HEARTBEAT_START_PROGRESS } from '@/domain/timeEngine';
 import { heartbeatIntervalMs } from '@/hooks/hapticHeartbeat';
 import { useActivePet } from '@/hooks/useActivePet';
 import { useHapticHeartbeat } from '@/hooks/useHapticHeartbeat';
@@ -57,7 +59,7 @@ export default function CandlingScreen() {
     onPulse: playHeartbeat,
   });
 
-  const petId = pet && !pet.isHatched && !snapshot?.isUnviable && !isClockTampered ? pet.id : null;
+  const petId = pet && !pet.isHatched && snapshot && !snapshot.isReadyToHatch && !snapshot.isUnviable && !isClockTampered ? pet.id : null;
   useEffect(() => {
     if (!hasHydrated || !petId || peekedPet.current === petId) {
       return;
@@ -101,6 +103,9 @@ export default function CandlingScreen() {
   );
   const incubationDay = Math.min(snapshot.ageDays, species.incubationDays);
   const day = t('metric.dayOf', { day: incubationDay, total: species.incubationDays });
+  const { hearts } = careLogOf(pet);
+  const { earned, next } = bondFromHearts(hearts);
+  const goal = next === null ? t('candling.fullSky') : t('candling.nextStar', { hearts, next });
 
   return (
     <View style={[styles.flex, { paddingTop: insets.top }]}>
@@ -117,8 +122,8 @@ export default function CandlingScreen() {
           <Text style={styles.backLabel}>{t('nav.nest')}</Text>
         </Pressable>
 
-        <Text maxFontSizeMultiplier={1.15} style={styles.headerTitle}>
-          {t('candling.light')}
+        <Text maxFontSizeMultiplier={1.15} style={styles.headerTitle} accessibilityRole="header">
+          {t('nest.candleEgg')}
         </Text>
 
         <SettingsButton tint={GOLD} />
@@ -151,7 +156,7 @@ export default function CandlingScreen() {
           </Text>
         ) : null}
 
-        <View style={[styles.scene, { minHeight: Math.max(300, height * 0.46) }]}>
+        <View style={[styles.scene, { minHeight: Math.max(260, height * 0.41) }]}>
           <CandlingVisualizer
             snapshot={snapshot}
             species={species}
@@ -160,8 +165,22 @@ export default function CandlingScreen() {
           />
         </View>
 
-        <Text style={styles.prompt}>{t('candling.touch')}</Text>
-        {candlingActive ? <Text style={styles.hint}>{t('candling.feel')}</Text> : null}
+        <Text style={styles.prompt}>
+          {candlingActive
+            ? t(holding ? 'candling.listening' : 'candling.feel')
+            : t('candling.firstBeat', { percent: Math.round(HEARTBEAT_START_PROGRESS * 100) })}
+        </Text>
+
+        <View style={styles.bond} accessible accessibilityLabel={`${t('candling.constellation')}. ${t('nest.bond', { earned })}. ${goal}`}>
+          <View style={styles.stars}>
+            {BOND_STARS.map((threshold, i) => (
+              <Text key={threshold} style={{ fontSize: 21, color: i < earned ? GOLD : MUTED }}>
+                {i < earned ? '★' : '☆'}
+              </Text>
+            ))}
+          </View>
+          <Text style={styles.hint}>{next === null ? goal : `${t('candling.constellation')} · ${goal}`}</Text>
+        </View>
 
         <View style={styles.footer}>
           <Text style={styles.labKicker}>{t(candlingStageLabelKey(stage.id))}</Text>
@@ -234,6 +253,8 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.two,
   },
   headerTitle: {
+    flexShrink: 1,
+    textAlign: 'center',
     color: PAPER,
     fontFamily: Fonts?.serif,
     fontSize: 18,
@@ -242,6 +263,8 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, gap: 10 },
   identity: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 6 },
   scene: { flex: 1, minHeight: 300, borderRadius: 32, overflow: 'hidden' },
+  bond: { alignItems: 'center', gap: 2, paddingVertical: 6 },
+  stars: { flexDirection: 'row', gap: 6 },
   prompt: { color: GOLD, fontWeight: '700', fontSize: 15, textAlign: 'center', flexShrink: 1 },
   backButton: {
     flexDirection: 'row',

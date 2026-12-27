@@ -1,5 +1,5 @@
 import { SymbolView } from 'expo-symbols';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,35 +7,24 @@ import { SettingsModal } from '@/components/SettingsModal';
 import { useNestPalette } from '@/constants/nest';
 import { useTranslation } from '@/i18n';
 
-interface SettingsHostClaim {
-  id: number;
-  release: () => void;
-}
-
 interface SettingsMenuContextValue {
   visible: boolean;
   open: () => void;
   close: () => void;
-  topHostId: number | null;
-  claimHost: () => SettingsHostClaim;
+  topHostId: string | null;
+  claimHost: (id: string) => () => void;
 }
 
 const SettingsMenuContext = createContext<SettingsMenuContextValue | null>(null);
 
 export function SettingsMenuProvider({ children }: { children: ReactNode }) {
   const [visible, setVisible] = useState(false);
-  const [hostOrder, setHostOrder] = useState<number[]>([]);
-  const nextHostId = useRef(1);
+  const [hostOrder, setHostOrder] = useState<string[]>([]);
   const open = useCallback(() => setVisible(true), []);
   const close = useCallback(() => setVisible(false), []);
-  const claimHost = useCallback((): SettingsHostClaim => {
-    const id = nextHostId.current;
-    nextHostId.current += 1;
+  const claimHost = useCallback((id: string) => {
     setHostOrder((order) => [...order, id]);
-    return {
-      id,
-      release: () => setHostOrder((order) => order.filter((hostId) => hostId !== id)),
-    };
+    return () => setHostOrder((order) => order.filter((hostId) => hostId !== id));
   }, []);
   const topHostId = hostOrder.at(-1) ?? null;
   const value = useMemo<SettingsMenuContextValue>(
@@ -57,15 +46,11 @@ export function SettingsMenuProvider({ children }: { children: ReactNode }) {
  */
 export function SettingsSheetHost() {
   const { visible, close, claimHost, topHostId } = useSettings();
-  const [hostId, setHostId] = useState<number | null>(null);
+  const hostId = useId();
 
-  useEffect(() => {
-    const claim = claimHost();
-    setHostId(claim.id);
-    return claim.release;
-  }, [claimHost]);
+  useEffect(() => claimHost(hostId), [claimHost, hostId]);
 
-  if (hostId == null || hostId !== topHostId) {
+  if (hostId !== topHostId) {
     return null;
   }
 
@@ -94,6 +79,7 @@ export function SettingsButton({
 
   return (
     <Pressable
+      testID="open-settings"
       accessibilityRole="button"
       accessibilityLabel={t('settings.open')}
       onPress={open}

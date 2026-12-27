@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -120,8 +121,11 @@ export function useTutorialAnchor(targetId: TutorialTargetId | null): {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const targetRef = useRef(targetId);
   const apiRef = useRef(api);
-  targetRef.current = targetId;
-  apiRef.current = api;
+  useLayoutEffect(() => {
+    targetRef.current = targetId;
+    apiRef.current = api;
+    return () => { targetRef.current = null; };
+  }, [api, targetId]);
 
   const publish = useCallback(() => {
     const id = targetRef.current;

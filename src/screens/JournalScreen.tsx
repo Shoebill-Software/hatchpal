@@ -10,7 +10,7 @@ import { MilestoneDetailModal } from '@/components/MilestoneDetailModal';
 import { MilestoneTimeline } from '@/components/MilestoneTimeline';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SpeciesPortrait } from '@/components/portraits/SpeciesPortrait';
-import { SettingsCorner } from '@/components/SettingsMenu';
+import { SettingsButton, SettingsCorner } from '@/components/SettingsMenu';
 import { SpeciesEggArt } from '@/components/SpeciesEggArt';
 import { hexToRgba, useNestPalette, type NestPaletteTokens } from '@/constants/nest';
 import { BottomTabInset, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -56,7 +56,7 @@ export default function JournalScreen() {
   const insets = useSafeAreaInsets();
   const palette = useNestPalette();
   const { t } = useTranslation();
-  const { pet, species, snapshot, hasHydrated, nowEpoch } = useActivePet();
+  const { pet, species, snapshot, hasHydrated, nowEpoch, cradles, switchCradle } = useActivePet();
   const canExportFieldJournal = usePurchasesStore((state) => state.canExportFieldJournal);
   const recordJournalExport = usePurchasesStore((state) => state.recordJournalExport);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -88,11 +88,16 @@ export default function JournalScreen() {
     if (!species || !snapshot?.isHatched) {
       return [];
     }
-    return getWeightMarks(species, hatchEpoch, nowEpoch);
-  }, [hatchEpoch, nowEpoch, species, snapshot?.isHatched]);
+    return getWeightMarks(species, hatchEpoch, nowEpoch).map((mark) =>
+      mark.id === 'current' ? { ...mark, title: t('journal.recordedNow') } : mark
+    );
+  }, [hatchEpoch, nowEpoch, species, snapshot?.isHatched, t]);
 
-  const openMilestone = timeline.find((entry) => entry.id === openId) ?? null;
+  const openMilestone = timeline.find((entry) => entry.id === openId && entry.status !== 'upcoming') ?? null;
   const active = timeline.find((entry) => entry.status === 'active') ?? null;
+  const next = snapshot?.isUnviable || snapshot?.isReadyToHatch
+    ? null
+    : timeline.find((entry) => entry.status === 'upcoming') ?? null;
 
   const exportJournal = () => {
     if (!pet || !species || !snapshot) {
@@ -102,7 +107,7 @@ export default function JournalScreen() {
       Alert.alert(t('journal.export'), t('journal.exportLimited'));
       return;
     }
-    const current = journalExportMilestone(timeline, snapshot.currentMilestone, snapshot.isUnviable);
+    const current = journalExportMilestone(timeline, active ?? snapshot.currentMilestone, snapshot.isUnviable);
     const message = buildFieldJournalExport({
       nickname: pet.nickname,
       commonName: species.commonName,
@@ -142,7 +147,7 @@ export default function JournalScreen() {
 
   const contentPadding = {
     paddingTop: insets.top + (Platform.OS === 'web' ? Spacing.six : Spacing.three),
-    paddingBottom: insets.bottom + BottomTabInset + Spacing.five,
+    paddingBottom: insets.bottom + BottomTabInset + Spacing.six,
   };
 
   if (!pet || !species || !snapshot) {
@@ -153,7 +158,17 @@ export default function JournalScreen() {
           style={styles.flex}
           contentContainerStyle={[styles.emptyContent, contentPadding]}
           showsVerticalScrollIndicator={false}>
-          <EmptyJournal onAdopt={() => router.push('/adopt')} />
+          <EmptyJournal
+            hasCradle={cradles.length > 0}
+            onPress={() => {
+              if (cradles.length === 0) {
+                router.push('/adopt');
+                return;
+              }
+              switchCradle(0);
+              router.push('/');
+            }}
+          />
         </ScrollView>
         <SettingsCorner />
       </View>
@@ -173,7 +188,22 @@ export default function JournalScreen() {
             style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
             {t('nav.journal')}
           </Text>
-          <Text style={[styles.subtitle, { color: palette.textMuted }]}>{t('journal.subtitle')}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('journal.export')}
+            onPress={exportJournal}
+            style={({ pressed }) => [
+              styles.exportHit,
+              { backgroundColor: hexToRgba(palette.action, pressed ? 0.16 : 0.07) },
+            ]}>
+            <SymbolView
+              name={{ ios: 'square.and.arrow.up', android: 'share', web: 'share' }}
+              size={19}
+              tintColor={palette.action}
+              fallback={<Text style={[styles.exportMark, { color: palette.action }]}>↑</Text>}
+            />
+          </Pressable>
+          <SettingsButton />
         </View>
 
         {snapshot.isClockTampered ? (
@@ -194,10 +224,10 @@ export default function JournalScreen() {
           species={species}
           snapshot={snapshot}
           active={active}
-          closed={snapshot.isUnviable}
+          next={next}
           palette={palette}
           onOpenActive={openEntry}
-          onExport={exportJournal}
+          onHatch={() => router.push('/')}
         />
 
         <MilestoneTimeline milestones={timeline} closed={snapshot.isUnviable} onSelect={openEntry} />
@@ -217,7 +247,6 @@ export default function JournalScreen() {
         speciesId={species.id}
         onClose={() => setOpenId(null)}
       />
-      <SettingsCorner />
     </View>
   );
 }
@@ -227,31 +256,34 @@ function SpecimenPlate({
   species,
   snapshot,
   active,
-  closed,
+  next,
   palette,
   onOpenActive,
-  onExport,
+  onHatch,
 }: {
   pet: PetInstance;
   species: SpeciesConfig;
   snapshot: PetSnapshot;
   active: JournalMilestone | null;
-  closed: boolean;
+  next: JournalMilestone | null;
   palette: NestPaletteTokens;
   onOpenActive: (entry: JournalMilestone) => void;
-  onExport: () => void;
+  onHatch: () => void;
 }) {
   const { t } = useTranslation();
   const { width, fontScale } = useWindowDimensions();
-  const stacked = width / fontScale < 350;
+  const stacked = width / Math.max(1, fontScale) < 350;
+  const closed = snapshot.isUnviable;
   const baby = snapshot.lifeStage === 'hatchling';
   const progress = progressFraction(snapshot);
   const caption = progressCaption(snapshot, species, t);
   const portraitLabel = snapshot.isHatched
     ? t(baby ? 'showcase.a11y.baby' : 'showcase.a11y.adult', { name: species.commonName })
     : t('egg.a11y', { name: species.commonName, status: closed ? t('sanctuary.nestCold') : caption });
-  const percent = t('journal.percentValue', { percent: formatWholePercent(progress) });
-  const recorded = active ? recordedLine(active, t) : '';
+  const percent = t(snapshot.isHatched ? 'nest.maturationPercent' : 'nest.incubationPercent', {
+    percent: formatWholePercent(progress),
+  });
+  const stage = t(lifeStageLabelKey(snapshot.lifeStage));
 
   return (
     <View style={[styles.plate, { backgroundColor: palette.surface, borderColor: palette.border }]}>
@@ -288,7 +320,7 @@ function SpecimenPlate({
         </View>
 
         <View style={[styles.identityCopy, stacked && styles.stackedCopy]}>
-          <Text style={[styles.taxon, { color: palette.secondaryAction, paddingRight: stacked ? 0 : 24 }]}>
+          <Text style={[styles.taxon, stacked && styles.centered, { color: palette.optimal, paddingRight: stacked ? 0 : 24 }]}>
             {t(TAXON_KEY[species.tag])}
           </Text>
           <Text
@@ -298,7 +330,9 @@ function SpecimenPlate({
             style={[styles.nickname, stacked && styles.centered, { color: palette.text, fontFamily: Fonts?.serif }]}>
             {pet.nickname}
           </Text>
-          <Text style={[styles.commonName, stacked && styles.centered, { color: palette.text }]}>{species.commonName}</Text>
+          {pet.nickname !== species.commonName ? (
+            <Text style={[styles.commonName, stacked && styles.centered, { color: palette.text }]}>{species.commonName}</Text>
+          ) : null}
           <Text style={[styles.scientific, stacked && styles.centered, { color: palette.textMuted, fontFamily: Fonts?.serif }]}>
             {species.scientificName}
           </Text>
@@ -306,12 +340,35 @@ function SpecimenPlate({
       </View>
 
       <View style={[styles.facts, { borderColor: palette.border }]}>
-        <Fact label={t('metric.lifeStage')} value={t(lifeStageLabelKey(snapshot.lifeStage))} palette={palette} />
-        <Fact
-          label={t('journal.adoptedLabel')}
-          value={formatLocaleDate(pet.laidAtEpoch)}
-          palette={palette}
-        />
+        {active ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t('journal.current')}. ${stage}. ${active.title}`}
+            onPress={() => onOpenActive(active)}
+            style={({ pressed }) => [styles.fact, { opacity: pressed ? 0.6 : 1 }]}>
+            <Text style={[styles.factLabel, { color: palette.textMuted }]}>{t('journal.current')}</Text>
+            <View style={styles.stageLink}>
+              <Text style={[styles.factValue, { color: palette.action, fontFamily: Fonts?.serif }]}>{stage}</Text>
+              <SymbolView
+                name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+                size={13}
+                tintColor={palette.action}
+                fallback={<Text style={[styles.chevron, { color: palette.action }]}>›</Text>}
+              />
+            </View>
+          </Pressable>
+        ) : (
+          <View style={styles.fact}>
+            <Text style={[styles.factLabel, { color: palette.textMuted }]}>{t('metric.lifeStage')}</Text>
+            <Text style={[styles.factValue, { color: palette.text, fontFamily: Fonts?.serif }]}>{stage}</Text>
+          </View>
+        )}
+        <View style={styles.fact}>
+          <Text style={[styles.factLabel, { color: palette.textMuted }]}>{t('journal.adoptedLabel')}</Text>
+          <Text style={[styles.factValue, { color: palette.text, fontFamily: Fonts?.serif }]}>
+            {formatLocaleDate(pet.laidAtEpoch)}
+          </Text>
+        </View>
       </View>
 
       {closed ? (
@@ -323,7 +380,7 @@ function SpecimenPlate({
           accessible
           accessibilityRole="progressbar"
           accessibilityLabel={caption}
-          accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
+          accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100), text: percent }}
           style={styles.progressBlock}>
           <View style={styles.progressHead}>
             <Text style={[styles.progressCaption, { color: palette.text }]}>{caption}</Text>
@@ -333,80 +390,38 @@ function SpecimenPlate({
             <View
               style={[
                 styles.fill,
-                { width: `${Math.round(progress * 100)}%`, backgroundColor: palette.progressFill },
+                { width: `${progress * 100}%`, backgroundColor: palette.progressFill },
               ]}
             />
           </View>
         </View>
       )}
 
-      {active ? (
+      {snapshot.isReadyToHatch ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${t('journal.current')}. ${active.title}. ${recorded}`}
-          onPress={() => onOpenActive(active)}
-          style={({ pressed }) => [
-            styles.current,
-            { backgroundColor: hexToRgba(palette.action, pressed ? 0.14 : 0.06) },
-          ]}>
-          <View style={styles.currentCopy}>
-            <View style={styles.currentHead}>
-              <Text style={[styles.currentKicker, { color: palette.action }]}>{t('journal.current')}</Text>
-              <Text style={[styles.currentDate, { color: palette.textMuted }]}>{recorded}</Text>
-            </View>
-            <Text style={[styles.currentTitle, { color: palette.text, fontFamily: Fonts?.serif }]}>
-              {active.title}
-            </Text>
-            <Text numberOfLines={3} style={[styles.excerpt, { color: palette.textMuted, fontFamily: Fonts?.serif }]}>
-              {active.scientificSummary}
+          onPress={onHatch}
+          style={({ pressed }) => [styles.next, { backgroundColor: palette.action, opacity: pressed ? 0.85 : 1 }]}>
+          <Text style={[styles.buttonLabel, { color: palette.actionText }]}>{t('hatch.help')}</Text>
+        </Pressable>
+      ) : next ? (
+        <View style={[styles.next, { backgroundColor: hexToRgba(palette.action, 0.07) }]}>
+          <View style={styles.nextHead}>
+            <Text style={[styles.kicker, { color: palette.action }]}>{t('journal.upcoming')}</Text>
+            <Text style={[styles.nextDate, { color: palette.textMuted }]}>
+              {t('journal.expectedOn', { date: formatLocaleDate(next.unlockEpoch) })}
             </Text>
           </View>
-          <SymbolView
-            name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
-            size={14}
-            tintColor={palette.textMuted}
-            fallback={<Text style={[styles.chevron, { color: palette.textMuted }]}>›</Text>}
-          />
-        </Pressable>
+          <Text style={[styles.nextTitle, { color: palette.text, fontFamily: Fonts?.serif }]}>
+            {next.title}
+          </Text>
+        </View>
       ) : null}
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={onExport}
-        style={({ pressed }) => [
-          styles.exportHit,
-          { opacity: pressed ? 0.6 : 1 },
-        ]}>
-        <SymbolView
-          name={{ ios: 'square.and.arrow.up', android: 'share', web: 'share' }}
-          size={16}
-          tintColor={palette.action}
-          fallback={<Text style={[styles.exportMark, { color: palette.action }]}>↑</Text>}
-        />
-        <Text style={[styles.exportLabel, { color: palette.action }]}>{t('journal.export')}</Text>
-      </Pressable>
     </View>
   );
 }
 
-function Fact({
-  label,
-  value,
-  palette,
-}: {
-  label: string;
-  value: string;
-  palette: NestPaletteTokens;
-}) {
-  return (
-    <View style={styles.fact}>
-      <Text style={[styles.factLabel, { color: palette.textMuted }]}>{label}</Text>
-      <Text style={[styles.factValue, { color: palette.text, fontFamily: Fonts?.serif }]}>{value}</Text>
-    </View>
-  );
-}
-
-function EmptyJournal({ onAdopt }: { onAdopt: () => void }) {
+function EmptyJournal({ hasCradle, onPress }: { hasCradle: boolean; onPress: () => void }) {
   const palette = useNestPalette();
   const { t } = useTranslation();
 
@@ -428,17 +443,19 @@ function EmptyJournal({ onAdopt }: { onAdopt: () => void }) {
       <Text
         accessibilityRole="header"
         style={[styles.emptyTitle, { color: palette.text, fontFamily: Fonts?.serif }]}>
-        {t('journal.emptyTitle')}
+        {t(hasCradle ? 'journal.subtitle' : 'journal.emptyTitle')}
       </Text>
-      <Text style={[styles.emptyBody, { color: palette.textMuted }]}>{t('journal.emptyBody')}</Text>
+      {!hasCradle ? <Text style={[styles.emptyBody, { color: palette.textMuted }]}>{t('journal.emptyBody')}</Text> : null}
       <Pressable
         accessibilityRole="button"
-        onPress={onAdopt}
+        onPress={onPress}
         style={({ pressed }) => [
           styles.button,
           { backgroundColor: palette.action, opacity: pressed ? 0.85 : 1 },
         ]}>
-        <Text style={[styles.buttonLabel, { color: palette.actionText }]}>{t('nest.adoptEgg')}</Text>
+        <Text style={[styles.buttonLabel, { color: palette.actionText }]}>
+          {t(hasCradle ? 'candling.backToNest' : 'nest.adoptEgg')}
+        </Text>
       </Pressable>
     </View>
   );
@@ -449,10 +466,14 @@ function progressFraction(snapshot: PetSnapshot): number {
   if (!Number.isFinite(value)) {
     return 0;
   }
-  return Math.min(1, Math.max(0, value));
+  // Rounding should never announce a hatch or adulthood before it actually happens.
+  return value >= 1 ? 1 : Math.min(0.99, Math.max(0, value));
 }
 
 function progressCaption(snapshot: PetSnapshot, species: SpeciesConfig, t: TranslateFn): string {
+  if (snapshot.isReadyToHatch) {
+    return t('widget.ready');
+  }
   if (!snapshot.isHatched) {
     return t('metric.dayOf', {
       day: snapshot.ageDays,
@@ -463,11 +484,6 @@ function progressCaption(snapshot: PetSnapshot, species: SpeciesConfig, t: Trans
     return t('metric.mature');
   }
   return formatPostHatchAge(snapshot.postHatchAgeDays, t);
-}
-
-function recordedLine(entry: JournalMilestone, t: TranslateFn): string {
-  const date = formatLocaleDate(entry.unlockEpoch);
-  return entry.status === 'upcoming' ? t('journal.expectedOn', { date }) : t('journal.unlockedOn', { date });
 }
 
 const styles = StyleSheet.create({
@@ -490,24 +506,25 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   header: {
-    gap: 6,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    gap: Spacing.two,
   },
   kicker: {
+    maxWidth: '100%',
     fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 2,
+    letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
   title: {
-    paddingRight: 44,
+    flexGrow: 1,
+    flexBasis: 172,
+    maxWidth: '100%',
     fontSize: 36,
     lineHeight: 42,
     fontWeight: '700',
-  },
-  subtitle: {
-    fontSize: 16,
-    lineHeight: 23,
-    maxWidth: 460,
   },
   banner: {
     borderWidth: 1,
@@ -601,6 +618,7 @@ const styles = StyleSheet.create({
   fact: {
     flexGrow: 1,
     flexBasis: 120,
+    minHeight: 44,
     gap: 3,
   },
   factLabel: {
@@ -608,9 +626,15 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   factValue: {
+    flexShrink: 1,
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '600',
+  },
+  stageLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
   },
   progressBlock: {
     padding: Spacing.three,
@@ -618,9 +642,11 @@ const styles = StyleSheet.create({
   },
   progressHead: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'baseline',
     justifyContent: 'space-between',
-    gap: Spacing.two,
+    columnGap: Spacing.two,
+    rowGap: Spacing.one,
   },
   progressCaption: {
     flexShrink: 1,
@@ -629,6 +655,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   progressPercent: {
+    maxWidth: '100%',
     fontSize: 15,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
@@ -642,17 +669,11 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: 4,
   },
-  current: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
+  next: {
     padding: Spacing.three,
-  },
-  currentCopy: {
-    flex: 1,
     gap: 6,
   },
-  currentHead: {
+  nextHead: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
@@ -660,22 +681,13 @@ const styles = StyleSheet.create({
     columnGap: Spacing.two,
     rowGap: 2,
   },
-  currentKicker: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
-  currentTitle: {
+  nextTitle: {
     fontSize: 21,
     lineHeight: 26,
     fontWeight: '600',
   },
-  excerpt: {
-    fontSize: 16,
-    lineHeight: 23,
-  },
-  currentDate: {
+  nextDate: {
+    maxWidth: '100%',
     fontSize: 13,
     lineHeight: 18,
   },
@@ -685,23 +697,15 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   exportHit: {
-    minHeight: 52,
-    flexDirection: 'row',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
   },
   exportMark: {
     fontSize: 16,
     fontWeight: '700',
-  },
-  exportLabel: {
-    flexShrink: 1,
-    textAlign: 'center',
-    fontSize: 15,
-    fontWeight: '600',
   },
   empty: {
     alignItems: 'center',

@@ -12,7 +12,7 @@ import {
 } from '@/domain/nestCare';
 import type { CareEvent, CareResult, PetInstance, SpeciesConfig } from '@/domain/types';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
-import { useTranslation } from '@/i18n';
+import { formatTemperature, useTranslation } from '@/i18n';
 import {
   WISH_GRANTED_CUE,
   broodLanded,
@@ -91,9 +91,11 @@ export function useNestCare({
   const [heartPulse, setHeartPulse] = useState(0);
 
   const petRef = useRef(pet);
-  petRef.current = pet;
   const enabledRef = useRef(enabled);
-  enabledRef.current = enabled;
+  useLayoutEffect(() => {
+    petRef.current = pet;
+    enabledRef.current = enabled;
+  }, [pet, enabled]);
   const broodingRef = useRef(false);
   const noticeId = useRef(0);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -136,23 +138,15 @@ export function useNestCare({
     broodingRef.current = false;
   }, [stop]);
 
-  const releaseHeldCare = useCallback(() => {
-    silenceCare();
-    setSoaking(false);
-    setBrooding(false);
-    setLullabyTaps(0);
-    setNotice(null);
-  }, [silenceCare]);
-
+  const active = enabled && nestAcceptsCare(pet);
   useLayoutEffect(() => {
-    return () => {
-      silenceCare();
-    };
-  }, [pet.id, silenceCare]);
+    return silenceCare;
+  }, [active, pet.id, silenceCare]);
 
-  const [carePetId, setCarePetId] = useState(pet.id);
-  if (carePetId !== pet.id) {
-    setCarePetId(pet.id);
+  const activeId = active ? pet.id : null;
+  const [carePetId, setCarePetId] = useState(activeId);
+  if (carePetId !== activeId) {
+    setCarePetId(activeId);
     setSoaking(false);
     setBrooding(false);
     setLullabyTaps(0);
@@ -163,21 +157,12 @@ export function useNestCare({
     setHeartPulse(0);
   }
 
-  const hatched = pet.isHatched;
-  const status = pet.status;
   useEffect(() => {
-    if (enabled && nestAcceptsCare({ isHatched: hatched, status })) {
-      return;
-    }
-    releaseHeldCare();
-  }, [enabled, hatched, releaseHeldCare, status]);
-
-  useEffect(() => {
-    if (!soundEnabled || !brooding || !enabled || !nestAcceptsCare({ isHatched: hatched, status })) {
+    if (!soundEnabled || !brooding || !active) {
       return;
     }
     loop('ember_loop');
-  }, [brooding, enabled, hatched, loop, soundEnabled, status]);
+  }, [active, brooding, loop, soundEnabled]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => {
@@ -267,7 +252,7 @@ export function useNestCare({
         return;
       }
       void triggerCareRelease(careReleaseFeel(result.brood));
-      const temp = species.temperatureTargetCelsius.toFixed(1);
+      const temp = formatTemperature(species.temperatureTargetCelsius);
       const tone: CareNoticeTone = perfect ? 'great' : result.brood === 'cozy' ? 'good' : 'warn';
       announce(t(`care.brood.${result.brood}`, { temp }), tone);
     },
@@ -329,9 +314,9 @@ export function useNestCare({
     if (!careOpen()) {
       return;
     }
-    signalTutorial('egg_taps');
     const now = Date.now();
     taps.current = [...taps.current.filter((at) => now - at <= LULLABY_SPAN_MS), now];
+    signalTutorial('egg_taps', String(taps.current.length));
     clearTimer(tapTimer);
     if (taps.current.length < LULLABY_TAPS) {
       setLullabyTaps(taps.current.length);
@@ -339,6 +324,7 @@ export function useNestCare({
         tapTimer.current = null;
         taps.current = [];
         setLullabyTaps(0);
+        signalTutorial('egg_taps', '0');
       }, LULLABY_SPAN_MS);
       return;
     }

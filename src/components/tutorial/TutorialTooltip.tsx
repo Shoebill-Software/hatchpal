@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -19,7 +19,6 @@ import { ImpactFeedbackStyle, triggerImpact } from '@/services/hapticFeedback';
 
 import { Pip } from './Pip';
 import { placeTutorialCard, type SpotlightHole } from './spotlightGeometry';
-import { useTypewriter } from './useTypewriter';
 
 const MOVE = { duration: SPOTLIGHT_MOVE_MS, easing: Easing.out(Easing.cubic) };
 
@@ -69,7 +68,8 @@ export function TutorialTooltip({
   const { t } = useTranslation();
   const isLast = index >= total - 1;
   const [cardHeight, setCardHeight] = useState(200);
-  const typed = useTypewriter(body, { instant: reduceMotion });
+  const compact = screenWidth < 390 || screenHeight < 740;
+  const maxHeight = screenHeight - insets.top - Math.max(insets.bottom, bottomClearance) - 20;
   const placement = placeTutorialCard({
     hole,
     screenWidth,
@@ -86,7 +86,6 @@ export function TutorialTooltip({
   const cardWidth = useSharedValue(placement.width);
   const opacity = useSharedValue(0);
   const placed = useRef(false);
-  const [hopKey, setHopKey] = useState(0);
 
   useEffect(() => {
     const duration = reduceMotion || !placed.current ? 0 : MOVE.duration;
@@ -97,10 +96,6 @@ export function TutorialTooltip({
     placed.current = true;
   }, [cardWidth, left, opacity, placement.left, placement.top, placement.width, reduceMotion, top]);
 
-  useEffect(() => {
-    setHopKey((key) => key + 1);
-  }, [body]);
-
   const position = useAnimatedStyle(() => ({
     top: top.value,
     left: left.value,
@@ -109,107 +104,76 @@ export function TutorialTooltip({
   }));
 
   const advance = () => {
-    if (!typed.done) {
-      typed.finish();
-      return;
-    }
     void triggerImpact(ImpactFeedbackStyle.Light);
     onNext();
   };
 
-  const passTouches = waiting || passThrough;
+  const nextLabel = t(isLast ? 'nest.candleEgg' : 'tutorial.next');
 
   return (
     <Animated.View
-      pointerEvents={passTouches ? 'box-none' : 'auto'}
+      pointerEvents={passThrough ? 'box-none' : 'auto'}
       onLayout={(event) => {
         const height = event.nativeEvent.layout.height;
         if (height > 1) {
           setCardHeight((current) => (Math.abs(current - height) > 0.5 ? height : current));
         }
       }}
-      style={[styles.card, position, { backgroundColor: palette.surface, borderColor: hexToRgba(step.rim, 0.55) }]}>
+      style={[styles.card, position, { maxHeight, backgroundColor: palette.surface, borderColor: hexToRgba(step.rim, 0.55) }]}>
       {placement.showCaret ? (
         <Caret placement={placement.placement} left={placement.caretLeft} fill={palette.surface} border={hexToRgba(step.rim, 0.55)} />
       ) : null}
-      <Pressable
-        accessible={false}
-        pointerEvents={passTouches ? 'none' : 'auto'}
-        onPress={typed.done ? undefined : typed.finish}
-        style={styles.content}>
+      <ScrollView key={step.id} style={{ flexShrink: 1 }} contentContainerStyle={styles.content}>
         <View style={styles.speaker}>
-          <View style={[styles.avatar, { backgroundColor: hexToRgba(step.rim, 0.16) }]}>
+          {!compact && <View style={[styles.avatar, { backgroundColor: hexToRgba(step.rim, 0.16) }]}>
             <Pip
               size={62}
               mood={mood}
-              talking={!typed.done}
               reduceMotion={reduceMotion}
-              hopKey={hopKey}
+              hopKey={index * 2 + (waiting ? 1 : 2)}
               accessibilityLabel={t('welcome.pipA11y')}
             />
-          </View>
+          </View>}
           <View style={styles.copy}>
-            <Text maxFontSizeMultiplier={1.25} style={[styles.title, { color: palette.text, fontFamily: Fonts.serif }]}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.25} style={[styles.title, { color: palette.text, fontFamily: Fonts.serif }]}>
               {title}
             </Text>
-            <View>
-              <Text maxFontSizeMultiplier={1.3} style={[styles.body, styles.ghost]} accessibilityElementsHidden>
-                {body}
-              </Text>
-              <Text
-                accessibilityLabel={body}
-                accessibilityLiveRegion="polite"
-                maxFontSizeMultiplier={1.3}
-                style={[styles.body, styles.typed, { color: palette.textMuted }]}>
-                {typed.shown}
-              </Text>
-            </View>
+            <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.3} style={[styles.body, { color: palette.textMuted }]}>
+              {body}
+            </Text>
           </View>
         </View>
-      </Pressable>
+      </ScrollView>
 
       <View pointerEvents="box-none" style={styles.footer}>
-        <View
-          pointerEvents="none"
-          accessible
-          accessibilityLabel={t('tutorial.step', { current: index + 1, total })}
-          style={styles.dots}>
-          {Array.from({ length: total }, (_, dot) => (
-            <View
-              key={dot}
-              style={[
-                styles.dot,
-                dot === index ? styles.dotActive : null,
-                { backgroundColor: dot <= index ? step.rim : palette.border },
-              ]}
-            />
-          ))}
-        </View>
-        {isLast ? null : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('tutorial.skip')}
-            onPress={onSkip}
-            hitSlop={10}
-            style={({ pressed }) => [styles.skip, { opacity: pressed ? 0.6 : 1 }]}>
-            <Text maxFontSizeMultiplier={1.2} style={[styles.skipLabel, { color: palette.textMuted }]}>
-              {t('tutorial.skip')}
-            </Text>
-          </Pressable>
-        )}
-        {waiting ? (
+        <Text accessibilityLabel={t('tutorial.step', { current: index + 1, total })}
+          style={{ fontWeight: '700', color: palette.textMuted }} maxFontSizeMultiplier={1.15}>
+          {index + 1}/{total}
+        </Text>
+        <View style={{ flex: 1 }} />
+        <Pressable
+          testID="tour-skip"
+          accessibilityRole="button"
+          onPress={onSkip}
+          style={({ pressed }) => [styles.skip, { opacity: pressed ? 0.6 : 1 }]}>
+          <Text maxFontSizeMultiplier={1.2} style={[styles.skipLabel, { color: palette.textMuted }]}>
+            {t(isLast ? 'tutorial.done' : 'tutorial.skip')}
+          </Text>
+        </Pressable>
+        {waiting && progress ? (
           <YourTurn tint={step.rim} progress={progress} reduceMotion={reduceMotion} />
         ) : (
           <Pressable
+            testID="tour-next"
             accessibilityRole="button"
-            accessibilityLabel={isLast ? t('tutorial.done') : t('tutorial.next')}
+            accessibilityLabel={nextLabel}
             onPress={advance}
             style={({ pressed }) => [
               styles.pill,
               { backgroundColor: palette.action, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
             ]}>
             <Text maxFontSizeMultiplier={1.2} style={[styles.pillLabel, { color: palette.actionText }]}>
-              {isLast ? t('tutorial.done') : t('tutorial.next')}
+              {nextLabel}
             </Text>
           </Pressable>
         )}
@@ -343,39 +307,16 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     fontWeight: '400',
   },
-  ghost: {
-    opacity: 0,
-  },
-  typed: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-  },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 14,
-  },
-  dots: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  dotActive: {
-    width: 16,
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
   skip: {
-    minHeight: 44,
+    minHeight: 48,
+    flexShrink: 1,
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
@@ -384,25 +325,27 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   pill: {
-    minHeight: 44,
-    paddingHorizontal: 22,
+    minHeight: 48,
+    flexShrink: 1,
+    paddingHorizontal: 14,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pillLabel: {
+    textAlign: 'center',
     fontSize: 15,
     fontWeight: '700',
     letterSpacing: 0.2,
   },
   turn: {
     minHeight: 44,
-    paddingHorizontal: 16,
+    paddingHorizontal: 10,
     borderRadius: 999,
     borderWidth: 1.5,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 5,
   },
   turnLabel: {
     fontSize: 14,

@@ -5,15 +5,17 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { NestPalette } from '@/constants/nest';
+import { LanguageWelcome } from '@/components/language-choice';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsMenuProvider } from '@/components/SettingsMenu';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLaunchStoresReady } from '@/hooks/useLaunchStoresReady';
-import { I18nProvider, useTranslation } from '@/i18n';
+import { DEFAULT_LOCALE, I18nProvider, useTranslation } from '@/i18n';
+import { usePreferencesStore } from '@/store/usePreferencesStore';
 
 SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({
-  duration: 720,
+  duration: 280,
   fade: true,
 });
 
@@ -22,18 +24,19 @@ const PAPER = NestPalette.light.background;
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const locale = usePreferencesStore((state) => state.locale);
   const canvas = colorScheme === 'dark' ? OBSIDIAN : PAPER;
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: canvas }}>
-      <I18nProvider>
-        <RootNavigator />
+      <I18nProvider locale={locale ?? DEFAULT_LOCALE}>
+        <RootNavigator needsLanguage={locale === null} />
       </I18nProvider>
     </GestureHandlerRootView>
   );
 }
 
-function RootNavigator() {
+function RootNavigator({ needsLanguage }: { needsLanguage: boolean }) {
   const colorScheme = useColorScheme();
   const { t } = useTranslation();
   const dark = colorScheme === 'dark';
@@ -55,6 +58,10 @@ function RootNavigator() {
       cancelAnimationFrame(frame);
     };
   }, [ready]);
+
+  // Don't mount Pip's timers, route redirects or the nest behind the language choice.
+  if (!ready) return null;
+  if (needsLanguage) return <LanguageWelcome />;
 
   return (
     <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>

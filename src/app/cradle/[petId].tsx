@@ -1,5 +1,5 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect } from 'react';
 
 import { usePetStore } from '@/store/usePetStore';
 
@@ -17,20 +17,16 @@ function firstParam(value: string | string[] | undefined): string | null {
 export default function CradleLinkScreen() {
   const params = useLocalSearchParams<{ petId?: string | string[] }>();
   const hasHydrated = usePetStore((state) => state.hasHydrated);
-  const [focused, setFocused] = useState(false);
   const petId = firstParam(params.petId);
+  const needsFocus = usePetStore((state) => Boolean(petId && state.pets[petId] && state.activePetId !== petId));
 
   useLayoutEffect(() => {
-    if (!hasHydrated) {
-      return;
-    }
-    if (petId && usePetStore.getState().pets[petId]) {
+    if (hasHydrated && petId && needsFocus) {
       usePetStore.getState().setActivePet(petId);
     }
-    setFocused(true);
-  }, [hasHydrated, petId]);
+  }, [hasHydrated, needsFocus, petId]);
 
-  if (!hasHydrated || !focused) {
+  if (!hasHydrated || needsFocus) {
     return null;
   }
 

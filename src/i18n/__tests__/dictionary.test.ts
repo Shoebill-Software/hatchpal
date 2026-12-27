@@ -1,17 +1,48 @@
 import { SPECIES_REGISTRY } from '@/data/species';
 
 import { en, type TranslationKey } from '../en';
-import { formatAgo, getElapsedSpan } from '../format';
-import { APP_LOCALE } from '../locale';
+import { de } from '../de';
+import { es } from '../es';
+import { formatAgo, formatTemperature, getElapsedSpan } from '../format';
+import { DEFAULT_LOCALE } from '../locale';
+import { localizedSpecies, speciesText } from '../species-text';
 import { createTranslator, translate } from '../translate';
 
-describe('English dictionary', () => {
-  it('locks the app locale to English and rejects empty copy', () => {
-    expect(APP_LOCALE).toBe('en');
+describe('App dictionaries', () => {
+  it('defaults to English and rejects empty copy', () => {
+    expect(DEFAULT_LOCALE).toBe('en');
     const keys = Object.keys(en) as TranslationKey[];
     expect(keys.length).toBeGreaterThan(0);
     for (const key of keys) {
       expect(en[key].trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(['de', 'es'] as const)('covers every label, token and species stage in %s', (locale) => {
+    const dictionary = { de, es }[locale];
+    expect(Object.keys(dictionary).sort()).toEqual(Object.keys(en).sort());
+    const tokens = (text: string) => (text.match(/\{\{\w+\}\}/g) ?? []).sort();
+    for (const key of Object.keys(en) as TranslationKey[]) {
+      expect(dictionary[key].trim()).not.toBe('');
+      expect({ key, tokens: tokens(dictionary[key]) }).toEqual({ key, tokens: tokens(en[key]) });
+    }
+    const t = createTranslator(locale);
+    expect(t('metric.dayOf', { day: 4, total: 10 })).toBe(locale === 'de' ? 'Tag 4 von 10' : 'Día 4 de 10');
+    expect(formatTemperature(37.5, locale)).toBe('37,5');
+    for (const base of Object.values(SPECIES_REGISTRY)) {
+      const copy = speciesText[base.id][locale];
+      expect(copy.milestones).toHaveLength(base.milestones.length);
+      const profile = localizedSpecies(base.id, locale);
+      expect(profile.commonName).toBe(copy.name);
+      expect(profile.scientificName).toBe(base.scientificName);
+      expect(profile.egg.description).not.toBe(base.egg.description);
+      profile.milestones.forEach((stage, i) => {
+        const { title, scientificSummary, ...biology } = stage;
+        expect(title.trim().length).toBeGreaterThan(0);
+        expect(scientificSummary).not.toBe(base.milestones[i].scientificSummary);
+        expect(base.milestones[i]).toMatchObject(biology);
+      });
+      expect(localizedSpecies(base.id, 'en')).toBe(base);
     }
   });
 
@@ -35,9 +66,7 @@ describe('English dictionary', () => {
     expect(translate('hatch.tapToAssist')).toBe('Tap to assist');
     expect(translate('metric.lifeStage')).toBe('Life Stage');
     expect(translate('stage.hatchling')).toBe('Hatchling');
-    expect(translate('nest.unviableBody')).toBe(
-      'The embryo did not survive the prolonged climate drop.'
-    );
+    expect(translate('nest.unviableBody')).toContain('12 hours');
     expect(translate('sanctuary.title')).toBe('Sanctuary');
     expect(translate('nav.journal')).toBe('Field Journal');
     expect(translate('journal.completed')).toBe('Completed');
@@ -73,8 +102,8 @@ describe('English dictionary', () => {
     expect(translate('settings.privacyHint')).toContain('local notifications');
     expect(translate('metric.ageDay', { day: 3 })).toBe('Day 3');
     expect(translate('tutorial.step', { current: 2, total: 5 })).toBe('Step 2 of 5');
-    expect(translate('tutorial.heart.body')).toContain('Day 3');
-    expect(translate('tutorial.heart.body')).toContain('None');
+    expect(translate('tutorial.candle.body', { percent: 10 })).toContain('10%');
+    expect(translate('tutorial.candle.body')).not.toMatch(/switch|slide/i);
     expect(translate('tutorial.hello.title', { name: 'Pebble' })).toBe('Meet Pebble!');
     expect(translate('tutorial.mist.dryNest')).toContain('dry nest');
     expect(translate('care.wishGranted', { hearts: 3 })).toBe('Wish granted! ♥ 3');
@@ -101,7 +130,7 @@ describe('English dictionary', () => {
     expect(translate('wish.perfect_brood', { temp: '37.5' })).toBe('Brood me to exactly 37.5°?');
     expect(translate('wish.perfect_mist', { humidity: 60 })).toBe('A perfect mist to 60%, please!');
     expect(translate('wish.lullaby')).toBe('Sing to me! Tap my shell 3 times.');
-    expect(translate('wish.peek')).toContain('candle');
+    expect(translate('wish.peek')).toContain('peek inside');
     expect(translate('wish.sweet_spot')).toContain('green');
     expect(translate('wish.hoursCompact', { count: 6 })).toBe('6h');
     expect(translate('wish.minutesCompact', { count: 12 })).toBe('12m');
@@ -123,7 +152,7 @@ describe('English dictionary', () => {
     expect(translate('widget.temper.chilly')).toBe('A shiver');
     expect(translate('widget.temper.strike')).toBe('On strike');
     expect(translate('widget.wish.lullaby')).toBe('Sing to me');
-    expect(translate('widget.wish.peek')).toBe('Candle me');
+    expect(translate('widget.wish.peek')).toBe('Peek inside');
     expect(translate('widget.clutch', { index: 2, count: 3 })).toBe('Nest 2 of 3');
   });
 

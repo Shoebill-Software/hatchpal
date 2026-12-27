@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PixelRatio, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { Canvas, Fill, Group, Image, Mask, Path, RadialGradient, useTexture } from '@shopify/react-native-skia';
+import { Canvas, Fill, Group, Image, useTexture } from '@shopify/react-native-skia';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import {
@@ -56,22 +56,13 @@ export function CandlingVisualizer({ snapshot, species, bpm = 0, onHold }: Candl
   const drift = useSharedValue(0);
   const flutter = useSharedValue(0);
   const pulse = useSharedValue(0);
-  const lamp = useSharedValue({ x: 0, y: 0 });
-  const focus = useSharedValue(0);
-  const scan = Gesture.Pan()
-    .minDistance(0)
-    .onBegin(({ x, y }) => {
-      lamp.value = { x, y };
-      focus.value = withTiming(1, { duration: 160 });
-      scheduleOnRN(onHold, true);
-    })
-    .onUpdate(({ x, y }) => {
-      lamp.value = { x, y };
-    })
-    .onFinalize(() => {
-      focus.value = withTiming(0, { duration: 220 });
-      scheduleOnRN(onHold, false);
-    });
+  // The backdrop already transilluminates the whole shell. Only a deliberate
+  // hold starts the pulse; a swipe remains available to scroll the field note.
+  const listen = Gesture.LongPress()
+    .enabled(bpm > 0)
+    .minDuration(180)
+    .onStart(() => scheduleOnRN(onHold, true))
+    .onFinalize(() => scheduleOnRN(onHold, false));
 
   useEffect(() => {
     if (reduceMotion) {
@@ -219,7 +210,7 @@ export function CandlingVisualizer({ snapshot, species, bpm = 0, onHold }: Candl
   );
 
   return (
-    <GestureDetector gesture={scan}>
+    <GestureDetector gesture={listen}>
       <View
         collapsable={false}
         onLayout={handleLayout}
@@ -227,7 +218,7 @@ export function CandlingVisualizer({ snapshot, species, bpm = 0, onHold }: Candl
         accessible
         accessibilityRole="image"
         accessibilityLabel={t('candling.chamberLabel')}
-        accessibilityHint={t('candling.chamberActive')}>
+        accessibilityHint={t(bpm > 0 ? 'candling.feel' : 'candling.chamberActive')}>
         <Canvas style={styles.canvas}>
           {layout && anatomy ? (
             <Group>
@@ -253,24 +244,6 @@ export function CandlingVisualizer({ snapshot, species, bpm = 0, onHold }: Candl
                   heartGlow,
                 }}
               />
-              <Group opacity={focus}>
-                <Mask
-                  mask={
-                    <Fill>
-                      <RadialGradient
-                        c={lamp}
-                        r={layout.rx * 1.15}
-                        colors={['transparent', '#000000']}
-                        positions={[0.25, 1]}
-                      />
-                    </Fill>
-                  }>
-                  <Path path={layout.path} color={palette.body} opacity={0.65 + stage.crowding * 0.2} />
-                </Mask>
-                <Path path={layout.path} blendMode="screen">
-                  <RadialGradient c={lamp} r={layout.rx * 0.72} colors={['rgba(255,220,130,0.26)', 'transparent']} />
-                </Path>
-              </Group>
             </Group>
           ) : null}
         </Canvas>

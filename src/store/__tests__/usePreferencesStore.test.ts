@@ -63,6 +63,24 @@ describe('Preferences store', () => {
     expect(store.getState()).not.toHaveProperty('localeOverride');
   });
 
+  it('chooses a language before Pip and preserves it through replay and relaunch', () => {
+    const storage = createMemoryStateStorage();
+    const first = createPreferencesStoreApi({ storage });
+    expect(first.getState().locale).toBeNull();
+    first.getState().setLocale('de');
+    expect(first.getState().hasSeenWelcome).toBe(false);
+    first.getState().skipAllTutorials();
+    const restored = createPreferencesStoreApi({ storage });
+    expect(restored.getState().locale).toBe('de');
+    restored.getState().setLocale('es');
+    expect(restored.getState().hasSeenWelcome).toBe(true);
+    restored.getState().replayTutorial();
+    expect(createPreferencesStoreApi({ storage }).getState().locale).toBe('es');
+    expect(sanitizePreferences({ locale: 'fr' }).locale).toBeNull();
+    expect(migratePreferences({ hasSeenWelcome: true }, 5).locale).toBe('en');
+    expect(migratePreferences({ hasSeenWelcome: false }, 5).locale).toBeNull();
+  });
+
   it('updates and persists sensory toggles', () => {
     const storage = createMemoryStateStorage();
     const first = createPreferencesStoreApi({ storage });
@@ -272,7 +290,7 @@ describe('Preferences store', () => {
   it('keeps skip, finish, and replay across a relaunch', () => {
     const storage = createMemoryStateStorage();
     const cold = createPreferencesStoreApi({ storage });
-    expect(beat(cold.getState(), { ...openNest, hasPet: false, incubating: false })).toBe('quiet');
+    expect(beat(cold.getState(), { ...openNest, hasPet: false, incubating: false })).toBe('welcome');
     expect(beat(cold.getState(), { ...openNest, surface: 'hatchery', hasPet: false, incubating: false })).toBe('welcome');
 
     cold.getState().completeWelcome();

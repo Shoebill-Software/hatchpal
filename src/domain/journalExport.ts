@@ -1,3 +1,5 @@
+import { translate } from '@/i18n/translate';
+
 export interface FieldJournalExport {
   nickname: string;
   commonName: string;
@@ -46,13 +48,14 @@ export function journalExportMilestone(
 export function buildFieldJournalExport(entry: FieldJournalExport): string {
   const laid = Number.isFinite(entry.laidAtEpoch)
     ? new Date(entry.laidAtEpoch).toISOString().slice(0, 10)
-    : 'unknown';
+    : translate('journal.unknownDate');
+  const age = translate(entry.ageDays === 1 ? 'time.day' : 'time.days', { count: entry.ageDays });
   const lines = [
-    'HatchPal Field Journal',
+    `HatchPal ${translate('nav.journal')}`,
     `${entry.nickname} · ${entry.commonName}`,
     entry.scientificName,
-    `Laid ${laid}`,
-    `Age ${entry.ageDays} days · ${entry.lifeStage}`,
+    translate('journal.laid', { date: laid }),
+    `${translate('metric.age')} ${age} · ${entry.lifeStage}`,
     '',
     entry.milestoneTitle,
     entry.milestoneSummary,

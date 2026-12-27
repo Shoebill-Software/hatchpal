@@ -9,7 +9,7 @@ import type { JournalMilestone } from '@/domain/milestones';
 import type { AudioMilestoneTrigger, CandlingFeatures, DevelopmentStage, SpeciesId } from '@/domain/types';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
-import { formatBiologicalDay, formatWholePercent, useTranslation } from '@/i18n';
+import { formatBiologicalDay, formatLocaleDate, formatWholePercent, useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n/en';
 import { ImpactFeedbackStyle, triggerImpact } from '@/services/hapticFeedback';
 import type { SoundEffectId } from '@/services/soundCues';
@@ -24,7 +24,8 @@ export interface MilestoneDetailModalProps {
 export function MilestoneDetailModal({ milestone, speciesId, visible, onClose }: MilestoneDetailModalProps) {
   const palette = useNestPalette();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { height, width, fontScale } = useWindowDimensions();
+  const compact = width / Math.max(fontScale, 1) < 380;
   const { t } = useTranslation();
   const { play } = useSoundEffects();
   const reduceMotion = useReduceMotion();
@@ -82,17 +83,25 @@ export function MilestoneDetailModal({ milestone, speciesId, visible, onClose }:
           {milestone ? (
             <ScrollView
               style={styles.scroll}
-              contentContainerStyle={styles.content}
-              showsVerticalScrollIndicator={false}
+              contentContainerStyle={[styles.content, compact && styles.compactContent]}
               bounces>
               <View style={styles.titleBlock}>
-                <Text style={[styles.kicker, { color: palette.secondaryAction }]}>
-                  {t(phaseKey(milestone.stage))}
-                </Text>
+                <View style={styles.metadata}>
+                  <Text style={[styles.kicker, { color: palette.optimal }]}>
+                    {t(phaseKey(milestone.stage))}
+                  </Text>
+                  <Text style={[styles.recorded, { color: palette.textMuted }]}>
+                    {t('journal.unlockedOn', { date: formatLocaleDate(milestone.unlockEpoch) })}
+                  </Text>
+                </View>
                 <Text accessibilityRole="header" style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
                   {milestone.title}
                 </Text>
               </View>
+
+              <Text selectable style={[styles.body, { color: palette.text, fontFamily: Fonts?.serif }]}>
+                {milestone.scientificSummary}
+              </Text>
 
               <View style={[styles.figure, { backgroundColor: palette.background, borderColor: palette.border }]}>
                 <MilestoneDiagram
@@ -103,17 +112,6 @@ export function MilestoneDetailModal({ milestone, speciesId, visible, onClose }:
                 />
                 <Text style={[styles.caption, { color: palette.textMuted }]}>{t('journal.diagram')}</Text>
               </View>
-
-              <Text accessibilityRole="header" style={[styles.sectionLabel, { color: palette.text }]}>
-                {t('journal.scientificObservation')}
-              </Text>
-              <Text selectable style={[styles.body, { color: palette.text, fontFamily: Fonts?.serif }]}>
-                {milestone.scientificSummary}
-              </Text>
-
-              {milestone.duringIncubation && milestone.candling ? (
-                <CandlingReadout candling={milestone.candling} />
-              ) : null}
 
               {soundId ? (
                 <Pressable
@@ -140,6 +138,10 @@ export function MilestoneDetailModal({ milestone, speciesId, visible, onClose }:
                   {t('journal.noSample')}
                 </Text>
               )}
+
+              {milestone.duringIncubation && milestone.candling ? (
+                <CandlingReadout candling={milestone.candling} compact={compact} />
+              ) : null}
             </ScrollView>
           ) : null}
         </View>
@@ -148,7 +150,7 @@ export function MilestoneDetailModal({ milestone, speciesId, visible, onClose }:
   );
 }
 
-function CandlingReadout({ candling }: { candling: CandlingFeatures }) {
+function CandlingReadout({ candling, compact }: { candling: CandlingFeatures; compact: boolean }) {
   const palette = useNestPalette();
   const { t } = useTranslation();
 
@@ -182,8 +184,11 @@ function CandlingReadout({ candling }: { candling: CandlingFeatures }) {
         {rows.map((row, index) => (
           <View
             key={row.label}
+            accessible
+            accessibilityLabel={`${row.label}: ${row.value}`}
             style={[
               styles.readoutRow,
+              compact && styles.stackedRow,
               index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border } : null,
             ]}>
             <Text style={[styles.readoutLabel, { color: palette.textMuted }]}>{row.label}</Text>
@@ -266,6 +271,9 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: Spacing.three,
   },
+  compactContent: {
+    padding: Spacing.three,
+  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -295,6 +303,19 @@ const styles = StyleSheet.create({
   titleBlock: {
     gap: Spacing.one,
   },
+  metadata: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    columnGap: Spacing.two,
+    rowGap: Spacing.one,
+  },
+  recorded: {
+    maxWidth: '100%',
+    fontSize: 14,
+    lineHeight: 20,
+  },
   title: {
     fontSize: 28,
     lineHeight: 34,
@@ -323,7 +344,6 @@ const styles = StyleSheet.create({
   body: {
     fontSize: 17,
     lineHeight: 26,
-    marginTop: -6,
   },
   readout: {
     gap: Spacing.two,
@@ -343,11 +363,15 @@ const styles = StyleSheet.create({
     columnGap: Spacing.two,
     rowGap: Spacing.one,
   },
+  stackedRow: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    flexWrap: 'nowrap',
+  },
   readoutLabel: {
     fontSize: 14,
     lineHeight: 20,
-    flexGrow: 1,
-    flexBasis: 124,
+    maxWidth: '100%',
   },
   readoutValue: {
     fontSize: 15,

@@ -1,4 +1,5 @@
 import { getSpeciesConfig } from '@/data/species';
+import { localizedSpecies } from '@/i18n/species-text';
 import type { PetInstance } from '@/domain/types';
 import { incubationAlertsOpen, selectUpcomingMilestoneAlerts } from '@/services/milestoneSchedule';
 
@@ -61,7 +62,7 @@ export function syncNotificationsForStoredPets(pets: readonly PetInstance[]): Pr
       return;
     }
     const alerts = incubating.flatMap((pet) =>
-      selectUpcomingMilestoneAlerts(pet, getSpeciesConfig(pet.speciesId), now)
+      selectUpcomingMilestoneAlerts(pet, localizedSpecies(pet.speciesId), now)
     );
     await notifications.replaceScheduledAlerts(alerts);
   });

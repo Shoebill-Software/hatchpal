@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -30,8 +30,9 @@ import {
   prefersDryNest,
 } from '@/domain/nestCare';
 import type { SpeciesConfig } from '@/domain/types';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useTranslation } from '@/i18n';
+import { formatTemperature, useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n/en';
 import type { TranslateFn } from '@/i18n/translate';
 import { ImpactFeedbackStyle, triggerImpact, triggerSelection } from '@/services/hapticFeedback';
@@ -47,11 +48,6 @@ const HUMIDITY_STATUS_KEY: Record<HumidityStatus, TranslationKey> = {
   dry: 'climate.dry',
   humid: 'climate.humid',
 };
-
-const SWEET = '#3EAD78';
-const ATTENTION = '#E2B15C';
-const EMBER = '#F2A33A';
-const DEW = '#6FB3D2';
 
 /** Dial span below and above the target. The top end is the brood ceiling. */
 const TEMPERATURE_BELOW = 5;
@@ -95,7 +91,7 @@ export function describeClimate(
   species: SpeciesConfig,
   t: TranslateFn
 ): string | null {
-  const temp = species.temperatureTargetCelsius.toFixed(1);
+  const temp = formatTemperature(species.temperatureTargetCelsius);
   const humidity = String(Math.round(species.humidityTargetPct));
   const moistureMatters = requiresMoistureCare(species);
   if (climate.temper === 'on_strike') {
@@ -171,10 +167,14 @@ export function ClimateControls({
 }: ClimateControlsProps) {
   const palette = useNestPalette();
   const { t } = useTranslation();
+  const dark = useColorScheme() === 'dark';
+  const ember = dark ? '#FFC365' : '#A9550A';
+  const dew = dark ? '#8BD6F5' : '#146B91';
   const reduceMotion = useReduceMotion();
   const target = species.temperatureTargetCelsius;
-  const tempScale = temperatureScale(species);
-  const mistScale = humidityScale(species);
+  const temperature = formatTemperature(target);
+  const tempScale = useMemo(() => temperatureScale(species), [species]);
+  const mistScale = useMemo(() => humidityScale(species), [species]);
 
   const [liveCelsius, setLiveCelsius] = useState<number | null>(null);
   const hold = useRef<BroodHold | null>(null);
@@ -184,20 +184,21 @@ export function ClimateControls({
 
   const brooding = liveCelsius != null;
   const shownCelsius = liveCelsius ?? climate.temperatureCelsius;
+  const reading = formatTemperature(shownCelsius);
 
   useEffect(() => {
     if (hold.current) {
       return;
     }
-    tempUnit.value = withTiming(toUnit(climate.temperatureCelsius, tempScale), { duration: 380 });
-  }, [brooding, climate.temperatureCelsius, tempScale.max, tempScale.min, tempUnit]);
+    tempUnit.value = withTiming(toUnit(climate.temperatureCelsius, tempScale), { duration: reduceMotion ? 0 : 380 });
+  }, [brooding, climate.temperatureCelsius, reduceMotion, tempScale, tempUnit]);
 
   useEffect(() => {
     mistUnit.value = withTiming(toUnit(climate.humidityPct, mistScale), {
       duration: reduceMotion ? 0 : SOAK_MS,
       easing: Easing.out(Easing.cubic),
     });
-  }, [climate.humidityPct, mistScale.max, mistScale.min, mistUnit, reduceMotion]);
+  }, [climate.humidityPct, mistScale, mistUnit, reduceMotion]);
 
   const stopFrames = useCallback(() => {
     const current = hold.current;
@@ -274,6 +275,7 @@ export function ClimateControls({
   const warmthSweet = Math.abs(shownCelsius - target) <= TEMPERATURE_TOLERANCE_CELSIUS;
   const mistSweet = climate.humidityStatus === 'optimal';
   const dryNest = prefersDryNest(species);
+  const peekLabel = t('nest.candleEgg');
   const perfectMist = mistPerfectBand(species);
   const humidityTarget = species.humidityTargetPct;
   const aside = describeClimate(climate, species, t);
@@ -291,9 +293,9 @@ export function ClimateControls({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('climate.a11y.temperature', {
-              value: shownCelsius.toFixed(1),
+              value: reading,
               status: t(TEMPERATURE_STATUS_KEY[climate.temperatureStatus]),
-              target: target.toFixed(1),
+              target: temperature,
             })}
             accessibilityHint={t('care.holdToBrood')}
             accessibilityActions={[{ name: 'activate', label: t('care.broodAction') }]}
@@ -315,27 +317,38 @@ export function ClimateControls({
                 toUnit(target - BROOD_PERFECT_CELSIUS, tempScale),
                 toUnit(target + BROOD_PERFECT_CELSIUS, tempScale),
               ]}
-              tint={EMBER}
+              tint={ember}
               sweet={warmthSweet}
               active={brooding}>
-              <SunGlyph color={EMBER} />
+              <SunGlyph color={ember} />
             </CareDial>
-            <Readout
-              sweet={warmthSweet}
-              value={`${shownCelsius.toFixed(1)}°C`}
-              color={brooding ? palette.text : palette.textMuted}
-            />
+            <Readout sweet={warmthSweet} value={`${reading}°C`} />
             <Caption text={brooding ? t('care.releaseInGreen') : t('care.holdToBrood')} highlight={brooding} />
           </Pressable>
         </TutorialAnchor>
 
-        <Pressable accessibilityRole="button" accessibilityHint={t('nest.candleHint')}
-          onPress={onPeek} style={({ pressed }) => [styles.peek, { backgroundColor: palette.action, opacity: pressed ? 0.78 : 1 }]}>
-          <CandleEggGlyph color={palette.actionText} />
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={[styles.peekLabel, { color: palette.actionText }]}>
-            {t('nest.candleEgg')}
-          </Text>
-        </Pressable>
+        <TutorialAnchor targetId={NEST_ANCHOR.peek} style={{ flex: 1.05 }}>
+          <Pressable
+            testID="peek-inside"
+            accessibilityRole="button"
+            accessibilityLabel={peekLabel}
+            accessibilityHint={t('nest.candleHint')}
+            onPress={onPeek}
+            style={({ pressed }) => [
+              styles.peek,
+              { backgroundColor: palette.action, opacity: pressed ? 0.82 : 1 },
+            ]}>
+            <PeekGlyph color={palette.actionText} accent={palette.action} />
+            <Text
+              numberOfLines={peekLabel.includes(' ') ? 2 : 1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              maxFontSizeMultiplier={1.3}
+              style={[styles.peekLabel, { color: palette.actionText }]}>
+              {peekLabel}
+            </Text>
+          </Pressable>
+        </TutorialAnchor>
         <TutorialAnchor targetId={NEST_ANCHOR.mistControl} style={styles.anchor}>
           <Pressable
             accessibilityRole="button"
@@ -350,7 +363,6 @@ export function ClimateControls({
             onPress={dryNest ? undefined : onSpritz}
             style={({ pressed }) => [
               styles.control,
-              dryNest ? styles.controlDisabled : null,
               { transform: [{ scale: !dryNest && pressed ? 0.93 : 1 }] },
             ]}>
             <CareDial
@@ -360,12 +372,12 @@ export function ClimateControls({
                 toUnit(humidityTarget + HUMIDITY_TOLERANCE_PCT, mistScale),
               ]}
               perfect={[toUnit(humidityTarget - perfectMist, mistScale), toUnit(humidityTarget + perfectMist, mistScale)]}
-              tint={DEW}
+              tint={dryNest ? palette.textMuted : dew}
               sweet={mistSweet}
               active={soaking}>
-              <DropGlyph color={DEW} />
+              <DropGlyph color={dryNest ? palette.textMuted : dew} disabled={dryNest} />
             </CareDial>
-            <Readout sweet={mistSweet} value={`${Math.round(shownHumidity)}%`} color={palette.textMuted} />
+            <Readout sweet={mistSweet} value={`${Math.round(shownHumidity)}%`} />
             <Caption
               text={soaking ? t('care.soaking') : dryNest ? t('care.prefersDry') : t('care.tapToSpritz')}
               highlight={soaking}
@@ -381,7 +393,6 @@ export function ClimateControls({
             exiting={reduceMotion ? undefined : FadeOut.duration(160)}
             accessibilityLiveRegion="polite"
             maxFontSizeMultiplier={1.3}
-            numberOfLines={2}
             style={[styles.aside, notice ? styles.notice : null, { color: lineColor }]}>
             {line}
           </Animated.Text>
@@ -471,6 +482,8 @@ function CareDial({
   children: ReactNode;
 }) {
   const palette = useNestPalette();
+  const { height, width } = useWindowDimensions();
+  const size = height < 720 || width < 350 ? 60 : DIAL;
   const needleProps = useAnimatedProps(() => {
     const angle = ((DIAL_START_DEG + DIAL_SWEEP_DEG * unit.value) * Math.PI) / 180;
     return {
@@ -480,8 +493,8 @@ function CareDial({
   });
 
   return (
-    <View style={styles.dial}>
-      <Svg width={DIAL} height={DIAL} style={StyleSheet.absoluteFill}>
+    <View style={[styles.dial, { width: size, height: size, marginBottom: -size * 0.09 }]}>
+      <Svg width={size} height={size} viewBox={`0 0 ${DIAL} ${DIAL}`} style={StyleSheet.absoluteFill}>
         <Path d={dialArc(0, 1)} stroke={palette.border} strokeWidth={3} strokeLinecap="round" fill="none" />
         <Path
           d={dialArc(band[0], band[1])}
@@ -503,8 +516,8 @@ function CareDial({
         style={[
           styles.glyph,
           {
-            borderColor: active ? tint : palette.border,
-            backgroundColor: hexToRgba(tint, active ? 0.24 : 0.1),
+            borderColor: active ? tint : hexToRgba(tint, 0.28),
+            backgroundColor: hexToRgba(tint, active ? 0.22 : 0.1),
           },
         ]}>
         {children}
@@ -513,14 +526,16 @@ function CareDial({
   );
 }
 
-function Readout({ sweet, value, color }: { sweet: boolean; value: string; color: string }) {
+function Readout({ sweet, value }: { sweet: boolean; value: string }) {
+  const palette = useNestPalette();
   return (
     <View style={styles.readout}>
-      <View style={[styles.dot, { backgroundColor: sweet ? SWEET : ATTENTION }]} />
+      <View style={[styles.dot, { backgroundColor: sweet ? palette.optimal : palette.warning }]} />
       <Text
         numberOfLines={1}
+        adjustsFontSizeToFit
         maxFontSizeMultiplier={1.2}
-        style={[styles.value, { color }]}>
+        style={[styles.value, { color: palette.text }]}>
         {value}
       </Text>
     </View>
@@ -531,71 +546,61 @@ function Caption({ text, highlight }: { text: string; highlight: boolean }) {
   const palette = useNestPalette();
   return (
     <Text
-      numberOfLines={1}
-      maxFontSizeMultiplier={1.15}
+      maxFontSizeMultiplier={1.3}
       style={[styles.caption, { color: highlight ? palette.text : palette.textMuted }]}>
       {text}
     </Text>
   );
 }
 
-function CandleEggGlyph({ color }: { color: string }) {
+function PeekGlyph({ color, accent }: { color: string; accent: string }) {
   return (
-    <Svg width={44} height={44} viewBox="0 0 44 44" accessibilityElementsHidden>
-      <Circle cx={22} cy={23} r={17} fill={color} opacity={0.14} />
+    <Svg width={48} height={42} viewBox="0 0 48 42" accessibilityElementsHidden>
       <Path
-        d="M22 7 C15 7 11.5 16.5 11.5 23.5 C11.5 31 15.8 36 22 36 C28.2 36 32.5 31 32.5 23.5 C32.5 16.5 29 7 22 7 Z"
-        fill={color}
-        opacity={0.22}
-        stroke={color}
-        strokeWidth={2}
-      />
-      <Path
-        d="M15.5 14 Q22 17 28.5 14"
+        d="M3 24 Q12 11 23 11 Q34 11 43 24 Q34 37 23 37 Q12 37 3 24Z"
         fill="none"
         stroke={color}
-        strokeWidth={1.3}
-        strokeLinecap="round"
-        opacity={0.75}
+        strokeWidth={3}
+        strokeLinejoin="round"
       />
-      <Circle cx={22} cy={24.5} r={4.5} fill={color} opacity={0.85} />
-      <Path
-        d="M22 20 V17 M26 24.5 H29 M18 24.5 H15 M25 21.5 L27 19.5 M19 27.5 L17 29.5"
-        stroke={color}
-        strokeWidth={1.3}
-        strokeLinecap="round"
-        opacity={0.8}
-      />
+      <Circle cx={23} cy={24} r={8} fill={color} />
+      <Circle cx={25.5} cy={21.5} r={2.5} fill={accent} />
+      <Path d="M39 0 Q40 7 46 8 Q40 9 39 16 Q38 9 32 8 Q38 7 39 0Z" fill={color} />
+      <Path d="M10 5 L11.5 8.5 L15 10 L11.5 11.5 L10 15 L8.5 11.5 L5 10 L8.5 8.5Z" fill={color} />
     </Svg>
   );
 }
 
 function SunGlyph({ color }: { color: string }) {
-  const rays = [0, 45, 90, 135, 180, 225, 270, 315].map((angle) => {
-    const rad = (angle * Math.PI) / 180;
-    const inner = 6.4;
-    const outer = 9.2;
-    return `M ${(12 + Math.cos(rad) * inner).toFixed(2)} ${(12 + Math.sin(rad) * inner).toFixed(2)} L ${(12 + Math.cos(rad) * outer).toFixed(2)} ${(12 + Math.sin(rad) * outer).toFixed(2)}`;
-  });
-
   return (
-    <Svg width={22} height={22} viewBox="0 0 24 24">
-      <Circle cx="12" cy="12" r="3.3" stroke={color} strokeWidth={1.35} fill="none" />
-      {rays.map((d) => (
-        <Path key={d} d={d} stroke={color} strokeWidth={1.35} strokeLinecap="round" />
-      ))}
+    <Svg width={26} height={26} viewBox="0 0 24 24">
+      <Circle cx="12" cy="12" r="4.4" stroke={color} strokeWidth={1.8} fill={color} fillOpacity={0.25} />
+      <Path
+        d="M12 1.5V4 M12 20V22.5 M1.5 12H4 M20 12H22.5 M4.5 4.5L6.5 6.5 M17.5 17.5L19.5 19.5 M4.5 19.5L6.5 17.5 M17.5 6.5L19.5 4.5"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+      />
     </Svg>
   );
 }
 
-function DropGlyph({ color }: { color: string }) {
+function DropGlyph({ color, disabled }: { color: string; disabled: boolean }) {
   return (
-    <Svg width={22} height={22} viewBox="0 0 24 24">
+    <Svg width={26} height={26} viewBox="0 0 24 24">
       <Path
-        d="M12 3.4 C12 3.4 6.4 10.2 6.4 14.4 C6.4 17.8 8.9 20.4 12 20.4 C15.1 20.4 17.6 17.8 17.6 14.4 C17.6 10.2 12 3.4 12 3.4 Z"
+        d="M12 2 Q5 10 5 14.5 A7 7 0 1 0 19 14.5 Q19 10 12 2Z"
         stroke={color}
-        strokeWidth={1.35}
+        strokeWidth={1.8}
         strokeLinejoin="round"
+        fill={color}
+        fillOpacity={0.2}
+      />
+      <Path
+        d={disabled ? 'M3 3L21 21' : 'M8.5 14 Q8.5 17 11 18'}
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
         fill="none"
       />
     </Svg>
@@ -613,33 +618,38 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     width: '100%',
-    alignItems: 'center',
-    justifyContent: 'space-evenly',
+    alignItems: 'stretch',
     borderWidth: 1,
-    borderRadius: 30,
-    paddingVertical: 10,
+    borderRadius: 28,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
   },
-  peek: { alignItems: 'center', justifyContent: 'center', minHeight: 106, width: '31%', borderRadius: 24, gap: 2 },
-  peekLabel: { fontSize: 13, fontWeight: '800' },
+  peek: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    flex: 1,
+    borderRadius: 21,
+    gap: 7,
+    paddingHorizontal: 5,
+    paddingVertical: 8,
+  },
+  peekLabel: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
   anchor: {
-    width: '34%',
+    flex: 1,
   },
   control: {
+    flexGrow: 1,
     alignItems: 'center',
+    paddingHorizontal: 3,
     gap: 3,
   },
-  controlDisabled: {
-    opacity: 0.45,
-  },
   dial: {
-    width: DIAL,
-    height: DIAL,
     alignItems: 'center',
     justifyContent: 'center',
   },
   glyph: {
-    width: 46,
-    height: 46,
+    width: '64%',
+    height: '64%',
     borderRadius: 23,
     borderWidth: 1,
     alignItems: 'center',
@@ -651,33 +661,36 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   dot: {
-    width: 5,
-    height: 5,
+    width: 6,
+    height: 6,
     borderRadius: 3,
   },
   value: {
-    fontSize: 14,
+    flexShrink: 1,
+    fontSize: 15,
     fontWeight: '700',
     letterSpacing: 0.2,
     fontVariant: ['tabular-nums'],
   },
   caption: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 15,
     fontWeight: '600',
+    textAlign: 'center',
+    minHeight: 30,
   },
   lineSlot: {
-    minHeight: 32,
+    minHeight: 25,
     justifyContent: 'center',
   },
   aside: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontStyle: 'italic',
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '500',
     textAlign: 'center',
-    maxWidth: 300,
+    paddingHorizontal: 4,
   },
   notice: {
-    fontStyle: 'normal',
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

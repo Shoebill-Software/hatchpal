@@ -1,6 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,21 +17,19 @@ import { PipTip } from '@/components/tutorial/PipTip';
 import { useHatcheryWelcome } from '@/components/tutorial/useHatcheryWelcome';
 import { WelcomeIntro } from '@/components/tutorial/WelcomeIntro';
 import { Fonts } from '@/constants/theme';
-import { listSpeciesConfigs } from '@/data/species';
 import { speciesMatchingFilter, type RosterFilter } from '@/data/species/roster';
 import { adoptionIntent, type AdoptionIntent } from '@/domain/cradleCapacity';
 import { isReserveSpecies, type KeeperMilestone } from '@/domain/keeperRewards';
-import type { DifficultyTag, RosterTag, SpeciesConfig, SpeciesId } from '@/domain/types';
+import { SPECIES_IDS, type DifficultyTag, type RosterTag, type SpeciesConfig, type SpeciesId } from '@/domain/types';
 import { useActivePet } from '@/hooks/useActivePet';
 import { KEEPER_PROGRESS_KEY, useKeeperAccess } from '@/hooks/useKeeperMilestones';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n/en';
+import { localizedSpecies } from '@/i18n/species-text';
 import type { TranslateFn } from '@/i18n/translate';
 import { ImpactFeedbackStyle, triggerImpact } from '@/services/hapticFeedback';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
-
-const SPECIES = listSpeciesConfigs();
 
 const TAG_LABEL: Record<RosterTag, TranslationKey> = {
   galliform: 'taxon.galliform',
@@ -56,7 +55,9 @@ export default function AdoptionScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const allSpecies = useMemo(() => SPECIES_IDS.map((id) => localizedSpecies(id, locale)), [locale]);
+  const reduceMotion = useReduceMotion();
   const params = useLocalSearchParams<{
     adding?: string | string[];
     speciesId?: string | string[];
@@ -72,15 +73,15 @@ export default function AdoptionScreen() {
   const speciesParam = Array.isArray(params.speciesId) ? params.speciesId[0] : params.speciesId;
   const adding = addingParam === '1';
   const intent = adoptionIntent({ adding, hasPet: pet != null });
-  const requested = SPECIES.find((species) => species.id === speciesParam);
-  const [selectedId, setSelectedId] = useState<SpeciesId>(requested?.id ?? SPECIES[0]?.id ?? 'silkie_chicken');
+  const requested = allSpecies.find((species) => species.id === speciesParam);
+  const [selectedId, setSelectedId] = useState<SpeciesId>(requested?.id ?? SPECIES_IDS[0]);
   const [filter, setFilter] = useState<RosterFilter>('all');
   const [browse, setBrowse] = useState(false);
   const [availableOnly, setAvailableOnly] = useState(false);
   const routed = useRef(false);
   const compact = height < 700;
 
-  const roster = useMemo(() => speciesMatchingFilter(SPECIES, filter), [filter]);
+  const roster = useMemo(() => speciesMatchingFilter(allSpecies, filter), [allSpecies, filter]);
   const selected = roster.find((species) => species.id === selectedId) ?? roster[0] ?? null;
   const index = selected ? roster.findIndex((species) => species.id === selected.id) : -1;
 
@@ -99,7 +100,7 @@ export default function AdoptionScreen() {
     router.replace('/');
   };
 
-  const openId = (id: SpeciesId) => {
+  const openId = useCallback((id: SpeciesId) => {
     if (routed.current) {
       return;
     }
@@ -109,16 +110,22 @@ export default function AdoptionScreen() {
       pathname: '/showcase',
       params: { speciesId: id, replacing: intent === 'replace' ? '1' : '0', adding: intent === 'add' ? '1' : '0' },
     });
-  };
+  }, [intent, router]);
 
-  const step = (delta: 1 | -1) => {
+  const openSelected = useCallback(() => {
+    if (selected) {
+      openId(selected.id);
+    }
+  }, [openId, selected]);
+
+  const step = useCallback((delta: 1 | -1) => {
     const next = roster[index + delta];
     if (!next) {
       return;
     }
     void triggerImpact(ImpactFeedbackStyle.Light);
     setSelectedId(next.id);
-  };
+  }, [index, roster]);
 
   const choose = (id: SpeciesId) => {
     if (selected && id === selected.id) {
@@ -150,7 +157,6 @@ export default function AdoptionScreen() {
             </View>
             <Text
               accessibilityRole="header"
-              numberOfLines={1}
               maxFontSizeMultiplier={1.15}
               style={[styles.headerTitle, { fontFamily: Fonts?.serif, color: palette.ink }]}>
               {t(adoptionTitleKey(intent))}
@@ -170,36 +176,63 @@ export default function AdoptionScreen() {
               <SettingsButton tint={palette.ink} />
             </View>
           </View>
-          <TaxonFilterBar
-            value={filter}
-            onChange={(next) => {
-              const choices = speciesMatchingFilter(SPECIES, next);
-              setSelectedId(choices.find(({ id }) => id === selectedId)?.id ?? choices[0]?.id ?? selectedId);
-              setFilter(next);
-            }}
-          />
-        </View>
-
-        <View style={styles.stageSlot}>
-          {selected ? (
-            <HatcheryStage
-              species={selected}
-              canGoBack={index > 0}
-              canGoForward={index < roster.length - 1}
-              locked={!isAvailable(selected.id)}
-              onOpen={() => openId(selected.id)}
-              onStep={step}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+            <TaxonFilterBar
+              value={filter}
+              onChange={(next) => {
+                const choices = speciesMatchingFilter(allSpecies, next);
+                setSelectedId(choices.find(({ id }) => id === selectedId)?.id ?? choices[0]?.id ?? selectedId);
+                setFilter(next);
+              }}
             />
-          ) : null}
+          </ScrollView>
         </View>
 
-        {selected ? <SpeciesPlate species={selected} compact={compact} /> : null}
-        <ClutchRail
-          species={roster}
-          selectedId={selected?.id ?? selectedId}
-          isLocked={(id) => !isAvailable(id)}
-          onSelect={choose}
-        />
+        <ScrollView contentContainerStyle={styles.selection} alwaysBounceVertical={false}>
+          <View style={styles.stageSlot}>
+            {selected ? (
+              <HatcheryStage
+                species={selected}
+                canGoBack={index > 0}
+                canGoForward={index < roster.length - 1}
+                locked={!isAvailable(selected.id)}
+                onOpen={openSelected}
+                onStep={step}
+              />
+            ) : null}
+            {([-1, 1] as const).map((delta) =>
+              roster[index + delta] ? (
+                <Pressable
+                  key={delta}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(delta < 0 ? 'adoption.previousEgg' : 'adoption.nextEgg')}
+                  onPress={() => step(delta)}
+                  style={({ pressed }) => [
+                    styles.step,
+                    delta < 0 ? { left: 8 } : { right: 8 },
+                    { backgroundColor: palette.ground, opacity: pressed ? 0.6 : 0.9 },
+                  ]}>
+                  <SymbolView
+                    name={delta < 0
+                      ? { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' }
+                      : { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+                    tintColor={palette.ink}
+                    size={18}
+                    fallback={<Text style={[styles.closeGlyph, { color: palette.ink }]}>{delta < 0 ? '‹' : '›'}</Text>}
+                  />
+                </Pressable>
+              ) : null
+            )}
+          </View>
+
+          {selected ? <SpeciesPlate species={selected} compact={compact} /> : null}
+          <ClutchRail
+            species={roster}
+            selectedId={selected?.id ?? selectedId}
+            isLocked={(id) => !isAvailable(id)}
+            onSelect={choose}
+          />
+        </ScrollView>
 
         <View style={styles.dock}>
           <Pressable
@@ -207,17 +240,13 @@ export default function AdoptionScreen() {
             accessibilityLabel={t('adoption.study')}
             accessibilityHint={t('adoption.openDossier')}
             disabled={!selected}
-            onPress={() => {
-              if (selected) {
-                openId(selected.id);
-              }
-            }}
+            onPress={openSelected}
             style={({ pressed }) => [
               styles.study,
               {
                 backgroundColor: palette.amber,
                 opacity: pressed ? 0.88 : 1,
-                transform: [{ scale: pressed ? 0.985 : 1 }],
+                transform: [{ scale: pressed && !reduceMotion ? 0.985 : 1 }],
               },
             ]}>
             <Text maxFontSizeMultiplier={1.15} style={[styles.studyLabel, { color: palette.amberInk }]}>
@@ -225,8 +254,13 @@ export default function AdoptionScreen() {
             </Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => setBrowse(true)} style={styles.browseButton}>
-            <Text style={[styles.browseLabel, { color: palette.amber }]}>
-              {t('adoption.allSpecies', { count: SPECIES.length })}
+            <SymbolView
+              name={{ ios: 'square.grid.2x2', android: 'grid_view', web: 'grid_view' }}
+              size={16}
+              tintColor={palette.amber}
+            />
+            <Text maxFontSizeMultiplier={1.2} style={[styles.browseLabel, { color: palette.amber }]}>
+              {t('adoption.allSpecies', { count: allSpecies.length })}
             </Text>
           </Pressable>
           {!compact || intent !== 'begin' || (selected && !isAvailable(selected.id)) ? (
@@ -239,7 +273,7 @@ export default function AdoptionScreen() {
       <PipTip />
       <Modal
         visible={browse}
-        animationType="slide"
+        animationType={reduceMotion ? 'none' : 'slide'}
         presentationStyle="pageSheet"
         onRequestClose={() => setBrowse(false)}>
         <View style={[styles.root, { backgroundColor: palette.ground, paddingTop: 18 }]}>
@@ -267,7 +301,7 @@ export default function AdoptionScreen() {
             </Pressable>
           </View>
           <FlatList
-            data={SPECIES.filter((item) => !availableOnly || isAvailable(item.id)).sort(
+            data={allSpecies.filter((item) => !availableOnly || isAvailable(item.id)).sort(
               (a, b) => a.incubationDays - b.incubationDays
             )}
             numColumns={2}
@@ -277,7 +311,8 @@ export default function AdoptionScreen() {
             renderItem={({ item }) => (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${item.commonName}, ${t('adoption.incubates', { days: item.incubationDays })}${isAvailable(item.id) ? '' : `, ${t('adoption.locked')}`}`}
+                accessibilityState={{ selected: selected?.id === item.id }}
+                accessibilityLabel={`${item.commonName}, ${t('adoption.incubates', { days: item.incubationDays.toLocaleString(locale) })}${isAvailable(item.id) ? '' : `, ${t('adoption.locked')}`}`}
                 onPress={() => {
                   setFilter('all');
                   setSelectedId(item.id);
@@ -286,7 +321,11 @@ export default function AdoptionScreen() {
                 }}
                 style={({ pressed }) => [
                   styles.tile,
-                  { opacity: pressed ? 0.7 : 1, backgroundColor: `rgba(${palette.veil},0.055)` },
+                  {
+                    opacity: pressed ? 0.7 : 1,
+                    backgroundColor: `rgba(${palette.veil},0.055)`,
+                    borderColor: selected?.id === item.id ? palette.amber : 'transparent',
+                  },
                 ]}>
                 <View style={styles.tileFigure}>
                   <GrowthSilhouette
@@ -304,9 +343,9 @@ export default function AdoptionScreen() {
                     <EggLockBadge size={18} />
                   </View>
                 ) : null}
-                <Text style={[styles.tileLabel, { color: palette.ink }]}>{item.commonName}</Text>
+                <Text maxFontSizeMultiplier={1.25} style={[styles.tileLabel, { color: palette.ink }]}>{item.commonName}</Text>
                 <Text style={[styles.caption, { color: palette.quiet }]}>
-                  {t('adoption.incubates', { days: item.incubationDays })}
+                  {t('adoption.incubates', { days: item.incubationDays.toLocaleString(locale) })}
                 </Text>
               </Pressable>
             )}
@@ -357,7 +396,7 @@ function adoptionCaption(
 }
 
 function SpeciesPlate({ species, compact }: { species: SpeciesConfig; compact: boolean }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const reduceMotion = useReduceMotion();
   const palette = useHatcheryPalette();
   const { width } = useWindowDimensions();
@@ -389,13 +428,13 @@ function SpeciesPlate({ species, compact }: { species: SpeciesConfig; compact: b
   return (
     <Animated.View style={[styles.plate, fade]}>
       <Text
-        numberOfLines={1}
         maxFontSizeMultiplier={1.15}
         style={[styles.taxon, { color: palette.scheme === 'dark' ? atmosphere.rim : atmosphere.low }]}>
         {t(TAG_LABEL[species.tag])}
       </Text>
       <Text
-        numberOfLines={1}
+        accessibilityRole="header"
+        accessibilityLiveRegion="polite"
         maxFontSizeMultiplier={1.2}
         style={[
           styles.common,
@@ -409,19 +448,18 @@ function SpeciesPlate({ species, compact }: { species: SpeciesConfig; compact: b
         {species.commonName}
       </Text>
       <Text
-        numberOfLines={1}
         maxFontSizeMultiplier={1.15}
         style={[styles.scientific, { fontFamily: Fonts?.serif, color: palette.muted }]}>
         {species.scientificName}
       </Text>
       {compact ? null : (
-        <Text numberOfLines={2} maxFontSizeMultiplier={1.15} style={[styles.shell, { color: palette.muted }]}>
+        <Text maxFontSizeMultiplier={1.15} style={[styles.shell, { color: palette.muted }]}>
           {species.egg.description}
         </Text>
       )}
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.commitment, { color: palette.quiet }]}>
+      <Text maxFontSizeMultiplier={1.15} style={[styles.commitment, { color: palette.amber }]}>
         {t('adoption.commitment', {
-          days: species.incubationDays,
+          days: species.incubationDays.toLocaleString(locale),
           care: t(DIFFICULTY_LABEL[species.showcase.difficultyTag]),
         })}
       </Text>
@@ -447,6 +485,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: 48,
     paddingHorizontal: 8,
+  },
+  filters: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   side: {
     width: 72,
@@ -482,12 +524,24 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     fontWeight: '600',
   },
+  selection: {
+    flexGrow: 1,
+  },
   stageSlot: {
-    flex: 1,
-    minHeight: 0,
+    flexGrow: 1,
+    minHeight: 164,
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',
+    justifyContent: 'center',
+  },
+  step: {
+    position: 'absolute',
+    height: 44,
+    width: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   plate: {
     width: '100%',
@@ -499,6 +553,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   taxon: {
+    textAlign: 'center',
     fontSize: 11,
     fontWeight: '600',
     letterSpacing: 2.8,
@@ -541,11 +596,14 @@ const styles = StyleSheet.create({
   },
   study: {
     minHeight: 54,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
   studyLabel: {
+    textAlign: 'center',
     fontSize: 16,
     fontWeight: '600',
     letterSpacing: 0.2,
@@ -555,9 +613,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  browseButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  browseLabel: { fontSize: 15, fontWeight: '700' },
-  tile: { width: '47%', margin: '1.5%', padding: 10, borderRadius: 24, alignItems: 'center', gap: 4 },
+  browseButton: { minHeight: 44, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  browseLabel: { flexShrink: 1, textAlign: 'center', fontSize: 15, fontWeight: '700' },
+  tile: { width: '47%', margin: '1.5%', padding: 10, borderWidth: 1.5, borderRadius: 24, alignItems: 'center', gap: 4 },
   tileFigure: { width: 88, height: 78, alignItems: 'center', justifyContent: 'center' },
   tileLabel: { fontSize: 15, textAlign: 'center', fontWeight: '700' },
   lock: { position: 'absolute', right: 10, top: 10 },

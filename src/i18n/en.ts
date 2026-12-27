@@ -1,12 +1,9 @@
-import { speciesEn } from '@/data/species/catalogCopy';
-
 export const en = {
   'nav.nest': 'Nest',
   'nav.candling': 'Candling',
   'nav.adoption': 'Adoption',
   'nav.journal': 'Field Journal',
   'nav.sanctuary': 'Sanctuary',
-  'nav.docs': 'Docs',
 
   'common.hatchpal': 'HatchPal',
   'common.bpm': 'BPM',
@@ -18,7 +15,7 @@ export const en = {
   'metric.humidity': 'Relative Humidity',
   'metric.dayOf': 'Day {{day}} of {{total}}',
   'metric.spanOf': '{{day}} of {{total}}',
-  'metric.none': 'None',
+  'metric.none': 'Not yet',
   'metric.climatePair': '{{temp}}° • {{humidity}}%',
   'metric.undetected': 'Undetected',
   'metric.optimal': 'Optimal',
@@ -59,7 +56,7 @@ export const en = {
   'nest.bond': 'Bond · {{earned}} ★',
   'nest.rest': 'Next wish check in {{time}}',
   'nest.hatchOn': 'Hatch · {{date}}',
-  'nest.candleHint': 'Opens the candling chamber',
+  'nest.candleHint': 'See today’s development inside the shell',
   'nest.mistNest': 'Mist Substrate',
   'nest.lastMist': 'Last mist {{time}}',
   'nest.warmNest': 'Warm Nest',
@@ -84,10 +81,9 @@ export const en = {
   'nest.maturationA11y': 'Growth {{percent}} percent toward adulthood',
   'nest.changeCompanion': 'New egg',
   'nest.unviableTitle': 'The nest has gone cold',
-  'nest.unviableBody': 'The embryo did not survive the prolonged climate drop.',
-  'nest.unviableDetail':
-    'Vitality stayed at zero for more than twelve hours. This clutch can no longer develop. Clear the nest and begin again whenever you are ready.',
-  'nest.clearAndRestart': 'Clear Nest and Restart',
+  'nest.unviableBody': 'This egg stopped developing after more than 12 hours at zero vitality.',
+  'nest.unviableDetail': 'You can revisit the journal until you clear this nest. Start again when you’re ready.',
+  'nest.clearAndRestart': 'Clear this nest',
   'nest.clearA11y': 'Clear the failed nest and return to the empty sanctuary',
   'nest.placeHatched': 'Place in the Sanctuary',
   'nest.hatchedReady': '{{nickname}} has emerged. Enshrine them in the gallery.',
@@ -157,7 +153,7 @@ export const en = {
   'wish.perfect_brood': 'Brood me to exactly {{temp}}°?',
   'wish.perfect_mist': 'A perfect mist to {{humidity}}%, please!',
   'wish.lullaby': 'Sing to me! Tap my shell 3 times.',
-  'wish.peek': 'Psst… candle me, I grew something!',
+  'wish.peek': 'Psst… peek inside! I’ve grown.',
   'wish.sweet_spot': 'Cozy please: warmth and air both green.',
   'wish.timeNow': 'now',
   'wish.minutesCompact': '{{count}}m',
@@ -171,16 +167,13 @@ export const en = {
   'temperament.curious': 'Curious',
   'temperament.easygoing': 'Easygoing',
 
-  'welcome.tapEgg': 'Something is wiggling… tap the egg!',
+  'welcome.tapEgg': 'Tap three times to help me hatch!',
   'welcome.tapMore': 'Keep going!',
-  'welcome.skip': 'Skip intro',
+  'welcome.skip': 'Skip tutorial',
   'welcome.next': 'Next',
-  'welcome.line1': "Peep! Oh, hi there! I'm Pip. I hatched right here in HatchPal, so I know all the tricks.",
-  'welcome.line2': 'Big secret: eggs here grow in real time. A chick takes 21 real days. A crocodile? Almost three months!',
-  'welcome.line3': "Your job: keep the nest warm and dewy, grant your egg's little wishes, and peek inside as it grows.",
-  'welcome.line4': "Busy day? No worries, eggs are forgiving. Just don't leave the nest cold for days on end.",
-  'welcome.lineAdopt': "Ready? Let's pick your very first egg!",
-  'welcome.lineMeet': "Let's go say hi to {{name}}! I'll show you around.",
+  'welcome.line1': 'Peep! I’m Pip. Your egg grows in real time, even offline. How long can you wait to meet a new friend?',
+  'welcome.line3': 'Check in a few times a day. I’ll show you how to keep the nest cozy and spot tiny changes inside the shell.',
+  'welcome.lineMeet': 'Let’s visit {{name}}. I’ll show you how to read the dials, grant wishes and peek inside.',
   'welcome.ctaAdopt': 'Choose my egg',
   'welcome.ctaMeet': 'Show me the nest',
   'welcome.chip': '{{name}} · {{days}} days',
@@ -190,7 +183,7 @@ export const en = {
   'welcome.icon.warmth': 'Warmth',
   'welcome.icon.mist': 'Mist',
   'welcome.icon.wishes': 'Wishes',
-  'welcome.icon.candling': 'Candling',
+  'welcome.icon.candling': 'Peek',
   'welcome.pipA11y': 'Pip the chick, your guide',
 
   'adoptionTip.body':
@@ -199,23 +192,14 @@ export const en = {
 
   'clock.paused': 'Biological clock paused: Device time was modified',
 
+  'candling.firstBeat': 'The first heartbeat appears at {{percent}}% of incubation.',
+  'candling.listening': 'Feel that tiny heartbeat?',
   'candling.backToNest': 'Back to Nest',
-  'candling.dream': 'Dream',
-  'candling.light': 'Candle',
-  'candling.dreamLabel': 'A storybook dream of {{name}}, your {{species}}',
-  'candling.sing': 'Tap three times to sing',
-  'candling.awake': '{{name}} heard your song!',
-  'candling.notes': '{{count}} of 3 notes',
-  'candling.touch': 'Move the light with your finger',
   'candling.feel': 'Hold to feel the heartbeat',
   'candling.constellation': 'Bond stars',
-  'candling.nextStar': '{{hearts}} / {{next}} hearts',
+  'candling.nextStar': 'Hearts: {{hearts}} / {{next}}',
   'candling.fullSky': 'All five stars lit!',
   'candling.earn': 'Grant wishes in the nest to light up the stars.',
-  'candling.dream.early': 'A tiny dream',
-  'candling.dream.vascular': 'First flutters',
-  'candling.dream.embryo': 'Room to stretch',
-  'candling.dream.prehatch': 'Almost hello',
   'candling.peekNote': 'An illustrated peek · {{stage}}',
   'candling.embryoHeartRate': 'Embryo Heart Rate',
   'candling.labNote': 'Lab note',
@@ -288,6 +272,8 @@ export const en = {
   'taxon.crocodilian': 'Crocodilians',
   'taxon.monotreme': 'Monotremes',
 
+  'journal.laid': 'Laid {{date}}',
+  'journal.unknownDate': 'unknown',
   'journal.emptyTitle': 'A blank field notebook',
   'journal.export': 'Export Field Journal',
   'journal.exportLimited': 'One complimentary export is included. The Sanctuary Pass removes the limit.',
@@ -377,7 +363,7 @@ export const en = {
   'hatch.achievement': 'New species hatched',
 
   'sanctuary.title': 'Sanctuary',
-  'sanctuary.subtitle': 'Everyone you hatch lives here. The first one opens another nest, and later hatches open new species.',
+  'sanctuary.subtitle': 'A home for every companion you hatch.',
   'sanctuary.emptyTitle': 'No one lives here yet',
   'sanctuary.emptyBody': 'Bring an egg all the way through. Their portrait, temperament, and hatch date stay in this ledger.',
   'sanctuary.emptyCta': 'Adopt an egg',
@@ -441,6 +427,7 @@ export const en = {
 
   'hatchling.a11y': '{{name}}, {{stage}}',
 
+  'settings.language': 'Language',
   'settings.open': 'Settings',
   'settings.title': 'Settings',
   'settings.close': 'Close',
@@ -453,7 +440,7 @@ export const en = {
   'settings.sound': 'Sound Effects',
   'settings.soundHint': 'Shell taps, brooding embers, spritzes, and the hatching call.',
   'settings.haptics': 'Haptic Feedback',
-  'settings.hapticsHint': 'Hold inside Dream or Candle to feel the heartbeat once it starts.',
+  'settings.hapticsHint': 'Hold the egg in Peek inside to feel its heartbeat once it starts.',
   'settings.notificationsTitle': 'Notifications',
   'settings.notifications': 'Milestone alerts',
   'settings.notificationsHint':
@@ -499,51 +486,39 @@ export const en = {
   'settings.resetBack': 'Go back',
   'settings.guideTitle': 'Field Guide',
   'settings.replayTutorial': 'Replay Tutorial',
-  'settings.replayTutorialHint':
-    'Pip walks you through it again: brooding, misting, wishes, weather, what happens if the nest stays cold, and candling.',
+  'settings.replayTutorialHint': 'Join Pip for a quick tour of nest care, wishes and the view inside the egg.',
 
+  'tutorial.stakes.dry': 'Cold snaps steal warmth faster. A full day outside the warmth zone drains vitality. Twelve more hours at zero can cost the egg.',
   'tutorial.step': 'Step {{current}} of {{total}}',
   'tutorial.skip': 'Skip',
   'tutorial.next': 'Next',
-  'tutorial.done': "Let's incubate!",
-  'tutorial.tryIt': 'Your turn!',
+  'tutorial.done': 'Done',
+  'tutorial.tryIt': 'Your turn',
   'tutorial.hello.title': 'Meet {{name}}!',
-  'tutorial.hello.body': 'Say hi! Tap the shell three times. Eggs adore a little lullaby.',
+  'tutorial.hello.body': 'Tap the shell three times in a row to sing a lullaby.',
   'tutorial.hello.done': 'Aww, it wiggled! It totally heard you.',
-  'tutorial.heart.title': 'Heartbeat corner',
-  'tutorial.heart.body':
-    'Around Day 3 a tiny heart starts beating, and it shows up right here. Until then it reads None. Totally normal!',
   'tutorial.warm.title': 'Brooding time!',
-  'tutorial.warm.body':
-    'Press and HOLD the sun. The needle climbs, so let go in the green. Nail the bright notch for a perfect brood!',
+  'tutorial.warm.body': 'Hold the sun to warm the nest. Release in the green. Already there? Tap Next.',
   'tutorial.warm.perfect': 'PERFECT! You are a natural brooder.',
   'tutorial.warm.cozy': 'Cozy! Next time aim for the bright notch.',
   'tutorial.warm.toasty': 'Toasty! No harm done, it cools off on its own.',
   'tutorial.warm.chilly': 'Still a bit chilly. You can always brood again!',
   'tutorial.mist.title': 'Spritz, spritz!',
-  'tutorial.mist.body':
-    'Tap the drop to mist. Each spritz soaks in slowly, so pause and watch the needle settle.',
+  'tutorial.mist.body': 'If the nest is dry, tap the drop once. Wait for the needle to settle before spraying again.',
   'tutorial.mist.dryNest':
     'This egg likes a dry nest, so the mister stays quiet. Warmth is the care that counts.',
   'tutorial.mist.perfect': 'Dewy perfection! Look at you go.',
   'tutorial.mist.dewy': 'Lovely and dewy. Your egg says thanks!',
   'tutorial.mist.soggy': 'Splish! A bit soggy, but it dries out over time.',
   'tutorial.mist.dry': 'Still thirsty, but you get the idea!',
-  'tutorial.weather.title': 'Nest weather',
-  'tutorial.weather.body':
-    'Every day brings new weather. Cold snaps steal heat faster, dry spells drink the mist. Peek here when you check in.',
+  'tutorial.weather.title': 'Weather & care',
   'tutorial.hearts.title': 'Wishes & hearts',
-  'tutorial.hearts.body':
-    "Grant a wish to earn a heart and light up bond stars inside the egg. How you care shapes your hatchling’s personality.",
-  'tutorial.stakes.title': 'If you stay away',
-  'tutorial.stakes.body':
-    'A short miss is safe. Warm the nest and it settles. Leave warmth and moisture off together for a full day and the egg goes on strike, with vitality at zero. Twelve hours after that, the embryo does not survive, and you clear the nest to begin again. Dry-country eggs, like the emu, reach a strike from warmth alone.',
-  'tutorial.candle.title': 'Peek inside',
-  'tutorial.candle.body':
-    'Tap Peek inside to sing to your little dreamer. Switch to Candle and slide a light across the shell.',
-  'tutorial.finale.title': "You're a natural!",
-  'tutorial.finale.body':
-    "Check in a few times a day. Your first hatch opens a second nest. The Field Journal logs every milestone, and hatchlings move into the Sanctuary. I'll be in Settings if you need me. Peep!",
+  'tutorial.hearts.body': 'Follow the wish above the egg to earn a heart. Hearts light up bond stars. Your care shapes your hatchling’s personality.',
+  'tutorial.stakes.body': 'Weather changes daily. A full day with both dials off target drains vitality. Twelve hours at zero can cost the egg. Check back morning and evening.',
+  'tutorial.candle.title': 'A first peek',
+  'tutorial.candle.body': 'The shell is already lit. At {{percent}}% of incubation, hold the egg here to feel its heartbeat.',
+  'tutorial.finale.title': 'Beyond the nest',
+  'tutorial.finale.body': 'The Field Journal shows what’s coming next. Your first hatch opens a second nest. Visit your hatchlings in the Sanctuary.',
 
   'showcase.back': 'Back',
   'showcase.pickAnother': 'Pick Another Egg',
@@ -612,9 +587,8 @@ export const en = {
   'widget.wish.perfect_brood': 'Brood me exactly',
   'widget.wish.perfect_mist': 'A perfect mist',
   'widget.wish.lullaby': 'Sing to me',
-  'widget.wish.peek': 'Candle me',
+  'widget.wish.peek': 'Peek inside',
   'widget.wish.sweet_spot': 'Cozy please',
-  ...speciesEn,
 } as const;
 
 export type TranslationKey = keyof typeof en;
