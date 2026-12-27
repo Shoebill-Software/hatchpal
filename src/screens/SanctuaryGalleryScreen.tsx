@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -323,6 +323,7 @@ function NestWell({
   onOpen: () => void;
 }) {
   const { t, locale } = useTranslation();
+  const glowId = `wellGlow${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const species = occupant ? localizedSpecies(occupant.speciesId, locale) : null;
   const unviable = occupant?.status === 'unviable';
   const baby = occupant?.isHatched && species
@@ -354,7 +355,14 @@ function NestWell({
       </Text>
       <View style={styles.bowl}>
         <Svg width={96} height={78} viewBox="0 0 96 78" style={StyleSheet.absoluteFill}>
-          <Circle cx={48} cy={38} r={28} fill={straw} opacity={0.09} />
+          <Defs>
+            <RadialGradient id={glowId} cx="50%" cy="50%" r="50%">
+              <Stop offset="0%" stopColor={straw} stopOpacity={open ? 0.07 : 0.045} />
+              <Stop offset="65%" stopColor={straw} stopOpacity={open ? 0.025 : 0.015} />
+              <Stop offset="100%" stopColor={straw} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={48} cy={38} r={28} fill={`url(#${glowId})`} />
           <Ellipse cx={48} cy={70} rx={34} ry={5} fill="#081211" opacity={0.22} />
           <G x={6} y={34} scale={0.35} opacity={open ? 1 : 0.4}>
             <CradleBack small />
