@@ -1,16 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import {
+  Easing as NativeEasing,
+  Modal,
+  Animated as NativeAnimated,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import Animated, {
+  Easing,
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
 
 import { RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
+import { HATCH_CRACKS, HATCH_EGG, HatchCracks, HatchGlow, hatchGlowOrigin } from '@/components/HatchShell';
 import { SpeciesEggArt } from '@/components/SpeciesEggArt';
 import { useNestPalette } from '@/constants/nest';
 import { Fonts, Spacing } from '@/constants/theme';
 import { isRearingSupported } from '@/data/rearing';
 import { getSpeciesConfig } from '@/data/species';
 import type { SpeciesId } from '@/domain/types';
+import { useNativeLoop, type LoopStep } from '@/hooks/useNativeLoop';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { useTranslation } from '@/i18n';
@@ -29,14 +49,24 @@ export const HATCH_BREAKTHROUGH_TAPS = 6;
 const HINT_DELAY_MS = 4000;
 const AUTO_ASSIST_DELAY_MS = 12000;
 
-const CRACKS = [
-  'M98 76 L116 60',
-  'M98 76 L78 58',
-  'M98 76 L124 80',
-  'M98 76 L72 84',
-  'M98 76 L112 100',
-  'M98 76 L82 102',
-] as const;
+/** Kick to the side, then straight back. Mass is set because Reanimated's default of 4 swings for seconds. */
+const TILT_DEGREES = 5;
+const TILT_OUT_MS = 90;
+const TILT_BACK = { mass: 1, damping: 12, stiffness: 260 } as const;
+/** One soft overshoot of about 4 %, settled in roughly half a second. */
+const EMERGE_SPRING = { mass: 1, damping: 17, stiffness: 170 } as const;
+
+/** Light in the opening swells and dims like slow breathing. */
+const GLOW_STEPS: readonly LoopStep[] = [
+  { to: 1, duration: 850, easing: NativeEasing.inOut(NativeEasing.sin) },
+  { to: 0.55, duration: 850, easing: NativeEasing.inOut(NativeEasing.sin) },
+];
+
+const MAX_FONT_SCALE = 1.6;
+/** Kicker, two title lines and progress. Reserved in every state so the stage never moves. */
+const HEADER_HEIGHT = 124;
+/** Header, stage and naming form together, used to centre the ceremony on tall screens. */
+const CONTENT_HEIGHT = 720;
 
 export interface HatchingCeremonyProps {
   visible: boolean;
@@ -67,7 +97,11 @@ function Breakthrough({ nickname, speciesId, onComplete }: HatchingCeremonyProps
 
   const species = getSpeciesConfig(speciesId);
   const emerged = taps >= HATCH_BREAKTHROUGH_TAPS;
-  const peeking = taps === HATCH_BREAKTHROUGH_TAPS - 1;
+  /** Stays open while the egg fades, so the light goes out together with the shell. */
+  const open = taps >= HATCH_BREAKTHROUGH_TAPS - 1;
+  const glow = useNativeLoop(GLOW_STEPS, 0.55, open && !emerged && !reduceMotion);
+  const { height: windowHeight, fontScale } = useWindowDimensions();
+  const spareHeight = windowHeight - insets.top - insets.bottom - CONTENT_HEIGHT;
   const supportsRearing = isRearingSupported(speciesId);
 
   const assist = () => {
@@ -85,9 +119,13 @@ function Breakthrough({ nickname, speciesId, onComplete }: HatchingCeremonyProps
       return;
     }
     if (!reduceMotion) {
-      eggTilt.value = withSpring(next % 2 === 0 ? -5 : 5, { damping: 8, stiffness: 220 }, () => {
-        eggTilt.value = withSpring(0, { damping: 12, stiffness: 180 });
-      });
+      eggTilt.value = withSequence(
+        withTiming(next % 2 === 0 ? -TILT_DEGREES : TILT_DEGREES, {
+          duration: TILT_OUT_MS,
+          easing: Easing.out(Easing.quad),
+        }),
+        withSpring(0, TILT_BACK)
+      );
     }
     void triggerImpact(next === HATCH_BREAKTHROUGH_TAPS - 1 ? ImpactFeedbackStyle.Light : ImpactFeedbackStyle.Medium);
     play(assistCue(next));
@@ -114,13 +152,15 @@ function Breakthrough({ nickname, speciesId, onComplete }: HatchingCeremonyProps
     }
     eggOpacity.value = withTiming(0, { duration: 420, easing: Easing.out(Easing.cubic) });
     creatureOpacity.value = withTiming(1, { duration: 480 });
-    creatureScale.value = withSpring(1, { damping: 12, stiffness: 140 });
+    creatureScale.value = withSpring(1, EMERGE_SPRING);
   }, [creatureOpacity, creatureScale, eggOpacity, emerged, reduceMotion]);
 
   const eggStyle = useAnimatedStyle(() => ({
     opacity: eggOpacity.value,
     transform: [{ rotate: `${eggTilt.value}deg` }],
   }));
+
+  const headerStyle = useAnimatedStyle(() => ({ opacity: eggOpacity.value }));
 
   const creatureStyle = useAnimatedStyle(() => ({
     opacity: creatureOpacity.value,
@@ -139,45 +179,41 @@ function Breakthrough({ nickname, speciesId, onComplete }: HatchingCeremonyProps
           styles.backdrop,
           {
             backgroundColor: palette.background,
-            paddingTop: insets.top + Spacing.four,
+            paddingTop: insets.top + Math.max(Spacing.four, spareHeight / 2),
             paddingBottom: insets.bottom + Spacing.four,
           },
         ]}>
-        {emerged ? null : (
-          <>
-            <Text style={[styles.kicker, { color: palette.textMuted }]}>{t('hatch.help')}</Text>
-            <Text style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
-              {peeking ? t('rearing.hatchPeek') : t('hatch.cracking')}
-            </Text>
-            <Text style={[styles.progress, { color: palette.textMuted }]}>
-              {t('hatch.tapProgress', {
-                current: Math.min(taps, HATCH_BREAKTHROUGH_TAPS),
-                total: HATCH_BREAKTHROUGH_TAPS,
-              })}
-            </Text>
-          </>
-        )}
+        <Animated.View
+          accessibilityElementsHidden={emerged}
+          importantForAccessibility={emerged ? 'no-hide-descendants' : 'auto'}
+          style={[styles.header, { minHeight: HEADER_HEIGHT * Math.min(fontScale, MAX_FONT_SCALE) }, headerStyle]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.kicker, { color: palette.textMuted }]}>
+            {t('hatch.help')}
+          </Text>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[styles.title, { color: palette.text, fontFamily: Fonts?.serif }]}>
+            {open ? t('rearing.hatchPeek') : t('hatch.cracking')}
+          </Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.progress, { color: palette.textMuted }]}>
+            {t('hatch.tapProgress', {
+              current: Math.min(taps, HATCH_BREAKTHROUGH_TAPS),
+              total: HATCH_BREAKTHROUGH_TAPS,
+            })}
+          </Text>
+        </Animated.View>
 
         <View style={styles.stage}>
           <Animated.View style={[styles.eggLayer, eggStyle]} pointerEvents="none">
-            <SpeciesEggArt species={species} width={196} height={248} />
-            <Svg width={196} height={248} viewBox="0 0 196 248" style={StyleSheet.absoluteFill}>
-              {CRACKS.map((d, index) =>
-                index < taps ? (
-                  <Path
-                    key={d}
-                    d={d}
-                    stroke={species.egg.nest.crack}
-                    strokeWidth={index > 3 ? 2.6 : 1.8}
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                ) : null
-              )}
-              {peeking ? (
-                <Circle cx="98" cy="76" r="10" fill="#FFF7D6" opacity={0.85} />
-              ) : null}
-            </Svg>
+            <SpeciesEggArt species={species} width={HATCH_EGG.width} height={HATCH_EGG.height} />
+            {open ? (
+              <NativeAnimated.View style={[styles.glow, hatchGlowOrigin(species), { opacity: reduceMotion ? 1 : glow }]}>
+                <HatchGlow />
+              </NativeAnimated.View>
+            ) : null}
+            <View style={StyleSheet.absoluteFill}>
+              <HatchCracks species={species} taps={taps} open={open} />
+            </View>
           </Animated.View>
 
           <Animated.View style={[styles.creatureSlot, creatureStyle]} pointerEvents="none">
@@ -211,7 +247,7 @@ function Breakthrough({ nickname, speciesId, onComplete }: HatchingCeremonyProps
         </View>
 
         <View style={styles.dots} accessibilityElementsHidden>
-          {CRACKS.map((crack, index) => (
+          {HATCH_CRACKS.map((crack, index) => (
             <View
               key={crack}
               style={[
@@ -225,7 +261,9 @@ function Breakthrough({ nickname, speciesId, onComplete }: HatchingCeremonyProps
         </View>
 
         {emerged ? (
-          <View style={styles.reveal}>
+          <Animated.View
+            entering={reduceMotion ? undefined : FadeIn.duration(360).delay(260)}
+            style={styles.reveal}>
             <Text style={[styles.achievement, { color: palette.action }]}>{t('hatch.achievement')}</Text>
             <Text accessibilityLiveRegion="polite" style={[styles.welcome, { color: palette.text, fontFamily: Fonts?.serif }]}>
               {t('hatch.welcome', { nickname: resolvedName })}
@@ -258,7 +296,7 @@ function Breakthrough({ nickname, speciesId, onComplete }: HatchingCeremonyProps
                 {supportsRearing ? t('rearing.beginRearing') : t('hatch.placeInSanctuary')}
               </Text>
             </Pressable>
-          </View>
+          </Animated.View>
         ) : (
           <Text style={[styles.assist, { color: showHint ? palette.action : palette.text }]}>
             {t('hatch.tapToAssist')}
@@ -276,10 +314,18 @@ function assistCue(tapNumber: number): SoundEffectId {
 const styles = StyleSheet.create({
   backdrop: {
     flexGrow: 1,
-    justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: Spacing.four,
     gap: Spacing.two,
+  },
+  header: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: Spacing.two,
+  },
+  glow: {
+    position: 'absolute',
   },
   kicker: {
     fontSize: 13,

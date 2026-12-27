@@ -8,7 +8,7 @@ const VIEW_WIDTH = 120;
 const VIEW_HEIGHT = 160;
 const CX = VIEW_WIDTH / 2;
 const BOTTOM_Y = 144;
-const MAX_HEIGHT = 124;
+export const MAX_EGG_HEIGHT = 124;
 const MAX_WIDTH = 96;
 
 /** Normalized speckle coordinates relative to the egg center (dx in [-1,1], dy in [-1,1]). */
@@ -48,23 +48,26 @@ export interface SpeciesEggArtProps {
   height: number;
 }
 
+/**
+ * Drawn size of the shell in the 120 x 160 art box. It follows the species' real width/length
+ * ratio, so spherical eggs stay round and oval eggs never look vertically stretched.
+ */
+export function eggSize(species: SpeciesConfig): { width: number; height: number } {
+  const { widthMm, lengthMm } = species.egg;
+  const rawAspect = widthMm > 0 && lengthMm > 0 ? widthMm / lengthMm : 0.75;
+  const aspect = Math.min(0.98, Math.max(0.54, rawAspect));
+  const width = Math.min(MAX_WIDTH, MAX_EGG_HEIGHT * aspect);
+  return { width, height: width / aspect };
+}
+
 export function SpeciesEggArt({ species, width, height }: SpeciesEggArtProps) {
-  const { nest, shape, speckle, widthMm, lengthMm } = species.egg;
+  const { nest, shape, speckle } = species.egg;
   const marks = speckle === 'none' ? [] : SPECKLES[speckle];
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const gradId = `shell${uid}`;
   const clipId = `clip${uid}`;
 
-  // Use the species' real biological width/length ratio so spherical eggs stay round
-  // and oval eggs never look vertically stretched.
-  const rawAspect = widthMm > 0 && lengthMm > 0 ? widthMm / lengthMm : 0.75;
-  const aspect = Math.min(0.98, Math.max(0.54, rawAspect));
-  let eggH = MAX_HEIGHT;
-  let eggW = eggH * aspect;
-  if (eggW > MAX_WIDTH) {
-    eggW = MAX_WIDTH;
-    eggH = eggW / aspect;
-  }
+  const { width: eggW, height: eggH } = eggSize(species);
   const rx = eggW / 2;
   const ry = eggH / 2;
   const cy = BOTTOM_Y - ry;

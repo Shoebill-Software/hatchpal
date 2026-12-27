@@ -8,7 +8,11 @@
 body{margin:0;padding:32px 20px;font:16px/1.45 -apple-system,system-ui,sans-serif;background:#ECE6D8;color:#33291E}
 body.dark{background:#0A1514;color:#F1E9DB}
 main{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;align-items:flex-start;max-width:900px;margin:auto}
-.phone{width:390px;max-width:100%;min-height:720px;border-radius:44px;background:var(--background);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:48px 24px;text-align:center}
+.phone{width:390px;max-width:100%;min-height:720px;border-radius:44px;background:var(--background);color:var(--text);display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 24px;text-align:center}
+.header{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;width:100%;flex:none}
+.glow{position:absolute}
+@keyframes glow{from{opacity:var(--low)}to{opacity:var(--high)}}
+@keyframes appear{from{opacity:0}}
 .phone p{margin:0}
 .kicker{font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--textMuted)}
 .title{font:700 28px/34px Georgia,serif}
@@ -44,14 +48,16 @@ li{display:grid;grid-template-columns:28px 1fr;padding:9px 0;border-top:1px soli
 li.done{opacity:1}
 li b{display:block}
 aside a{color:inherit}
-@media(prefers-reduced-motion:reduce){.breathe{animation:none}}
+@media(prefers-reduced-motion:reduce){.breathe,.glow,.reveal{animation:none!important}}
 </style>
 <body>
 <main>
 <div class="phone" id="phone">
-  <p class="kicker before" id="kicker"></p>
-  <p class="title before" id="title"></p>
-  <p class="progress before" id="progress"></p>
+  <div class="header" id="header">
+    <p class="kicker" id="kicker"></p>
+    <p class="title" id="title"></p>
+    <p class="progress" id="progress"></p>
+  </div>
   <button class="stage" id="stage">
     <span class="layer" id="eggLayer"><span class="egg" id="egg"></span></span>
     <span class="layer" id="animal"></span>
@@ -116,24 +122,27 @@ function motion(value, paint) {
         if (start && energy() / start > 6e-9) return false;
         value = to; velocity = 0;
         if (done) { paint(value); done(); }
-        return !done;
+        return true;
       });
     },
-    timing(to, duration, easing) {
+    timing(to, duration, easing, done) {
       const from = value;
       let elapsed = 0;
       run((dt) => {
         elapsed = Math.min(elapsed + dt * 1000, duration);
         value = from + (to - from) * easing(elapsed / duration);
-        return elapsed === duration;
+        if (elapsed < duration) return false;
+        if (done) { paint(value); done(); }
+        return true;
       });
     },
   };
 }
 const outCubic = (t) => 1 - (1 - t) ** 3;
+const outQuad = (t) => 1 - (1 - t) ** 2;
 const inOutQuad = (t) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2);
 const tilt = motion(0, (v) => { $('eggLayer').style.transform = `rotate(${v}deg)`; });
-const eggOpacity = motion(1, (v) => { $('eggLayer').style.opacity = v; });
+const eggOpacity = motion(1, (v) => { $('eggLayer').style.opacity = v; $('header').style.opacity = v; });
 const scale = motion(C.startScale, (v) => { $('animal').style.transform = `scale(${v})`; });
 const opacity = motion(0, (v) => { $('animal').style.opacity = v; });
 
@@ -141,7 +150,7 @@ const cue = (tap) => (tap >= C.taps ? 'hatch_call' : tap % 2 === 0 ? 'shell_crac
 const CUE_NAME = { pip_tap: 'leises Picken', shell_crack: 'Schale knackt', hatch_call: 'Schlüpfruf' };
 const haptic = (tap) => (tap >= C.taps ? 'Erfolg' : tap === C.taps - 1 ? 'leicht' : 'mittel');
 const what = (tap) =>
-  tap >= C.taps ? 'Ei verschwindet, Jungtier erscheint' : tap === C.taps - 1 ? 'Riss und Lichtpunkt' : 'Riss, das Ei kippt';
+  tap >= C.taps ? 'Ei verschwindet, Jungtier erscheint' : tap === C.taps - 1 ? 'Schale bricht auf, Licht pulsiert' : 'Riss, das Ei kippt';
 
 function playCue(id) {
   if (!sound) return;
@@ -156,7 +165,7 @@ function assist() {
   playCue(cue(taps));
   render();
   if (taps < C.taps) {
-    if (!reduceMotion) tilt.spring(taps % 2 === 0 ? -5 : 5, C.tilt, () => tilt.spring(0, C.tiltBack));
+    if (!reduceMotion) tilt.timing(taps % 2 === 0 ? -C.tiltDegrees : C.tiltDegrees, C.tiltOutMs, outQuad, () => tilt.spring(0, C.tiltBack));
     return armTimers();
   }
   clearTimers();
@@ -185,30 +194,32 @@ function reset() {
 }
 
 function render() {
-  const out = taps >= C.taps, peek = taps === C.taps - 1, t = C.text;
+  const out = taps >= C.taps, open = taps >= C.taps - 1, t = C.text;
   const fill = (key, values) => t[key].replace(/{{(\w+)}}/g, (_, name) => values[name]);
   for (const [key, value] of Object.entries(C.palette[theme])) $('phone').style.setProperty(`--${key}`, value);
   document.body.className = theme;
-  $('egg').innerHTML = `${current.egg}<svg width="196" height="248" viewBox="0 0 196 248">${C.cracks
-    .slice(0, taps)
-    .map((d, i) => `<path d="${d}" stroke="${current.crack}" stroke-width="${i > 3 ? 2.6 : 1.8}" stroke-linecap="round" fill="none"/>`)
-    .join('')}${peek ? '<circle cx="98" cy="76" r="10" fill="#FFF7D6" opacity=".85"/>' : ''}</svg>`;
+  const [high, glowMs, low] = C.glow, { left, top } = current.glowOrigin;
+  const glow = open ? `<span class="glow" style="left:${left}px;top:${top}px;--low:${low};--high:${high};animation:glow ${glowMs}ms ease-in-out infinite alternate">${current.glow}</span>` : '';
+  $('egg').innerHTML = current.egg + glow + current.shells[taps];
   $('kicker').textContent = t['hatch.help'];
-  $('title').textContent = peek ? t['rearing.hatchPeek'] : t['hatch.cracking'];
+  $('title').textContent = open ? t['rearing.hatchPeek'] : t['hatch.cracking'];
   $('progress').textContent = fill('hatch.tapProgress', { current: taps, total: C.taps });
   $('assist').textContent = t['hatch.tapToAssist'];
   $('stage').disabled = out;
   $('stage').setAttribute('aria-label', t['hatch.tapToAssist']);
   document.querySelectorAll('.before').forEach((node) => { node.hidden = out; });
+  $('header').style.minHeight = `${C.headerHeight}px`;
+  $('header').setAttribute('aria-hidden', out);
   $('reveal').hidden = !out;
+  $('reveal').style.animation = `appear ${C.reveal[0]}ms ${C.reveal[1]}ms both`;
   $('achievement').textContent = t['hatch.achievement'];
   const nickname = $('name').value.trim() || current.nickname;
   $('welcome').textContent = fill('hatch.welcome', { nickname });
   $('emerged').textContent = fill('hatch.emerged', { nickname });
   $('nameLabel').textContent = t['hatch.nameLabel'];
   $('begin').textContent = t['rearing.beginRearing'];
-  $('dots').innerHTML = C.cracks.map((_, i) => `<i class="${i < taps ? 'on' : ''}"></i>`).join('');
-  $('log').innerHTML = C.cracks
+  $('dots').innerHTML = Array.from({ length: C.taps }).map((_, i) => `<i class="${i < taps ? 'on' : ''}"></i>`).join('');
+  $('log').innerHTML = Array.from({ length: C.taps })
     .map((_, i) => `<li class="${i < taps ? 'done' : ''}"><span>${i + 1}</span><span><b>${what(i + 1)}</b>Ton: ${CUE_NAME[cue(i + 1)]} · Haptik: ${haptic(i + 1)}</span></li>`)
     .join('');
   $('sound').textContent = sound ? 'Ton an' : 'Ton aus';

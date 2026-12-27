@@ -3,7 +3,7 @@
  *
  *   node scripts/rearing/render-hatching-preview.cjs
  *
- * Egg and animal are the app's own components. Timings, springs and cracks are read from
+ * Egg, cracks, light and animal are the app's own components. Timings, springs and cracks are read from
  * HatchingCeremony.tsx, and the build stops if that file no longer matches.
  */
 const fs = require('node:fs');
@@ -17,11 +17,11 @@ const root = path.resolve(__dirname, '../..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 const { RearingAnimalFigure } = require('@/components/rearing/figures/RearingAnimalFigure');
+const { HATCH_CRACKS, HatchCracks, HatchGlow, hatchGlowOrigin } = require('@/components/HatchShell');
 const { SpeciesEggArt } = require('@/components/SpeciesEggArt');
 const { NestPalette } = require('@/constants/nest');
 const { getSpeciesConfig } = require('@/data/species');
 const { de } = require('@/i18n/de');
-const { GentleSpringConfig } = require(path.join(root, 'node_modules/react-native-reanimated/src/animation/spring/springConfigs.ts'));
 
 const ceremony = read('src/components/HatchingCeremony.tsx');
 const audio = read('src/services/audio.ts');
@@ -31,25 +31,26 @@ function pick(source, pattern) {
   if (!match) throw new Error(`HatchingCeremony or audio changed, preview needs an update: ${pattern}`);
   return match.slice(1).map(Number);
 }
-/** The app leaves mass unset, so Reanimated's own default applies. */
-const spring = (pattern) => {
-  const [damping, stiffness] = pick(ceremony, pattern);
-  return { damping, stiffness, mass: GentleSpringConfig.mass };
+const spring = (name) => {
+  const [mass, damping, stiffness] = pick(ceremony, new RegExp(`${name} = \\{ mass: ([\\d.]+), damping: (\\d+), stiffness: (\\d+)`));
+  return { mass, damping, stiffness };
 };
 
-const cracks = [...ceremony.matchAll(/'(M98 76 L\d+ \d+)'/g)].map((match) => match[1]);
 const [taps] = pick(ceremony, /HATCH_BREAKTHROUGH_TAPS = (\d+)/);
-if (cracks.length !== taps) throw new Error('Expected one crack per tap');
+if (HATCH_CRACKS.length !== taps) throw new Error('Expected one crack per tap');
 
 const config = {
   taps,
-  cracks,
   hintMs: pick(ceremony, /HINT_DELAY_MS = (\d+)/)[0],
   autoMs: pick(ceremony, /AUTO_ASSIST_DELAY_MS = (\d+)/)[0],
-  tilt: spring(/-5 : 5, \{ damping: (\d+), stiffness: (\d+)/),
-  tiltBack: spring(/withSpring\(0, \{ damping: (\d+), stiffness: (\d+)/),
+  tiltDegrees: pick(ceremony, /TILT_DEGREES = (\d+)/)[0],
+  tiltOutMs: pick(ceremony, /TILT_OUT_MS = (\d+)/)[0],
+  tiltBack: spring('TILT_BACK'),
+  glow: pick(ceremony, /to: ([\d.]+), duration: (\d+)[\s\S]*?to: ([\d.]+), duration: (\d+)/),
+  headerHeight: pick(ceremony, /HEADER_HEIGHT = (\d+)/)[0],
+  reveal: pick(ceremony, /FadeIn\.duration\((\d+)\)\.delay\((\d+)\)/),
   startScale: pick(ceremony, /creatureScale = useSharedValue\(([\d.]+)\)/)[0],
-  scale: spring(/creatureScale\.value = withSpring\(1, \{ damping: (\d+), stiffness: (\d+)/),
+  scale: spring('EMERGE_SPRING'),
   eggFadeMs: pick(ceremony, /eggOpacity\.value = withTiming\(0, \{ duration: (\d+)/)[0],
   creatureFadeMs: pick(ceremony, /creatureOpacity\.value = withTiming\(1, \{ duration: (\d+)/)[0],
   sounds: Object.fromEntries(
@@ -74,7 +75,12 @@ const config = {
     return {
       name,
       nickname,
-      crack: species.egg.nest.crack,
+      // One overlay per tap count, drawn by the app's own component.
+      shells: Array.from({ length: taps + 1 }, (_, count) =>
+        renderToStaticMarkup(React.createElement(HatchCracks, { species, taps: count, open: count >= taps - 1 }))
+      ),
+      glow: renderToStaticMarkup(React.createElement(HatchGlow)),
+      glowOrigin: hatchGlowOrigin(species),
       egg: renderToStaticMarkup(React.createElement(SpeciesEggArt, { species, width: 196, height: 248 })),
       animal: renderToStaticMarkup(
         React.createElement(RearingAnimalFigure, { speciesId: id, stage: 'juvenile', sex: 'unknown', condition: 'thriving', visualScale: 1, size: 210 })
