@@ -49,3 +49,6 @@ coverage/
 *.tsbuildinfo
 
 example
+
+# Vercel project link
+.vercel/
