@@ -37,8 +37,13 @@ const GROWN = [
 const TAPS = 6;
 
 let layer = 0;
-const draw = (component, props) =>
-  renderToStaticMarkup(React.createElement(component, props), { identifierPrefix: `l${(layer += 1)}` });
+// Every drawing gets ids of its own. The figures use fixed ids, and a second copy on the page would
+// borrow colours and clip paths from the first one, which fails as soon as that one is hidden.
+const draw = (component, props) => {
+  const prefix = `l${(layer += 1)}`;
+  return renderToStaticMarkup(React.createElement(component, props), { identifierPrefix: prefix })
+    .replace(/(\sid="|url\(#|href="#)/g, `$1${prefix}-`);
+};
 const name = (id) => speciesText[id].de.name;
 const weight = (grams) =>
   grams >= 1000 ? `${(grams / 1000).toFixed(2).replace('.', ',').replace(/0$/, '')} kg` : `${Math.round(grams)} g`;
@@ -56,9 +61,9 @@ const hatch = {
   shards: shellFracture(silkie).shards.map(({ tip, vx, vy, spin, landsAt }) => ({ tip, vx, vy, spin, landsAt })),
 };
 const origin = hatchGlowOrigin(silkie);
-const glow = `<span class="glow" style="left:${origin.left}px;top:${origin.top}px">${draw(HatchGlow, {})}</span>`;
+const glow = () => `<span class="glow" style="left:${origin.left}px;top:${origin.top}px">${draw(HatchGlow, {})}</span>`;
 const cracks = Array.from({ length: TAPS }, (_, taps) =>
-  `<span class="crack"${taps ? ' hidden' : ''}>${taps === TAPS - 1 ? glow : ''}${draw(HatchCracks, { species: silkie, taps, open: taps === TAPS - 1 })}</span>`
+  `<span class="crack"${taps ? ' hidden' : ''}>${taps === TAPS - 1 ? glow() : ''}${draw(HatchCracks, { species: silkie, taps, open: taps === TAPS - 1 })}</span>`
 ).join('');
 
 // --- Growth ------------------------------------------------------------------------------------
@@ -112,7 +117,7 @@ const values = {
   EGG_SHADOW: draw(SpeciesEggShadow, { species: silkie, width: 196, height: 248 }),
   EGG: egg('silkie_chicken', 196, 248, false),
   CRACKS: cracks,
-  FLARE: glow,
+  FLARE: glow(),
   CHICK: animal('silkie_chicken', 'juvenile', 'unknown', 244),
   SHARDS: draw(HatchShards, { species: silkie, seconds: { value: 0 } }),
   PICKS: picks,
@@ -135,6 +140,9 @@ const html = template.replace(/\{\{(\w+)\}\}/g, (_, key) => {
   if (!(key in values)) throw new Error(`Unknown placeholder ${key}`);
   return String(values[key]);
 });
+const ids = [...html.matchAll(/\sid="([^"$]+)"/g)].map(([, id]) => id);
+const twice = ids.find((id, index) => ids.indexOf(id) !== index);
+if (twice) throw new Error(`The id ${twice} is used twice on the page.`);
 const out = path.resolve(__dirname, '../../docs/homepage/index.html');
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, html);
