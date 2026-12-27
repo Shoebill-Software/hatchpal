@@ -21,7 +21,7 @@
     "ios": {
       "icon": "./assets/images/icon-ios.png",
       "bundleIdentifier": "com.shoebillsoftware.hatchpal",
-      "buildNumber": "2",
+      "buildNumber": "3",
       "appleTeamId": "Y6BQW63Q2S",
       "entitlements": {
         "com.apple.security.application-groups": [
@@ -84,6 +84,14 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "enableSceneSupport": true
+          }
         }
       ]
     ],
