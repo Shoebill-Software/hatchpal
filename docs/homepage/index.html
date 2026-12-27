@@ -28,7 +28,7 @@ section{position:relative;padding-inline:var(--edge)}
 svg{display:block}
 
 /* Morning */
-.hero{height:100svh;min-height:640px;max-height:1100px;overflow:hidden;background:#E3F0E7}
+.hero{container-type:size;height:100svh;min-height:640px;max-height:1100px;overflow:hidden;background:#E3F0E7}
 .hero>svg{position:absolute;inset:0;width:100%;height:100%}
 .land{fill:var(--land);transition:fill .7s}
 .brand{position:absolute;z-index:2;top:max(26px,env(safe-area-inset-top));left:var(--edge);display:flex;align-items:center;gap:12px;font:400 23px/1 var(--serif)}
@@ -95,7 +95,8 @@ svg{display:block}
 .walk{padding:0;background:#DCEEF0;color:var(--ink);--day:max(5.6vw,38px);--line:38vw;--fig:clamp(170px,23vw,350px)}
 .walk .ridge{z-index:3}
 .path{position:relative;height:100svh;min-height:600px;overflow:hidden;background:linear-gradient(#D5EAEE,#F7EFDD 56%)}
-.walk.moving{height:calc(100svh + var(--day)*85*.62)}
+/* Eggs hatch at --line, right of the middle, so the hatchling still crosses the screen. */
+.walk.moving{--line:66vw;height:calc(100svh + (var(--day)*85 + var(--line) - 50vw)*.62)}
 .walk.moving .path{position:sticky;top:0}
 .path header{position:absolute;z-index:2;left:var(--edge);right:var(--edge);top:clamp(96px,17%,190px);display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
 .path header p{margin-top:18px;max-width:25em}
@@ -179,13 +180,14 @@ footer>*{line-height:44px}footer span{margin-right:auto}
   .last{min-height:640px}
   .last .egg{left:31%;width:112px;bottom:21%}
   .last .owl{left:69%;width:230px;bottom:19.5%}
-  .walk{--line:50vw}
+  .walk{--line:50vw}.walk.moving{--line:72vw}
   .path header{flex-direction:column;top:84px;gap:18px}.path header p{margin-top:12px}
   .count{text-align:left}.count b{font-size:2.6em}
   .last>svg.hills{height:46%}
 }
-@media(max-width:760px) and (max-height:700px){.nest{--s:.84}}
-@media(min-width:761px) and (max-height:760px){.nest{--s:1.25}.pitch{top:17%}.pitch,h1{font-size:clamp(50px,7vw,96px)}}
+/* Measures the hero, not the screen: Safari's bar folds away while scrolling, and the egg must not change size then. */
+@container(max-width:760px) and (max-height:700px){.nest{--s:.84}}
+@container(min-width:761px) and (max-height:760px){.nest{--s:1.25}.pitch{top:17%}.pitch,h1{font-size:clamp(50px,7vw,96px)}}
 @media(prefers-reduced-motion:reduce){*,:before,:after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -407,13 +409,14 @@ if (calm) stops.forEach((stop) => stop.classList.add('out'));
 else {
   walk.classList.add('moving');
   const [far, water, shore, track] = walk.querySelectorAll('.far,.water,.shore,.track');
-  const last = 85;
+  const last = 85, path = walk.querySelector('.path'), end = stops.at(-1);
   const go = () => {
     const box = walk.getBoundingClientRect();
     if (box.top > innerHeight || box.bottom < 0) return;
-    const way = Math.min(1, Math.max(0, -box.top / (box.height - innerHeight) / 0.94));
-    const day = way * last;
-    const shift = day * Math.max(innerWidth * 0.056, 38);
+    const way = Math.min(1, Math.max(0, -box.top / (box.height - path.offsetHeight) / 0.94));
+    // After the last day the walk goes on until the last hatchling is in the middle.
+    const shift = way * (end.offsetLeft + end.offsetWidth / 2 - innerWidth / 2);
+    const day = Math.min(last, shift / Math.max(innerWidth * 0.056, 38));
     track.style.transform = shore.style.transform = `translate3d(${-shift}px,0,0)`;
     water.style.transform = `translate3d(${-shift * 0.8}px,0,0)`;
     far.style.transform = `translate3d(${-shift * 0.35}px,0,0)`;
