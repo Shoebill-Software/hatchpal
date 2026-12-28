@@ -51,6 +51,21 @@ const egg = (id, width, height, shadow) => draw(SpeciesEggArt, { species: getSpe
 const animal = (id, stage, sex = 'unknown', size = 220) =>
   draw(SPECIES_FIGURES[id], { stage, sex, condition: 'thriving', width: size, height: size });
 
+/** Soft ink wash of a figure: one colour, no gradients, no inner opacity. */
+const ink = (svg) =>
+  svg
+    .replace(/<(linear|radial)Gradient[\s\S]*?<\/\1Gradient>/gi, '')
+    .replace(/\s(?:fill|stroke)="url\([^"]+\)"/gi, '')
+    .replace(/\sopacity="[^"]*"/gi, '')
+    .replace(/\sfill-opacity="[^"]*"/gi, '')
+    .replace(/\sstroke-opacity="[^"]*"/gi, '')
+    .replace(/\sstop-color="[^"]*"/gi, '')
+    .replace(/\sstop-opacity="[^"]*"/gi, '')
+    .replace(/\sfill="(?!none)[^"]*"/gi, ' fill="#4A5A52"')
+    .replace(/\sstroke="(?!none)[^"]*"/gi, ' stroke="#4A5A52"')
+    .replace(/<svg\b/, '<svg style="opacity:.22"');
+
+
 // The app's woven nest in two halves: egg and chick sit between them.
 const nest = (Half) => draw('svg', { viewBox: `0 0 ${CRADLE.width} 104`, 'aria-hidden': true, children: React.createElement(Half) });
 
@@ -96,8 +111,9 @@ const LAST_DAY = Math.max(...WALK.map(day));
 const ICE = '<svg class="ice" viewBox="0 0 320 70" aria-hidden="true"><path fill="#A9CBD8" d="M14 30L300 28L282 60L196 68L84 64L34 56Z"/><path fill="#F1F7F9" d="M8 26L62 10L170 4L262 10L314 28L236 44L112 46Z"/></svg>';
 const walk = WALK.map((id) => {
   const floe = id === 'emperor_penguin';
-  const parent = id === 'mandarin_duck' ? `<div class="parent">${animal(id, 'adult', 'male')}</div>` : '';
-  return `<li data-day="${day(id)}" style="--at:${day(id)}"${floe ? ' class="floe"' : ''}><div class="art">${floe ? ICE : ''}${parent}<div class="shell">${egg(id, 120, 152, true)}</div><div class="baby">${animal(id, 'juvenile')}</div></div><b>${name(id)}</b><small>${day(id)} Tage</small></li>`;
+  // Soft ink silhouette of the grown animal, as a quiet hint of what the hatchling will become.
+  const grown = `<div class="grown" aria-hidden="true">${ink(animal(id, 'adult', 'male'))}</div>`;
+  return `<li data-day="${day(id)}" style="--at:${day(id)}"${floe ? ' class="floe"' : ''}><div class="art">${floe ? ICE : ''}${grown}<div class="shell">${egg(id, 120, 152, true)}</div><div class="baby">${animal(id, 'juvenile')}</div></div><b>${name(id)}</b><small>${day(id)} Tage</small></li>`;
 }).join('');
 
 // --- Eggs and prices ---------------------------------------------------------------------------

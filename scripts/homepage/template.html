@@ -118,8 +118,10 @@ svg{display:block}
 .track .shell{opacity:0;transform:scale(1.12)}
 .track li:not(.out) .shell{opacity:1;transform:none}
 .track li:not(.out) .baby{opacity:0;transform:scale(.4)}
-.track li:not(.out) .parent{opacity:.999}
-.track .parent{left:58%;bottom:9%;width:132%}
+/* Soft ink silhouette of the grown animal, behind its hatchling. */
+.track .grown{left:-8%;bottom:1%;width:140%;filter:blur(.55px);opacity:.92;transition:opacity .9s .25s}
+.track li:not(.out) .grown{opacity:0;transition-delay:0s}
+.track .floe .grown{left:0;width:112%}
 .track li.floe{bottom:25%}
 .floe .ice{position:absolute;left:-14%;bottom:-3%;width:128%;height:auto}
 .floe b,.floe small{position:relative}
