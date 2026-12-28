@@ -90,7 +90,7 @@ const about = GROWN.map(({ id, until }, index) =>
 ).join('');
 
 // --- Walk along the breeding time ---------------------------------------------------------------
-const WALK = ['platypus', 'japanese_quail', 'mandarin_duck', 'leopard_gecko', 'emu', 'green_sea_turtle', 'emperor_penguin', 'saltwater_crocodile'];
+const WALK = ['platypus', 'japanese_quail', 'mandarin_duck', 'common_ostrich', 'leopard_gecko', 'green_sea_turtle', 'emperor_penguin', 'saltwater_crocodile'];
 const day = (id) => getSpeciesConfig(id).incubationDays;
 const LAST_DAY = Math.max(...WALK.map(day));
 const ICE = '<svg class="ice" viewBox="0 0 320 70" aria-hidden="true"><path fill="#A9CBD8" d="M14 30L300 28L282 60L196 68L84 64L34 56Z"/><path fill="#F1F7F9" d="M8 26L62 10L170 4L262 10L314 28L236 44L112 46Z"/></svg>';
