@@ -166,7 +166,8 @@ svg{display:block}
 .last .egg .shell svg{width:100%;height:auto;transform-origin:50% 93%;animation:stir 7s 2s ease-in-out infinite}
 @keyframes stir{0%,84%,100%{transform:none}87%{transform:rotate(-3.5deg)}91%{transform:rotate(3deg)}95%{transform:rotate(-1.2deg)}}
 footer{position:absolute;left:var(--edge);right:var(--edge);bottom:max(22px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:0 26px;font-size:15px;color:#DCE8DA}
-footer>*{line-height:44px}footer span{margin-right:auto}
+footer span,footer a{line-height:44px}footer span{margin-right:auto}
+footer nav{display:flex;flex-wrap:wrap;gap:0 26px}
 
 @media(max-width:1100px){.nest{--s:1.35}.more{grid-template-columns:1fr}.window{display:none!important}}
 @media(max-width:760px){
@@ -286,7 +287,7 @@ footer>*{line-height:44px}footer span{margin-right:auto}
     </div>
     <div class="egg" aria-hidden="true"><span class="bed">{{NIGHT_NEST_BACK}}</span><span class="shell">{{NIGHT_EGG}}</span><span class="bed">{{NIGHT_NEST_FRONT}}</span></div>
     <div class="owl breathe" role="img" aria-label="Schnee-Eule neben ihrem Ei">{{OWL}}</div>
-    <footer><span>HatchPal von Shoebill Software</span><a href="mailto:hello@shoebill-software.de">Kontakt</a><a href="https://www.shoebill-software.de/de/privacy">Datenschutz</a><a href="https://www.shoebill-software.de/de/imprint">Impressum</a></footer>
+    <footer><span>HatchPal von Shoebill Software</span><nav aria-label="Rechtliches"><a href="mailto:hello@shoebill-software.de">Kontakt</a><a href="https://www.shoebill-software.de/de/privacy">Datenschutz</a><a href="https://www.shoebill-software.de/de/imprint">Impressum</a></nav></footer>
   </div>
 </section>
 </main>
