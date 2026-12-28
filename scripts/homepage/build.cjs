@@ -51,22 +51,45 @@ const egg = (id, width, height, shadow) => draw(SpeciesEggArt, { species: getSpe
 const animal = (id, stage, sex = 'unknown', size = 220) =>
   draw(SPECIES_FIGURES[id], { stage, sex, condition: 'thriving', width: size, height: size });
 
-/** Soft ink wash of a figure: one colour, no gradients, no inner opacity. */
-const ink = (svg) =>
-  svg
-    .replace(/<(linear|radial)Gradient[\s\S]*?<\/\1Gradient>/gi, '')
-    .replace(/\s(?:fill|stroke)="url\([^"]+\)"/gi, '')
+/** Soft ink wash of a grown animal: one ink family, no gradients, soft outer opacity.
+ *  Gradient fills become empty so painted seams stay visible (turtle scutes, etc.).
+ *  Seam strokes use a darker ink than the body fill, or they would vanish.
+ *  Washed overlays lose their fill; ground shadows under the figure are removed. */
+const INK = '#5C6B63';
+const INK_LINE = '#2F3B35';
+const ink = (svg) => {
+  let out = svg.replace(/<(linear|radial)Gradient[\s\S]*?<\/\1Gradient>/gi, '');
+  // Drop the soft oval under the feet — it reads as a second shadow behind the hatchling.
+  out = out.replace(/<ellipse\b[^>]*\bcy="19\d(?:\.\d+)?"[^>]*>/gi, '');
+  // Semi-transparent paint: keep strokes as structure, drop the fill.
+  out = out.replace(/<(path|ellipse|circle|g)\b([^>]*?)\sopacity="0?\.\d+"([^>]*)>/gi, (_, tag, pre, post) => {
+    let attrs = `${pre}${post}`.replace(/\s(?:fill-opacity|stroke-opacity|opacity)="[^"]*"/gi, '');
+    if (/\bfill="(?!none)[^"]*"/i.test(attrs)) attrs = attrs.replace(/\sfill="(?!none)[^"]*"/i, ' fill="none"');
+    else if (!/\bfill=/i.test(attrs) && tag !== 'g') attrs += ' fill="none"';
+    return `<${tag}${attrs}>`;
+  });
+  out = out
+    // Gradients were shading and scute plates. Empty them so the seam strokes show on the body fill.
+    .replace(/\sfill="url\([^"]+\)"/gi, ' fill="none"')
+    .replace(/\sstroke="url\([^"]+\)"/gi, ` stroke="${INK_LINE}"`)
     .replace(/\sopacity="[^"]*"/gi, '')
     .replace(/\sfill-opacity="[^"]*"/gi, '')
     .replace(/\sstroke-opacity="[^"]*"/gi, '')
-    .replace(/\sstop-color="[^"]*"/gi, '')
-    .replace(/\sstop-opacity="[^"]*"/gi, '')
-    .replace(/\sfill="(?!none)[^"]*"/gi, ' fill="#4A5A52"')
-    .replace(/\sstroke="(?!none)[^"]*"/gi, ' stroke="#4A5A52"')
-    .replace(/<svg\b/, '<svg style="opacity:.22"');
+    .replace(/\sfill="(?!none)[^"]*"/gi, ` fill="${INK}"`)
+    .replace(/\sstroke="(?!none)[^"]*"/gi, ` stroke="${INK_LINE}"`)
+    .replace(/<(path|ellipse|circle)\b((?:(?!\bfill=)[^>])*)>/gi, `<$1$2 fill="${INK}">`)
+    .replace(/<svg\b/, '<svg style="opacity:.26"');
+  // Scute/seam strokes: a touch thicker so the shell pattern still reads when faded.
+  out = out.replace(/<path\b([^>]*)>/gi, (full, attrs) => {
+    if (!/fill="none"/i.test(attrs) || !new RegExp(`stroke="${INK_LINE}"`, 'i').test(attrs)) return full;
+    const match = attrs.match(/stroke-width="([^"]+)"/i);
+    if (!match) return full;
+    const width = Math.min(1.85, (parseFloat(match[1]) || 1) * 1.45);
+    return `<path${attrs.replace(/stroke-width="[^"]*"/i, `stroke-width="${width}"`)}>`;
+  });
+  return out;
+};
 
-
-// The app's woven nest in two halves: egg and chick sit between them.
 const nest = (Half) => draw('svg', { viewBox: `0 0 ${CRADLE.width} 104`, 'aria-hidden': true, children: React.createElement(Half) });
 
 // --- Hatching ----------------------------------------------------------------------------------
