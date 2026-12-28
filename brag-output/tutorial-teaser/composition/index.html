@@ -1,0 +1,260 @@
+<!doctype html>
+<html
+  lang="en"
+  data-resolution="portrait"
+  data-composition-variables='[
+    {"id":"color-ground","type":"color","label":"Background","default":"#0E0E10"},
+    {"id":"color-ink","type":"color","label":"Text","default":"#F4EDE3"},
+    {"id":"color-accent","type":"color","label":"Accent","default":"#C4783A"},
+    {"id":"color-paper","type":"color","label":"Nest paper","default":"#F3EDE3"},
+    {"id":"font-display","type":"string","label":"Display font","default":"Spline Sans"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Spline Sans";
+        src: url("assets/fonts/SplineSans.ttf") format("truetype");
+        font-weight: 300 700;
+        font-style: normal;
+        font-display: block;
+      }
+      :root {
+        --color-ground: #0e0e10;
+        --color-ink: #f4ede3;
+        --color-accent: #c4783a;
+        --color-paper: #f3ede3;
+        --color-paper-ink: #2c241c;
+        --color-button: #e7a15a;
+        --color-button-ink: #1a1410;
+        --font-display: "Spline Sans", Inter, sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--color-ground);
+        font-family: var(--font-display);
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--color-ground);
+      }
+      audio {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="28"
+      data-width="1080"
+      data-height="1920"
+      data-motion-blur="on"
+    >
+      <div
+        id="hook"
+        data-composition-id="hook"
+        data-composition-src="compositions/hook.html"
+        data-start="0"
+        data-duration="2.4"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="welcome"
+        data-composition-id="welcome"
+        data-composition-src="compositions/welcome.html"
+        data-start="2.4"
+        data-duration="4.8"
+        data-track-index="2"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="adopt"
+        data-composition-id="adopt"
+        data-composition-src="compositions/adopt.html"
+        data-start="7.2"
+        data-duration="3.8"
+        data-track-index="3"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="lullaby"
+        data-composition-id="lullaby"
+        data-composition-src="compositions/lullaby.html"
+        data-start="11"
+        data-duration="3.6"
+        data-track-index="4"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="care"
+        data-composition-id="care"
+        data-composition-src="compositions/care.html"
+        data-start="14.6"
+        data-duration="5.6"
+        data-track-index="5"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="peek"
+        data-composition-id="peek"
+        data-composition-src="compositions/peek.html"
+        data-start="20.2"
+        data-duration="3.8"
+        data-track-index="6"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="mark"
+        data-composition-id="mark"
+        data-composition-src="compositions/mark.html"
+        data-start="24"
+        data-duration="4"
+        data-track-index="7"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <audio
+        id="bed"
+        class="clip"
+        data-layout-ignore
+        src="assets/music/happy-beats-business-moves-vol-11-by-ende-dot-app.mp3"
+        data-start="0"
+        data-duration="28"
+        data-track-index="8"
+        data-volume="0.34"
+        data-fade-in="0.4"
+        data-fade-out="1.5"
+      ></audio>
+      <audio
+        id="sfx-tap1"
+        class="clip"
+        data-layout-ignore
+        src="assets/sfx/ui/click2.ogg"
+        data-start="0.35"
+        data-duration="0.06"
+        data-track-index="9"
+        data-volume="0.5"
+      ></audio>
+      <audio
+        id="sfx-tap2"
+        class="clip"
+        data-layout-ignore
+        src="assets/sfx/ui/click2.ogg"
+        data-start="0.7"
+        data-duration="0.06"
+        data-track-index="10"
+        data-volume="0.55"
+      ></audio>
+      <audio
+        id="sfx-tap3"
+        class="clip"
+        data-layout-ignore
+        src="assets/sfx/interface/click_003.ogg"
+        data-start="1.05"
+        data-duration="0.05"
+        data-track-index="11"
+        data-volume="0.6"
+      ></audio>
+      <audio
+        id="sfx-welcome"
+        class="clip"
+        data-layout-ignore
+        src="assets/sfx/impact/impactSoft_medium_001.ogg"
+        data-start="2.4"
+        data-duration="0.19"
+        data-track-index="12"
+        data-volume="0.55"
+      ></audio>
+      <audio
+        id="sfx-place"
+        class="clip"
+        data-layout-ignore
+        src="assets/sfx/ui/click2.ogg"
+        data-start="10.35"
+        data-duration="0.06"
+        data-track-index="13"
+        data-volume="0.55"
+      ></audio>
+      <audio
+        id="sfx-lullaby"
+        class="clip"
+        data-layout-ignore
+        src="assets/sfx/interface/click_003.ogg"
+        data-start="12.4"
+        data-duration="0.05"
+        data-track-index="14"
+        data-volume="0.5"
+      ></audio>
+      <audio
+        id="sfx-dial"
+        class="clip"
+        data-layout-ignore
+        src="assets/sfx/ui/click2.ogg"
+        data-start="16.8"
+        data-duration="0.06"
+        data-track-index="15"
+        data-volume="0.45"
+      ></audio>
+      <audio
+        id="sfx-mist"
+        class="clip"
+        data-layout-ignore
+        src="assets/sfx/interface/click_003.ogg"
+        data-start="18.9"
+        data-duration="0.05"
+        data-track-index="16"
+        data-volume="0.5"
+      ></audio>
+      <audio
+        id="sfx-name"
+        class="clip"
+        data-layout-ignore
+        src="assets/sfx/impact/impactBell_heavy_004.ogg"
+        data-start="24.55"
+        data-duration="0.3"
+        data-track-index="17"
+        data-volume="0.58"
+      ></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,226 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #0c0a09;
+      overflow: hidden;
+      font-family: var(--font-display, "Spline Sans", Inter, sans-serif);
+      color: #f6f0e6;
+    }
+    #adopt-phone {
+      position: absolute;
+      left: 80px;
+      top: 160px;
+      width: 920px;
+      height: 1680px;
+    }
+    #adopt-phone-inner {
+      width: 920px;
+      height: 1680px;
+      border-radius: 56px;
+      background: #0c0a09;
+      border: 10px solid #1a1410;
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.5);
+      position: relative;
+      overflow: hidden;
+    }
+    #adopt-title {
+      position: absolute;
+      left: 56px;
+      top: 72px;
+      width: 808px;
+    }
+    #adopt-title-inner {
+      font-size: 52px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      opacity: 0;
+    }
+    .adopt-card {
+      position: absolute;
+      left: 48px;
+      width: 824px;
+      height: 150px;
+    }
+    #adopt-card-silkie {
+      top: 220px;
+    }
+    #adopt-card-gecko {
+      top: 400px;
+    }
+    #adopt-card-turtle {
+      top: 580px;
+    }
+    .adopt-card-inner {
+      height: 150px;
+      border-radius: 26px;
+      background: #17130f;
+      border: 1px solid #3a3228;
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      padding: 0 28px;
+      opacity: 0;
+    }
+    #adopt-card-silkie-inner {
+      border-color: #e7a15a;
+      box-shadow: 0 0 0 2px rgba(231, 161, 90, 0.25);
+    }
+    .mini-egg {
+      flex: none;
+      border-radius: 50% 50% 48% 48%;
+    }
+    .mini-egg.oval {
+      width: 54px;
+      height: 70px;
+      background: radial-gradient(circle at 35% 30%, #fff8e6, #f3e4b8 70%);
+    }
+    .mini-egg.long {
+      width: 40px;
+      height: 74px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff, #f7f1e3 72%);
+    }
+    .mini-egg.round {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff6ef, #f3dfd0 72%);
+    }
+    .card-copy {
+      flex: 1;
+      min-width: 0;
+    }
+    .card-name {
+      font-size: 34px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .card-days {
+      margin-top: 6px;
+      font-size: 30px;
+      color: #c4b6a6;
+    }
+    .swatch {
+      width: 10px;
+      align-self: stretch;
+      margin: 22px 0;
+      border-radius: 8px;
+      flex: none;
+    }
+    #adopt-button {
+      position: absolute;
+      left: 48px;
+      top: 820px;
+      width: 824px;
+      height: 92px;
+    }
+    #adopt-button-inner {
+      height: 92px;
+      border-radius: 22px;
+      background: #e7a15a;
+      color: #1a1410;
+      font-size: 34px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+    #adopt-finger {
+      position: absolute;
+      left: 620px;
+      top: 900px;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffe8d2, #e8b48a 70%);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="adopt" data-width="1080" data-height="1920">
+    <div
+      id="adopt-phone"
+      class="clip"
+      data-start="0"
+      data-duration="3.8"
+      data-track-index="1"
+      data-layout-allow-overflow
+    >
+      <div id="adopt-phone-inner">
+        <div id="adopt-title" class="clip" data-start="0.25" data-duration="3.55" data-track-index="2">
+          <h1 id="adopt-title-inner">The hatchery</h1>
+        </div>
+        <div id="adopt-card-silkie" class="adopt-card clip" data-start="0.55" data-duration="3.25" data-track-index="3">
+          <div id="adopt-card-silkie-inner" class="adopt-card-inner">
+            <div class="mini-egg oval"></div>
+            <div class="card-copy">
+              <div class="card-name">Silkie Chicken</div>
+              <div class="card-days">21 days</div>
+            </div>
+            <div class="swatch" style="background: #e7c56a"></div>
+          </div>
+        </div>
+        <div id="adopt-card-gecko" class="adopt-card clip" data-start="0.85" data-duration="2.95" data-track-index="4">
+          <div id="adopt-card-gecko-inner" class="adopt-card-inner">
+            <div class="mini-egg long"></div>
+            <div class="card-copy">
+              <div class="card-name">Leopard Gecko</div>
+              <div class="card-days">50 days</div>
+            </div>
+            <div class="swatch" style="background: #e3b84a"></div>
+          </div>
+        </div>
+        <div id="adopt-card-turtle" class="adopt-card clip" data-start="1.15" data-duration="2.65" data-track-index="5">
+          <div id="adopt-card-turtle-inner" class="adopt-card-inner">
+            <div class="mini-egg round"></div>
+            <div class="card-copy">
+              <div class="card-name">Green Sea Turtle</div>
+              <div class="card-days">60 days</div>
+            </div>
+            <div class="swatch" style="background: #3d8f86"></div>
+          </div>
+        </div>
+        <div id="adopt-button" class="clip" data-start="1.4" data-duration="2.4" data-track-index="6">
+          <div id="adopt-button-inner">Place in the nest</div>
+        </div>
+        <div id="adopt-finger" data-layout-allow-overflow></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(
+        "#adopt-phone-inner",
+        { scale: 1.05, opacity: 0.5, filter: "blur(8px)" },
+        { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power3.out", immediateRender: true },
+        0,
+      );
+      tl.to("#adopt-title-inner", { opacity: 1, duration: 0.3, ease: "power4.out" }, 0.25);
+      [
+        ["#adopt-card-silkie-inner", 0.55],
+        ["#adopt-card-gecko-inner", 0.85],
+        ["#adopt-card-turtle-inner", 1.15],
+      ].forEach(([sel, at]) => {
+        tl.fromTo(
+          sel,
+          { opacity: 0, y: 18 },
+          { opacity: 1, y: 0, duration: 0.38, ease: "power4.out", immediateRender: false },
+          at,
+        );
+      });
+      tl.to("#adopt-button-inner", { opacity: 1, duration: 0.32, ease: "power3.out" }, 1.4);
+      tl.to("#adopt-finger", { opacity: 1, duration: 0.2, ease: "power2.out" }, 2.85);
+      tl.to("#adopt-finger", { y: -40, duration: 0.28, ease: "power2.inOut" }, 2.95);
+      tl.to("#adopt-button-inner", { scale: 0.96, duration: 0.1, ease: "power2.in" }, 3.15);
+      tl.to("#adopt-button-inner", { scale: 1, duration: 0.16, ease: "power3.out" }, 3.25);
+      tl.to("#adopt-finger", { opacity: 0, duration: 0.2, ease: "power2.in" }, 3.4);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["adopt"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,85 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #0e0e10;
+      overflow: hidden;
+      font-family: var(--font-display, "Spline Sans", Inter, sans-serif);
+      text-align: center;
+    }
+    #mark-bird {
+      position: absolute;
+      left: 365px;
+      top: 520px;
+      width: 350px;
+      height: 420px;
+    }
+    #mark-bird-inner {
+      width: 350px;
+      height: 420px;
+      object-fit: contain;
+      opacity: 0;
+      filter: brightness(1.05);
+    }
+    #mark-name {
+      position: absolute;
+      left: 80px;
+      top: 1020px;
+      width: 920px;
+    }
+    #mark-name-inner {
+      color: #f4ede3;
+      font-size: 92px;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      opacity: 0;
+    }
+    #mark-tag {
+      position: absolute;
+      left: 100px;
+      top: 1160px;
+      width: 880px;
+    }
+    #mark-tag-inner {
+      color: #e7d7c4;
+      font-size: 34px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.35;
+      opacity: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="mark" data-width="1080" data-height="1920">
+    <div id="mark-bird" class="clip" data-start="0.15" data-duration="3.85" data-track-index="1">
+      <img id="mark-bird-inner" src="assets/silkie.svg" alt="" />
+    </div>
+    <div id="mark-name" class="clip" data-start="0.55" data-duration="3.45" data-track-index="2">
+      <h1 id="mark-name-inner">HatchPal</h1>
+    </div>
+    <div id="mark-tag" class="clip" data-start="1.35" data-duration="2.65" data-track-index="3">
+      <p id="mark-tag-inner">One real day for every day.</p>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(
+        "#mark-bird-inner",
+        { opacity: 0, y: 16, scale: 0.96 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "power3.out", immediateRender: false },
+        0.15,
+      );
+      tl.to("#mark-bird-inner", { scale: 1.04, duration: 3.2, ease: "none" }, 0.6);
+      tl.fromTo(
+        "#mark-name-inner",
+        { opacity: 0, filter: "blur(8px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power4.out", immediateRender: false },
+        0.55,
+      );
+      tl.to("#mark-tag-inner", { opacity: 1, duration: 0.38, ease: "power3.out" }, 1.35);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["mark"] = tl;
+    })();
+  </script>
+</template>

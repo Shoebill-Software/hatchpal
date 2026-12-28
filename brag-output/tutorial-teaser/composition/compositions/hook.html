@@ -1,0 +1,164 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #0e0e10;
+      overflow: hidden;
+      font-family: var(--font-display, "Spline Sans", Inter, sans-serif);
+    }
+    #hook-glow {
+      position: absolute;
+      left: 200px;
+      top: 420px;
+      width: 680px;
+      height: 680px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(196, 120, 58, 0.55) 0%, rgba(196, 120, 58, 0) 70%);
+      filter: blur(12px);
+      opacity: 0.42;
+    }
+    #hook-egg {
+      position: absolute;
+      left: 300px;
+      top: 480px;
+      width: 480px;
+      height: 620px;
+    }
+    #hook-shell {
+      position: absolute;
+      inset: 0;
+      filter: drop-shadow(0 40px 60px rgba(0, 0, 0, 0.45));
+    }
+    #hook-pip {
+      position: absolute;
+      left: 340px;
+      top: 620px;
+      width: 400px;
+      height: 400px;
+      opacity: 0;
+    }
+    #hook-line {
+      position: absolute;
+      left: 120px;
+      top: 1220px;
+      width: 840px;
+      text-align: center;
+    }
+    #hook-line-inner {
+      color: #f4ede3;
+      font-size: 56px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      opacity: 0;
+    }
+    .tap-ring {
+      position: absolute;
+      left: 460px;
+      top: 700px;
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      border: 3px solid rgba(231, 161, 90, 0.85);
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1080" data-height="1920">
+    <div id="hook-stage" class="clip" data-start="0" data-duration="2.4" data-track-index="1">
+      <div id="hook-glow" data-layout-allow-overflow></div>
+      <div id="hook-egg">
+        <div id="hook-shell">
+          <svg viewBox="0 0 480 620" width="480" height="620" aria-hidden="true">
+            <defs>
+              <radialGradient id="eggFill" cx="34%" cy="28%" r="70%">
+                <stop offset="0%" stop-color="#fff8e6" />
+                <stop offset="35%" stop-color="#f3e4b8" />
+                <stop offset="100%" stop-color="#d7c28a" />
+              </radialGradient>
+            </defs>
+            <ellipse cx="240" cy="310" rx="220" ry="290" fill="url(#eggFill)" />
+            <ellipse cx="300" cy="180" rx="10" ry="7" fill="#e6cfa8" opacity="0.55" />
+            <ellipse cx="150" cy="340" rx="8" ry="6" fill="#e6cfa8" opacity="0.55" />
+            <ellipse cx="340" cy="400" rx="7" ry="5" fill="#e6cfa8" opacity="0.5" />
+            <g id="hook-crack" opacity="0" fill="none" stroke="#8a6f4e" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M245 120 L228 190 L252 245 L220 320 L248 390" stroke-width="5" />
+              <path d="M228 190 L200 212 M252 245 L280 232 M220 320 L195 335" stroke-width="3.5" />
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div id="tap-a" class="tap-ring"></div>
+      <div id="tap-b" class="tap-ring"></div>
+      <div id="tap-c" class="tap-ring"></div>
+      <div id="hook-pip">
+        <svg viewBox="0 0 120 120" width="400" height="400">
+          <ellipse cx="60" cy="72" rx="38" ry="34" fill="#FFD45C" />
+          <ellipse cx="60" cy="78" rx="24" ry="20" fill="#FFEBA8" />
+          <ellipse cx="60" cy="48" rx="28" ry="26" fill="#FFD45C" />
+          <path d="M32 42 C28 28 36 18 48 22 C40 30 36 36 32 42Z" fill="#FFF8EC" stroke="#D9CBB4" stroke-width="1.2" />
+          <path d="M88 42 C92 28 84 18 72 22 C80 30 84 36 88 42Z" fill="#FFF8EC" stroke="#D9CBB4" stroke-width="1.2" />
+          <ellipse cx="48" cy="46" rx="4.2" ry="4.6" fill="#2B211A" />
+          <ellipse cx="72" cy="46" rx="4.2" ry="4.6" fill="#2B211A" />
+          <ellipse cx="42" cy="56" rx="5" ry="3.2" fill="#FF9C7E" opacity="0.75" />
+          <ellipse cx="78" cy="56" rx="5" ry="3.2" fill="#FF9C7E" opacity="0.75" />
+          <path d="M54 58 L60 66 L66 58 Z" fill="#F28C28" />
+          <path d="M56 64 L60 70 L64 64 Z" fill="#D9691A" />
+          <ellipse cx="38" cy="78" rx="10" ry="7" fill="#E2A72E" transform="rotate(-20 38 78)" />
+          <ellipse cx="82" cy="78" rx="10" ry="7" fill="#E2A72E" transform="rotate(20 82 78)" />
+        </svg>
+      </div>
+      <div id="hook-line">
+        <h1 id="hook-line-inner">Peep! I’m Pip.</h1>
+      </div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(
+        "#hook-shell",
+        { scale: 0.98 },
+        { scale: 1, duration: 0.28, ease: "power4.out", immediateRender: true, overwrite: "auto" },
+        0,
+      );
+      tl.to("#hook-glow", { opacity: 0.48, duration: 0.7, ease: "power2.out" }, 0.1);
+      const taps = [
+        ["#tap-a", 0.3],
+        ["#tap-b", 0.58],
+        ["#tap-c", 0.86],
+      ];
+      taps.forEach(([sel, at]) => {
+        tl.fromTo(
+          sel,
+          { opacity: 0.9, scale: 0.35 },
+          { opacity: 0, scale: 1.35, duration: 0.34, ease: "power2.out", immediateRender: false },
+          at,
+        );
+        tl.to("#hook-shell", { scale: 1.02, duration: 0.05, ease: "power2.in", overwrite: "auto" }, at);
+        tl.to("#hook-shell", { scale: 1, duration: 0.1, ease: "power3.out", overwrite: "auto" }, at + 0.05);
+      });
+      tl.to("#hook-crack", { opacity: 1, duration: 0.16, ease: "power2.out" }, 0.92);
+      tl.to(
+        "#hook-shell",
+        { opacity: 0, scale: 1.08, y: -18, duration: 0.22, ease: "power3.in", overwrite: "auto" },
+        1.05,
+      );
+      tl.fromTo(
+        "#hook-pip",
+        { opacity: 0, scale: 0.62, y: 40 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.42, ease: "back.out(1.7)", immediateRender: false },
+        1.22,
+      );
+      tl.fromTo(
+        "#hook-line-inner",
+        { opacity: 0, filter: "blur(8px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.28, ease: "power4.out", immediateRender: false },
+        1.28,
+      );
+      window.__timelines = window.__timelines || {};
+      window.__timelines["hook"] = tl;
+    })();
+  </script>
+</template>

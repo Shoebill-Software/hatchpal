@@ -1,0 +1,169 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #0e0e10;
+      overflow: hidden;
+      font-family: var(--font-display, "Spline Sans", Inter, sans-serif);
+      color: #f4ede3;
+    }
+    #welcome-pip {
+      position: absolute;
+      left: 360px;
+      top: 320px;
+      width: 360px;
+      height: 360px;
+      opacity: 0;
+    }
+    #welcome-copy {
+      position: absolute;
+      left: 120px;
+      top: 720px;
+      width: 840px;
+      text-align: center;
+    }
+    #welcome-copy-inner {
+      font-size: 36px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.35;
+      color: #e7d7c4;
+      opacity: 0;
+    }
+    #welcome-icons {
+      position: absolute;
+      left: 120px;
+      top: 980px;
+      width: 840px;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .job {
+      flex: 1;
+      text-align: center;
+      opacity: 0;
+    }
+    .job-disc {
+      width: 92px;
+      height: 92px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: #17130f;
+      border: 2px solid #3a3228;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+    }
+    .job-label {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #f4ede3;
+    }
+    #welcome-cta {
+      position: absolute;
+      left: 160px;
+      top: 1280px;
+      width: 760px;
+      height: 88px;
+    }
+    #welcome-cta-inner {
+      height: 88px;
+      border-radius: 22px;
+      background: #e7a15a;
+      color: #1a1410;
+      font-size: 34px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="welcome" data-width="1080" data-height="1920">
+    <div id="welcome-stage" class="clip" data-start="0" data-duration="4.8" data-track-index="1">
+      <div id="welcome-pip">
+        <svg viewBox="0 0 120 120" width="360" height="360">
+          <ellipse cx="60" cy="72" rx="38" ry="34" fill="#FFD45C" />
+          <ellipse cx="60" cy="78" rx="24" ry="20" fill="#FFEBA8" />
+          <ellipse cx="60" cy="48" rx="28" ry="26" fill="#FFD45C" />
+          <path d="M32 42 C28 28 36 18 48 22 C40 30 36 36 32 42Z" fill="#FFF8EC" stroke="#D9CBB4" stroke-width="1.2" />
+          <path d="M88 42 C92 28 84 18 72 22 C80 30 84 36 88 42Z" fill="#FFF8EC" stroke="#D9CBB4" stroke-width="1.2" />
+          <ellipse cx="48" cy="46" rx="4.2" ry="4.6" fill="#2B211A" />
+          <ellipse cx="72" cy="46" rx="4.2" ry="4.6" fill="#2B211A" />
+          <ellipse cx="42" cy="56" rx="5" ry="3.2" fill="#FF9C7E" opacity="0.75" />
+          <ellipse cx="78" cy="56" rx="5" ry="3.2" fill="#FF9C7E" opacity="0.75" />
+          <path d="M54 58 L60 66 L66 58 Z" fill="#F28C28" />
+          <ellipse cx="38" cy="78" rx="10" ry="7" fill="#E2A72E" transform="rotate(-20 38 78)" />
+          <ellipse cx="82" cy="78" rx="10" ry="7" fill="#E2A72E" transform="rotate(20 82 78)" />
+        </svg>
+      </div>
+      <div id="welcome-copy">
+        <p id="welcome-copy-inner">Your egg grows in real time, even offline.</p>
+      </div>
+      <div id="welcome-icons">
+        <div id="job-warm" class="job">
+          <div class="job-disc" style="border-color: #e2b15c">
+            <svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="8" fill="#e2b15c"/><g stroke="#e2b15c" stroke-width="2.5" stroke-linecap="round"><path d="M20 4v5M20 31v5M4 20h5M31 20h5M8 8l3.5 3.5M28.5 28.5L32 32M32 8l-3.5 3.5M8 32l3.5-3.5"/></g></svg>
+          </div>
+          <div class="job-label">Warmth</div>
+        </div>
+        <div id="job-mist" class="job">
+          <div class="job-disc" style="border-color: #7eb6c9">
+            <svg width="28" height="36" viewBox="0 0 28 36"><path d="M14 2 C6 14 2 20 2 26a12 12 0 0 0 24 0C26 20 22 14 14 2Z" fill="#7eb6c9"/></svg>
+          </div>
+          <div class="job-label">Mist</div>
+        </div>
+        <div id="job-wish" class="job">
+          <div class="job-disc" style="border-color: #e58a9a">
+            <svg width="36" height="36" viewBox="0 0 36 36"><path d="M18 3l4.2 9.8L33 14.2l-7.5 6.8L27.5 33 18 27.2 8.5 33l2-12L3 14.2l10.8-1.4Z" fill="#e58a9a"/></svg>
+          </div>
+          <div class="job-label">Wishes</div>
+        </div>
+        <div id="job-peek" class="job">
+          <div class="job-disc" style="border-color: #f6e2b8">
+            <svg width="40" height="28" viewBox="0 0 40 28"><ellipse cx="20" cy="14" rx="18" ry="12" fill="none" stroke="#f6e2b8" stroke-width="2.5"/><circle cx="20" cy="14" r="5" fill="#f6e2b8"/></svg>
+          </div>
+          <div class="job-label">Peek</div>
+        </div>
+      </div>
+      <div id="welcome-cta" class="clip" data-start="2.8" data-duration="2" data-track-index="2">
+        <div id="welcome-cta-inner">Choose my egg</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(
+        "#welcome-pip",
+        { opacity: 0, y: 20, scale: 0.94 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "power3.out", immediateRender: false },
+        0.1,
+      );
+      tl.fromTo(
+        "#welcome-copy-inner",
+        { opacity: 0, filter: "blur(6px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power4.out", immediateRender: false },
+        0.55,
+      );
+      ["#job-warm", "#job-mist", "#job-wish", "#job-peek"].forEach((sel, i) => {
+        tl.fromTo(
+          sel,
+          { opacity: 0, y: 18 },
+          { opacity: 1, y: 0, duration: 0.35, ease: "power4.out", immediateRender: false },
+          1.2 + i * 0.18,
+        );
+      });
+      tl.to("#welcome-cta-inner", { opacity: 1, duration: 0.35, ease: "power3.out" }, 2.8);
+      tl.to("#welcome-cta-inner", { scale: 0.96, duration: 0.1, ease: "power2.in" }, 4.35);
+      tl.to("#welcome-cta-inner", { scale: 1, duration: 0.16, ease: "power3.out" }, 4.45);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["welcome"] = tl;
+    })();
+  </script>
+</template>

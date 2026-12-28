@@ -1,0 +1,149 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #070504;
+      overflow: hidden;
+      font-family: var(--font-display, "Spline Sans", Inter, sans-serif);
+    }
+    #peek-glow {
+      position: absolute;
+      left: 220px;
+      top: 420px;
+      width: 640px;
+      height: 640px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(242, 210, 160, 0.5) 0%, rgba(7, 5, 4, 0) 70%);
+      filter: blur(10px);
+      opacity: 0.18;
+    }
+    #peek-egg {
+      position: absolute;
+      left: 310px;
+      top: 460px;
+      width: 460px;
+      height: 600px;
+    }
+    #peek-shell {
+      position: absolute;
+      inset: 0;
+      border-radius: 50% 50% 48% 48%;
+      background:
+        radial-gradient(circle at 34% 28%, rgba(255, 246, 216, 0.7), rgba(255, 246, 216, 0) 24%),
+        radial-gradient(circle at 50% 55%, #eed9a0 0%, #d0b474 100%);
+      overflow: hidden;
+    }
+    #peek-yolk {
+      position: absolute;
+      left: 120px;
+      top: 230px;
+      width: 220px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 40%, #e08840, #d07028 70%);
+      opacity: 0;
+    }
+    #peek-vessels {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+    #peek-light {
+      position: absolute;
+      inset: 0;
+      border-radius: 50% 50% 48% 48%;
+      background: radial-gradient(
+        circle at 50% 48%,
+        rgba(255, 246, 216, 0.55),
+        rgba(242, 210, 160, 0.15) 42%,
+        rgba(7, 5, 4, 0.2) 78%
+      );
+      opacity: 0;
+    }
+    #peek-air {
+      position: absolute;
+      left: 140px;
+      top: 48px;
+      width: 180px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(244, 230, 196, 0.55);
+      opacity: 0;
+    }
+    #peek-card {
+      position: absolute;
+      left: 120px;
+      top: 1180px;
+      width: 840px;
+      text-align: center;
+    }
+    #peek-card-inner {
+      opacity: 0;
+    }
+    #peek-title {
+      color: #f6e2b8;
+      font-size: 48px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      margin-bottom: 14px;
+    }
+    #peek-caption {
+      color: #e0c48a;
+      font-size: 32px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+  </style>
+  <div id="root" data-composition-id="peek" data-width="1080" data-height="1920">
+    <div id="peek-stage" class="clip" data-start="0" data-duration="3.8" data-track-index="1">
+      <div id="peek-glow" data-layout-allow-overflow></div>
+      <div id="peek-egg">
+        <div id="peek-shell">
+          <div id="peek-yolk"></div>
+          <svg id="peek-vessels" viewBox="0 0 460 600" width="460" height="600">
+            <g fill="none" stroke="#8b0000" stroke-linecap="round">
+              <path d="M230 290 C180 240, 145 200, 115 155" stroke-width="3.2" />
+              <path d="M205 268 C170 240, 140 228, 110 210" stroke-width="2.1" />
+              <path d="M255 285 C310 235, 350 205, 380 165" stroke-width="3.2" />
+              <path d="M275 265 C315 240, 345 238, 375 220" stroke-width="2.1" />
+              <path d="M220 340 C185 390, 165 435, 150 480" stroke-width="2.8" />
+              <path d="M255 342 C295 395, 315 440, 328 485" stroke-width="2.8" />
+              <path d="M235 310 C235 270, 232 230, 226 195" stroke-width="2.4" />
+              <path d="M200 325 C160 345, 130 355, 100 348" stroke-width="2" />
+              <path d="M270 320 C315 340, 350 345, 380 330" stroke-width="2" />
+            </g>
+          </svg>
+          <div id="peek-air"></div>
+          <div id="peek-light"></div>
+        </div>
+      </div>
+      <div id="peek-card" class="clip" data-start="0.7" data-duration="3.1" data-track-index="2">
+        <div id="peek-card-inner">
+          <div id="peek-title">A first peek</div>
+          <div id="peek-caption">Vascular spider · Day 8 of 21</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      tl.to("#peek-glow", { opacity: 0.5, duration: 0.75, ease: "power2.out" }, 0.1);
+      tl.to("#peek-light", { opacity: 1, duration: 0.55, ease: "power2.out" }, 0.15);
+      tl.to("#peek-yolk", { opacity: 0.92, duration: 0.45, ease: "power2.out" }, 0.3);
+      tl.to("#peek-vessels", { opacity: 0.92, duration: 0.5, ease: "power2.out" }, 0.45);
+      tl.to("#peek-air", { opacity: 0.7, duration: 0.4, ease: "power2.out" }, 0.55);
+      tl.to("#peek-card-inner", { opacity: 1, duration: 0.35, ease: "power4.out" }, 0.7);
+      // Soft heartbeat pulse on yolk (finite, seek-safe)
+      tl.to("#peek-yolk", { scale: 1.04, duration: 0.22, ease: "power1.inOut" }, 1.4);
+      tl.to("#peek-yolk", { scale: 1, duration: 0.22, ease: "power1.inOut" }, 1.62);
+      tl.to("#peek-yolk", { scale: 1.04, duration: 0.22, ease: "power1.inOut" }, 2.2);
+      tl.to("#peek-yolk", { scale: 1, duration: 0.22, ease: "power1.inOut" }, 2.42);
+      tl.to("#peek-yolk", { scale: 1.04, duration: 0.22, ease: "power1.inOut" }, 3.0);
+      tl.to("#peek-yolk", { scale: 1, duration: 0.22, ease: "power1.inOut" }, 3.22);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["peek"] = tl;
+    })();
+  </script>
+</template>

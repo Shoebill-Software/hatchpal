@@ -1,0 +1,153 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #f3ede3;
+      overflow: hidden;
+      font-family: var(--font-display, "Spline Sans", Inter, sans-serif);
+      color: #2c241c;
+    }
+    #lull-nest {
+      position: absolute;
+      left: 250px;
+      top: 860px;
+      width: 580px;
+      height: 160px;
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse at 50% 40%, #c4a574 0%, #8f6d45 55%, rgba(143, 109, 69, 0) 72%);
+      opacity: 0.85;
+    }
+    #lull-egg {
+      position: absolute;
+      left: 340px;
+      top: 480px;
+      width: 400px;
+      height: 520px;
+      z-index: 2;
+    }
+    #lull-egg-inner {
+      width: 400px;
+      height: 520px;
+      border-radius: 50% 50% 48% 48%;
+      background:
+        radial-gradient(circle at 34% 28%, #fff8e6 0%, rgba(255, 248, 230, 0) 26%),
+        radial-gradient(circle at 50% 58%, #f3e4b8 0%, #e4cc8e 74%, #d7c28a 100%);
+      box-shadow: 0 32px 48px rgba(58, 42, 28, 0.2);
+    }
+    #lull-shadow {
+      position: absolute;
+      left: 390px;
+      top: 980px;
+      width: 300px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(58, 42, 28, 0.16);
+    }
+    #lull-veil {
+      position: absolute;
+      inset: 0;
+      background: rgba(14, 14, 16, 0.74);
+      opacity: 0;
+      pointer-events: none;
+    }
+    #lull-hole {
+      position: absolute;
+      left: 250px;
+      top: 400px;
+      width: 580px;
+      height: 700px;
+      border-radius: 50%;
+      box-shadow: 0 0 0 2200px rgba(14, 14, 16, 0.62);
+      opacity: 0;
+      z-index: 3;
+    }
+    #lull-card {
+      position: absolute;
+      left: 120px;
+      top: 1160px;
+      width: 840px;
+      z-index: 4;
+    }
+    #lull-card-inner {
+      background: #fff9f1;
+      border: 1px solid #e4d4c0;
+      border-radius: 28px;
+      padding: 32px 36px;
+      box-shadow: 0 16px 40px rgba(44, 36, 28, 0.12);
+      border-top: 5px solid #e4c07a;
+      opacity: 0;
+    }
+    #lull-title {
+      font-size: 40px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
+    }
+    #lull-body {
+      font-size: 30px;
+      line-height: 1.4;
+      color: #5c5148;
+    }
+    .lull-tap {
+      position: absolute;
+      left: 470px;
+      top: 680px;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 3px solid rgba(196, 120, 58, 0.9);
+      opacity: 0;
+      z-index: 5;
+    }
+  </style>
+  <div id="root" data-composition-id="lullaby" data-width="1080" data-height="1920">
+    <div id="lull-stage" class="clip" data-start="0" data-duration="3.6" data-track-index="1">
+      <div id="lull-nest" data-layout-ignore></div>
+      <div id="lull-shadow" data-layout-ignore></div>
+      <div id="lull-egg">
+        <div id="lull-egg-inner"></div>
+      </div>
+      <div id="lull-hole" data-layout-allow-overflow></div>
+      <div id="tap1" class="lull-tap"></div>
+      <div id="tap2" class="lull-tap"></div>
+      <div id="tap3" class="lull-tap"></div>
+      <div id="lull-card" class="clip" data-start="0.35" data-duration="3.25" data-track-index="2">
+        <div id="lull-card-inner">
+          <div id="lull-title">Meet Silkie!</div>
+          <div id="lull-body">Tap the shell three times in a row to sing a lullaby.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(
+        "#lull-egg-inner",
+        { scale: 1.04 },
+        { scale: 1, duration: 0.5, ease: "power3.out", immediateRender: true },
+        0,
+      );
+      tl.to("#lull-hole", { opacity: 1, duration: 0.35, ease: "power2.out" }, 0.2);
+      tl.to("#lull-card-inner", { opacity: 1, duration: 0.35, ease: "power4.out" }, 0.35);
+      [
+        ["#tap1", 1.1],
+        ["#tap2", 1.55],
+        ["#tap3", 2.0],
+      ].forEach(([sel, at]) => {
+        tl.fromTo(
+          sel,
+          { opacity: 0.95, scale: 0.4 },
+          { opacity: 0, scale: 1.4, duration: 0.4, ease: "power2.out", immediateRender: false },
+          at,
+        );
+        tl.to("#lull-egg-inner", { scale: 1.03, duration: 0.06, ease: "power2.in" }, at);
+        tl.to("#lull-egg-inner", { scale: 1, duration: 0.14, ease: "power3.out" }, at + 0.06);
+      });
+      window.__timelines = window.__timelines || {};
+      window.__timelines["lullaby"] = tl;
+    })();
+  </script>
+</template>
