@@ -1,13 +1,14 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { HatchingCeremonyHost } from '@/components/HatchingCeremonyHost';
 import { NestPalette } from '@/constants/nest';
 import { BondRewardCelebration } from '@/components/BondRewardCelebration';
 import { LanguageWelcome } from '@/components/language-choice';
+import { LaunchIntro } from '@/components/launch/LaunchIntro';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsMenuProvider } from '@/components/SettingsMenu';
 import { FirstRunWelcome } from '@/components/tutorial/FirstRunWelcome';
@@ -18,7 +19,7 @@ import { usePreferencesStore } from '@/store/usePreferencesStore';
 
 SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({
-  duration: 280,
+  duration: 180,
   fade: true,
 });
 
@@ -44,6 +45,7 @@ function RootNavigator({ needsLanguage }: { needsLanguage: boolean }) {
   const { t } = useTranslation();
   const dark = colorScheme === 'dark';
   const ready = useLaunchStoresReady();
+  const [introDone, setIntroDone] = useState(false);
   const canvas = dark ? OBSIDIAN : PAPER;
 
   useEffect(() => {
@@ -64,6 +66,9 @@ function RootNavigator({ needsLanguage }: { needsLanguage: boolean }) {
 
   // Don't mount Pip's timers, route redirects or the nest behind the language choice.
   if (!ready) return null;
+  if (!introDone) {
+    return <LaunchIntro onDone={() => setIntroDone(true)} />;
+  }
   if (needsLanguage) return <LanguageWelcome />;
 
   return (
