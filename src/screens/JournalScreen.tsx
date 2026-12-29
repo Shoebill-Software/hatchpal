@@ -8,7 +8,7 @@ import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 import { GrowthLog } from '@/components/GrowthLog';
 import { MilestoneDetailModal } from '@/components/MilestoneDetailModal';
 import { MilestoneTimeline } from '@/components/MilestoneTimeline';
-import { CradleBack, CradleFront } from '@/components/NestCradle';
+import { CRADLE, CradleBack, CradleFront } from '@/components/NestCradle';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SpeciesPortrait } from '@/components/portraits/SpeciesPortrait';
 import { SettingsButton, SettingsCorner } from '@/components/SettingsMenu';
@@ -252,6 +252,38 @@ export default function JournalScreen() {
   );
 }
 
+/** Egg seated in the woven cradle — back twigs, shell, then the front lip over the lower pole. */
+function JournalEggInNest({ species }: { species: SpeciesConfig }) {
+  const frameW = 108;
+  const frameH = 116;
+  const cradleScale = 0.5;
+  const cradleX = (frameW - CRADLE.width * cradleScale) / 2;
+  const cradleY = 40;
+  const eggW = 48;
+  const eggH = 62;
+  const eggBottom = cradleY + CRADLE.eggPoleY * cradleScale;
+  const eggTop = eggBottom - eggH + 4;
+  const eggLeft = (frameW - eggW) / 2;
+
+  return (
+    <View style={{ width: frameW, height: frameH }}>
+      <Svg width={frameW} height={frameH} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <G x={cradleX} y={cradleY} scale={cradleScale}>
+          <CradleBack small />
+        </G>
+      </Svg>
+      <View style={{ position: 'absolute', left: eggLeft, top: eggTop, zIndex: 1 }}>
+        <SpeciesEggArt species={species} width={eggW} height={eggH} />
+      </View>
+      <Svg width={frameW} height={frameH} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <G x={cradleX} y={cradleY} scale={cradleScale}>
+          <CradleFront small />
+        </G>
+      </Svg>
+    </View>
+  );
+}
+
 function SpecimenPlate({
   pet,
   species,
@@ -306,21 +338,7 @@ function SpecimenPlate({
             },
           ]}>
           {!snapshot.isHatched ? (
-            <View style={styles.eggNest}>
-              <Svg width={100} height={112} viewBox="0 0 100 112" style={StyleSheet.absoluteFill}>
-                <G x={8} y={42} scale={0.35}>
-                  <CradleBack small />
-                </G>
-              </Svg>
-              <View style={styles.eggInNest}>
-                <SpeciesEggArt species={species} width={58} height={76} />
-              </View>
-              <Svg width={100} height={112} viewBox="0 0 100 112" style={StyleSheet.absoluteFill}>
-                <G x={8} y={42} scale={0.35}>
-                  <CradleFront small />
-                </G>
-              </Svg>
-            </View>
+            <JournalEggInNest species={species} />
           ) : (
             <SpeciesPortrait
               illustration={baby ? species.showcase.babyIllustration : species.showcase.adultIllustration}
@@ -583,16 +601,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-  },
-  eggNest: {
-    width: 100,
-    height: 112,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  eggInNest: {
-    marginTop: 2,
-    zIndex: 1,
   },
   identityCopy: {
     flex: 1,
