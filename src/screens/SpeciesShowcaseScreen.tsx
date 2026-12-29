@@ -20,9 +20,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { ADOPTION_ATMOSPHERE, useHatcheryPalette, type HatcheryPalette } from '@/components/adoptionAtmosphere';
-import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
 import { HatcheryWash } from '@/components/HatcheryStage';
 import { NestStatusBar } from '@/components/NestStatusBar';
+import { RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
 import { SettingsButton, SettingsSheetHost } from '@/components/SettingsMenu';
 import { SpeciesEggArt } from '@/components/SpeciesEggArt';
 import { hexToRgba } from '@/constants/nest';
@@ -570,23 +570,18 @@ function FormStage({
   stageHeight: number;
 }) {
   const stageInner = frameWidth - 2 * Math.max(24, Math.round(frameWidth * 0.075));
-  const adultH = Math.round(stageHeight * 0.82);
+  const adultSize = Math.round(Math.min(stageInner * 0.48, stageHeight * 0.9));
   const babyScale = fieldScale(species.growth.hatchlingMeasureCm, species.growth.adultMeasureCm);
-  const babyH = Math.max(64, Math.round(adultH * babyScale));
-  const adultFit = fitSilhouette(species.id, stageInner, adultH);
-  const babyFit = fitSilhouette(species.id, adultFit.width * babyScale, babyH);
+  const babySize = Math.max(64, Math.round(adultSize * babyScale));
   const pairGap = Math.round(Math.min(36, frameWidth * 0.065));
   // The gap doesn't scale with the figures. Reserve it before fitting the pair.
-  const pairScale = Math.min(1, (stageInner - pairGap) / (adultFit.width + babyFit.width));
-  const adultW = adultFit.width * pairScale;
-  const adultDrawH = adultFit.height * pairScale;
-  const babyW = babyFit.width * pairScale;
-  const babyDrawH = babyFit.height * pairScale;
-  const babyHome = -(adultW + pairGap) / 2;
-  const adultHome = (babyW + pairGap) / 2;
-  const solo = Math.min(adultFit.width / babyW, 2.4);
+  const pairScale = Math.min(1, (stageInner - pairGap) / (adultSize + babySize));
+  const adultDraw = adultSize * pairScale;
+  const babyDraw = babySize * pairScale;
+  const babyHome = -(adultDraw + pairGap) / 2;
+  const adultHome = (babyDraw + pairGap) / 2;
+  const solo = Math.min(adultSize / babyDraw, 2.4);
   const adultSolo = 1 / pairScale;
-  const accent = speciesAccent(species, palette.scheme);
 
   const babyX = useSharedValue(babyHome);
   const adultX = useSharedValue(adultHome);
@@ -653,14 +648,14 @@ function FormStage({
         importantForAccessibility={mode === 'adult' ? 'no-hide-descendants' : 'yes'}
         style={[styles.figureAnchor, babyShift]}>
         <Animated.View style={[styles.scaler, babyScaleStyle]}>
-          <GrowthSilhouette
+          <RearingAnimalFigure
             speciesId={species.id}
             stage="juvenile"
-            width={babyW}
-            height={babyDrawH}
-            fill={palette.amber}
-            opacity={0.94}
-            filterSuffix={`showcase-baby-${palette.scheme}`}
+            sex="unknown"
+            condition="thriving"
+            size={Math.round(babyDraw)}
+            visualScale={2.2}
+            animated={!reduceMotion}
           />
         </Animated.View>
       </Animated.View>
@@ -670,14 +665,14 @@ function FormStage({
         importantForAccessibility={mode === 'baby' ? 'no-hide-descendants' : 'yes'}
         style={[styles.figureAnchor, adultShift]}>
         <Animated.View style={[styles.scaler, adultScaleStyle]}>
-          <GrowthSilhouette
+          <RearingAnimalFigure
             speciesId={species.id}
             stage="adult"
-            width={adultW}
-            height={adultDrawH}
-            fill={accent}
-            opacity={0.94}
-            filterSuffix={`showcase-adult-${palette.scheme}`}
+            sex="unknown"
+            condition="thriving"
+            size={Math.round(adultDraw)}
+            visualScale={2.2}
+            animated={!reduceMotion}
           />
         </Animated.View>
       </Animated.View>

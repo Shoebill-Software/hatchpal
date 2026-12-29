@@ -8,9 +8,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ADOPTION_ATMOSPHERE, useHatcheryPalette } from '@/components/adoptionAtmosphere';
 import { ClutchRail } from '@/components/ClutchRail';
 import { EggLockBadge } from '@/components/EggCarousel';
-import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
 import { HatcheryStage, HatcheryWash } from '@/components/HatcheryStage';
 import { NestStatusBar } from '@/components/NestStatusBar';
+import { RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
 import { SettingsButton, SettingsSheetHost, useSettings } from '@/components/SettingsMenu';
 import { TaxonFilterBar } from '@/components/TaxonFilterBar';
 import { PipTip } from '@/components/tutorial/PipTip';
@@ -329,14 +329,14 @@ export default function AdoptionScreen() {
                   },
                 ]}>
                 <View style={styles.tileFigure}>
-                  <GrowthSilhouette
+                  <RearingAnimalFigure
                     speciesId={item.id}
                     stage="adult"
-                    {...fitSilhouette(item.id, 84, 72)}
-                    fill={palette.scheme === 'dark' ? ADOPTION_ATMOSPHERE[item.id].rim : ADOPTION_ATMOSPHERE[item.id].low}
-                    opacity={0.94}
-                    align="center"
-                    filterSuffix={`browse-${item.id}`}
+                    sex="unknown"
+                    condition="thriving"
+                    size={72}
+                    visualScale={2.2}
+                    animated={false}
                   />
                 </View>
                 {!isAvailable(item.id) ? (

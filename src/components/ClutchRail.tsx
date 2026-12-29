@@ -10,7 +10,7 @@ import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
 import { ADOPTION_ATMOSPHERE, useHatcheryPalette } from '@/components/adoptionAtmosphere';
 import { EggLockBadge } from '@/components/EggCarousel';
-import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
+import { RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
 import { hexToRgba } from '@/constants/nest';
 import type { SpeciesConfig, SpeciesId } from '@/domain/types';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -147,16 +147,14 @@ function ClutchEgg({
         </Svg>
       </Animated.View>
       <Animated.View pointerEvents="none" style={eggStyle}>
-        <GrowthSilhouette
+        <RearingAnimalFigure
           speciesId={species.id}
           stage="adult"
-          {...fitSilhouette(species.id, 54, 48)}
-          fill={selected ? accent : palette.muted}
-          opacity={selected ? 0.96 : 0.84}
-          rim={selected && dark ? atmosphere.high : undefined}
-          rimOpacity={0.35}
-          align="center"
-          filterSuffix={`clutch-${species.id}-${dark ? 'd' : 'l'}`}
+          sex="unknown"
+          condition="thriving"
+          size={48}
+          visualScale={2.2}
+          animated={false}
         />
       </Animated.View>
       {locked ? (
