@@ -192,7 +192,7 @@ export const es = {
   'welcome.pipA11y': 'Pip, el pollito que te guía',
 
   'adoptionTip.body':
-    'Desliza el dedo para explorar los huevos o toca una carita abajo. En «Ver todas» aparecen primero las especies que tardan menos en nacer.',
+    'Desliza el carrusel para ver cada animal a color. Toca «Conoce a este compañero» para comparar cría y adulto, o «Ver todas» para la guía de campo: aves, reptiles y mamíferos, con los ya desbloqueados arriba.',
   'adoptionTip.ok': '¡Entendido!',
 
   'clock.paused': 'Reloj biológico en pausa: cambió la hora del dispositivo',

@@ -190,7 +190,7 @@ export const en = {
   'welcome.pipA11y': 'Pip the chick, your guide',
 
   'adoptionTip.body':
-    'Swipe through the eggs or tap a face below. Browse all to see the shortest waits first.',
+    'Swipe the clutch to meet each animal in color. Tap Meet this companion to compare baby and adult forms, or Browse all for the field guide — birds, reptiles, mammals, with already-unlocked friends up top.',
   'adoptionTip.ok': 'Got it!',
 
   'clock.paused': 'Biological clock paused: Device time was modified',

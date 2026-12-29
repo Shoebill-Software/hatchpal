@@ -192,7 +192,7 @@ export const de = {
   'welcome.pipA11y': 'Küken Pip zeigt dir den Weg.',
 
   'adoptionTip.body':
-    'Wisch durch die Eier oder tipp unten auf ein Gesicht. In der Übersicht siehst du zuerst die Eier mit der kürzesten Brutzeit.',
+    'Wisch durch die Reihe und sieh jedes Tier in Farbe. Tippe auf „Tier kennenlernen“, um Schlüpfling und ausgewachsenes Tier zu vergleichen, oder öffne „Alle ansehen“ für den Feldführer — Vögel, Reptilien, Säugetiere, mit schon freigeschalteten Freunden oben.',
   'adoptionTip.ok': 'Alles klar!',
 
   'clock.paused': 'Biologische Uhr pausiert: Die Gerätezeit wurde geändert.',
