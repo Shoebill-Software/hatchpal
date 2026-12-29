@@ -3,11 +3,12 @@ import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWin
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
 import { GrowthLog } from '@/components/GrowthLog';
 import { MilestoneDetailModal } from '@/components/MilestoneDetailModal';
 import { MilestoneTimeline } from '@/components/MilestoneTimeline';
+import { CradleBack, CradleFront } from '@/components/NestCradle';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SpeciesPortrait } from '@/components/portraits/SpeciesPortrait';
 import { SettingsButton, SettingsCorner } from '@/components/SettingsMenu';
@@ -305,7 +306,21 @@ function SpecimenPlate({
             },
           ]}>
           {!snapshot.isHatched ? (
-            <SpeciesEggArt species={species} width={78} height={96} />
+            <View style={styles.eggNest}>
+              <Svg width={100} height={112} viewBox="0 0 100 112" style={StyleSheet.absoluteFill}>
+                <G x={8} y={42} scale={0.35}>
+                  <CradleBack small />
+                </G>
+              </Svg>
+              <View style={styles.eggInNest}>
+                <SpeciesEggArt species={species} width={58} height={76} />
+              </View>
+              <Svg width={100} height={112} viewBox="0 0 100 112" style={StyleSheet.absoluteFill}>
+                <G x={8} y={42} scale={0.35}>
+                  <CradleFront small />
+                </G>
+              </Svg>
+            </View>
           ) : (
             <SpeciesPortrait
               illustration={baby ? species.showcase.babyIllustration : species.showcase.adultIllustration}
@@ -568,6 +583,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
+  },
+  eggNest: {
+    width: 100,
+    height: 112,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  eggInNest: {
+    marginTop: 2,
+    zIndex: 1,
   },
   identityCopy: {
     flex: 1,
