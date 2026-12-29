@@ -294,10 +294,43 @@ export default function AdoptionScreen() {
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: availableOnly }}
-              onPress={() => setAvailableOnly(!availableOnly)}
-              style={styles.browseButton}>
-              <Text style={[styles.browseLabel, { color: palette.amber }]}>
-                {availableOnly ? '☑' : '☐'} {t('adoption.unlocked')}
+              accessibilityLabel={t('adoption.unlocked')}
+              onPress={() => {
+                void triggerImpact(ImpactFeedbackStyle.Light);
+                setAvailableOnly(!availableOnly);
+              }}
+              style={({ pressed }) => [
+                styles.filterChip,
+                {
+                  backgroundColor: availableOnly ? palette.amber : `rgba(${palette.veil}, 0.06)`,
+                  borderColor: availableOnly ? palette.amber : `rgba(${palette.veil}, 0.14)`,
+                  opacity: pressed ? 0.78 : 1,
+                },
+              ]}>
+              <View
+                style={[
+                  styles.checkBox,
+                  {
+                    borderColor: availableOnly ? palette.amberInk : `rgba(${palette.veil}, 0.35)`,
+                    backgroundColor: availableOnly ? palette.amberInk : 'transparent',
+                  },
+                ]}>
+                {availableOnly ? (
+                  <SymbolView
+                    name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+                    size={11}
+                    tintColor={palette.amber}
+                    weight="semibold"
+                  />
+                ) : null}
+              </View>
+              <Text
+                maxFontSizeMultiplier={1.2}
+                style={[
+                  styles.filterChipLabel,
+                  { color: availableOnly ? palette.amberInk : palette.ink },
+                ]}>
+                {t('adoption.unlocked')}
               </Text>
             </Pressable>
           </View>
@@ -616,6 +649,32 @@ const styles = StyleSheet.create({
   },
   browseButton: { minHeight: 44, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   browseLabel: { flexShrink: 1, textAlign: 'center', fontSize: 15, fontWeight: '700' },
+  filterChip: {
+    alignSelf: 'flex-start',
+    minHeight: 36,
+    marginTop: 4,
+    marginBottom: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  checkBox: {
+    width: 18,
+    height: 18,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterChipLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    letterSpacing: 0.15,
+  },
   tile: { width: '47%', margin: '1.5%', padding: 10, borderWidth: 1.5, borderRadius: 24, alignItems: 'center', gap: 4 },
   tileFigure: { width: 88, height: 78, alignItems: 'center', justifyContent: 'center' },
   tileLabel: { fontSize: 15, textAlign: 'center', fontWeight: '700' },
