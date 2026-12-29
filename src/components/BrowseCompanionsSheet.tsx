@@ -1,4 +1,3 @@
-import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import {
   Modal,
@@ -61,7 +60,7 @@ type CatalogSection = {
 
 /**
  * Field-guide catalog for the hatchery roster: habitat-washed companion cards
- * grouped by taxon, with a ready-to-hatch shelf and Available Now filter.
+ * grouped by taxon, with a ready-to-hatch shelf up top.
  */
 export function BrowseCompanionsSheet({
   visible,
@@ -77,7 +76,6 @@ export function BrowseCompanionsSheet({
   const { t, locale } = useTranslation();
   const palette = useHatcheryPalette();
   const [browseFilter, setBrowseFilter] = useState<RosterFilter>('all');
-  const [availableOnly, setAvailableOnly] = useState(false);
 
   const framed = Math.min(width, 560);
   const ready = useMemo(
@@ -86,10 +84,10 @@ export function BrowseCompanionsSheet({
   );
 
   const filtered = useMemo(() => {
-    const byTaxon = speciesMatchingFilter(species, browseFilter);
-    const pool = availableOnly ? byTaxon.filter((item) => isAvailable(item.id)) : byTaxon;
-    return pool.sort((a, b) => a.incubationDays - b.incubationDays);
-  }, [availableOnly, browseFilter, isAvailable, species]);
+    return speciesMatchingFilter(species, browseFilter).sort(
+      (a, b) => a.incubationDays - b.incubationDays
+    );
+  }, [browseFilter, species]);
 
   const sections = useMemo<CatalogSection[]>(() => {
     return TAXON_ORDER.map((taxon) => {
@@ -102,7 +100,7 @@ export function BrowseCompanionsSheet({
     }).filter((section) => section.data.length > 0);
   }, [filtered, t]);
 
-  const showReadyShelf = !availableOnly && browseFilter === 'all' && ready.length > 0;
+  const showReadyShelf = browseFilter === 'all' && ready.length > 0;
 
   return (
     <Modal
@@ -121,9 +119,7 @@ export function BrowseCompanionsSheet({
                 {t('adoption.browse')}
               </Text>
               <Text maxFontSizeMultiplier={1.15} style={[styles.subtitle, { color: palette.quiet }]}>
-                {availableOnly
-                  ? t('adoption.browseReadyCount', { count: filtered.length })
-                  : t('adoption.browseCount', { count: filtered.length })}
+                {t('adoption.browseCount', { count: filtered.length })}
               </Text>
             </View>
             <Pressable
@@ -143,14 +139,6 @@ export function BrowseCompanionsSheet({
           </View>
 
           <View style={styles.toolbar}>
-            <AvailableNowChip
-              checked={availableOnly}
-              palette={palette}
-              onToggle={() => {
-                void triggerImpact(ImpactFeedbackStyle.Light);
-                setAvailableOnly((value) => !value);
-              }}
-            />
             <TaxonFilterBar
               value={browseFilter}
               onChange={(next) => {
@@ -220,56 +208,6 @@ export function BrowseCompanionsSheet({
         />
       </View>
     </Modal>
-  );
-}
-
-function AvailableNowChip({
-  checked,
-  palette,
-  onToggle,
-}: {
-  checked: boolean;
-  palette: HatcheryPalette;
-  onToggle: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
-      accessibilityLabel={t('adoption.unlocked')}
-      onPress={onToggle}
-      style={({ pressed }) => [
-        styles.filterChip,
-        {
-          backgroundColor: checked ? palette.amber : `rgba(${palette.veil}, 0.06)`,
-          borderColor: checked ? palette.amber : `rgba(${palette.veil}, 0.14)`,
-          opacity: pressed ? 0.78 : 1,
-        },
-      ]}>
-      <View
-        style={[
-          styles.checkBox,
-          {
-            borderColor: checked ? palette.amberInk : `rgba(${palette.veil}, 0.35)`,
-            backgroundColor: checked ? palette.amberInk : 'transparent',
-          },
-        ]}>
-        {checked ? (
-          <SymbolView
-            name={{ ios: 'checkmark', android: 'check', web: 'check' }}
-            size={11}
-            tintColor={palette.amber}
-            weight="semibold"
-          />
-        ) : null}
-      </View>
-      <Text
-        maxFontSizeMultiplier={1.2}
-        style={[styles.filterChipLabel, { color: checked ? palette.amberInk : palette.ink }]}>
-        {t('adoption.unlocked')}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -507,32 +445,7 @@ const styles = StyleSheet.create({
     fontWeight: '300',
   },
   toolbar: {
-    gap: 10,
     marginBottom: 8,
-  },
-  filterChip: {
-    alignSelf: 'flex-start',
-    minHeight: 36,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  checkBox: {
-    width: 18,
-    height: 18,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterChipLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    letterSpacing: 0.15,
   },
   listFrame: {
     flex: 1,
