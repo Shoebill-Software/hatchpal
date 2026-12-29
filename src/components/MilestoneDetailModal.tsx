@@ -6,13 +6,10 @@ import { MilestoneDiagram } from '@/components/MilestoneDiagram';
 import { hexToRgba, useNestPalette } from '@/constants/nest';
 import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import type { JournalMilestone } from '@/domain/milestones';
-import type { AudioMilestoneTrigger, CandlingFeatures, DevelopmentStage, SpeciesId } from '@/domain/types';
+import type { CandlingFeatures, DevelopmentStage, SpeciesId } from '@/domain/types';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { formatBiologicalDay, formatLocaleDate, formatWholePercent, useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n/en';
-import { ImpactFeedbackStyle, triggerImpact } from '@/services/hapticFeedback';
-import type { SoundEffectId } from '@/services/soundCues';
 
 export interface MilestoneDetailModalProps {
   milestone: JournalMilestone | null;
@@ -27,10 +24,8 @@ export function MilestoneDetailModal({ milestone, speciesId, visible, onClose }:
   const { height, width, fontScale } = useWindowDimensions();
   const compact = width / Math.max(fontScale, 1) < 380;
   const { t } = useTranslation();
-  const { play } = useSoundEffects();
   const reduceMotion = useReduceMotion();
 
-  const soundId = milestone ? soundForTrigger(milestone.audioTrigger) : null;
   const dayText =
     milestone == null
       ? ''
@@ -110,34 +105,10 @@ export function MilestoneDetailModal({ milestone, speciesId, visible, onClose }:
                   speciesId={speciesId}
                   duringIncubation={milestone.duringIncubation}
                 />
-                <Text style={[styles.caption, { color: palette.textMuted }]}>{t('journal.diagram')}</Text>
-              </View>
-
-              {soundId ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('journal.replaySound')}
-                  onPress={() => {
-                    void triggerImpact(ImpactFeedbackStyle.Light);
-                    play(soundId);
-                  }}
-                  style={({ pressed }) => [
-                    styles.soundButton,
-                    { backgroundColor: palette.action, opacity: pressed ? 0.88 : 1 },
-                  ]}>
-                  <SymbolView
-                    name={{ ios: 'speaker.wave.2', android: 'volume_up', web: 'volume_up' }}
-                    size={16}
-                    tintColor={palette.actionText}
-                    fallback={<Text style={[styles.soundMark, { color: palette.actionText }]}>♪</Text>}
-                  />
-                  <Text style={[styles.soundLabel, { color: palette.actionText }]}>{t('journal.replaySound')}</Text>
-                </Pressable>
-              ) : (
-                <Text style={[styles.noSample, { color: palette.textMuted, fontFamily: Fonts?.serif }]}>
-                  {t('journal.noSample')}
+                <Text style={[styles.caption, { color: palette.textMuted }]}>
+                  {t(milestone.duringIncubation ? 'journal.diagram' : 'journal.diagramGrowth')}
                 </Text>
-              )}
+              </View>
 
               {milestone.duringIncubation && milestone.candling ? (
                 <CandlingReadout candling={milestone.candling} compact={compact} />
@@ -225,27 +196,6 @@ function phaseKey(stage: DevelopmentStage): TranslationKey {
   }
 }
 
-function soundForTrigger(trigger: AudioMilestoneTrigger): SoundEffectId | null {
-  switch (trigger) {
-    case 'heartbeat':
-      return 'heartbeat';
-    case 'embryo_movement':
-      return 'tap';
-    case 'internal_chirp':
-      return 'internal_peep';
-    case 'shell_pip':
-      return 'shell_crack';
-    case 'hatch_call':
-      return 'hatch_call';
-    case 'silent':
-      return null;
-    default: {
-      const unreachable: never = trigger;
-      return unreachable;
-    }
-  }
-}
-
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
@@ -328,7 +278,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
     paddingBottom: Spacing.three,
     paddingHorizontal: Spacing.three,
-    gap: 4,
+    gap: 8,
   },
   caption: {
     fontSize: 13,
@@ -378,30 +328,5 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontWeight: '600',
     flexShrink: 1,
-  },
-  soundButton: {
-    minHeight: 52,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: 999,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: Spacing.one,
-  },
-  soundMark: {
-    fontSize: 16,
-  },
-  soundLabel: {
-    flexShrink: 1,
-    textAlign: 'center',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  noSample: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontStyle: 'italic',
   },
 });

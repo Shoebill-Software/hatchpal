@@ -1,8 +1,10 @@
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path } from 'react-native-svg';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { HatchlingFigure } from '@/components/HatchlingFigure';
+import { hexToRgba, useNestPalette } from '@/constants/nest';
+import { Fonts } from '@/constants/theme';
 import type { CandlingFeatures, DevelopmentStage, SpeciesId } from '@/domain/types';
+import { useTranslation } from '@/i18n';
+import type { TranslationKey } from '@/i18n/en';
 
 export interface MilestoneDiagramProps {
   stage: DevelopmentStage;
@@ -11,106 +13,202 @@ export interface MilestoneDiagramProps {
   duringIncubation: boolean;
 }
 
-export function MilestoneDiagram({
-  stage,
-  candling,
-  speciesId,
-  duringIncubation,
-}: MilestoneDiagramProps) {
+const INCUBATION_PHASES: readonly DevelopmentStage[] = [
+  'cleavage',
+  'vascular',
+  'organogenesis',
+  'internal_pip',
+  'external_pip',
+  'hatchling',
+];
+
+const GROWTH_PHASES: readonly DevelopmentStage[] = ['hatchling', 'juvenile', 'adult'];
+
+const PHASE_LABEL: Record<DevelopmentStage, TranslationKey> = {
+  cleavage: 'journal.phase.cleavage',
+  vascular: 'journal.phase.vascular',
+  organogenesis: 'journal.phase.organogenesis',
+  internal_pip: 'journal.phase.internal_pip',
+  external_pip: 'journal.phase.external_pip',
+  hatchling: 'journal.phase.hatchling',
+  juvenile: 'journal.phase.juvenile',
+  adult: 'journal.phase.adult',
+};
+
+/**
+ * A quiet vertical phase rail for the journal dossier: past stages settle,
+ * the active stage glows amber, and later stages stay soft.
+ */
+export function MilestoneDiagram({ stage, duringIncubation }: MilestoneDiagramProps) {
+  const palette = useNestPalette();
+  const { t } = useTranslation();
+  const phases = duringIncubation ? INCUBATION_PHASES : GROWTH_PHASES;
+  const activeIndex = Math.max(0, phases.indexOf(stage));
+
   return (
-    <View style={styles.plate}>
-      {duringIncubation && candling ? (
-        <IncubationPlate stage={stage} candling={candling} />
-      ) : (
-        <HatchlingFigure
-          speciesId={speciesId}
-          maturationProgress={figureProgress(stage)}
-          width={168}
-          height={188}
-          resting
-        />
-      )}
+    <View
+      accessible
+      accessibilityRole="summary"
+      accessibilityLabel={t('journal.diagramA11y', {
+        phase: t(PHASE_LABEL[stage]),
+        current: activeIndex + 1,
+        total: phases.length,
+      })}
+      style={styles.rail}>
+      {phases.map((phase, index) => {
+        const past = index < activeIndex;
+        const current = index === activeIndex;
+        const future = index > activeIndex;
+        const isLast = index === phases.length - 1;
+        const nodeFill = current
+          ? palette.action
+          : past
+            ? palette.optimal
+            : hexToRgba(palette.textMuted, 0.22);
+        const labelColor = current ? palette.text : future ? palette.textMuted : palette.text;
+
+        return (
+          <View key={phase} style={styles.row}>
+            <View style={styles.track}>
+              <View
+                style={[
+                  styles.node,
+                  current && styles.nodeCurrent,
+                  {
+                    backgroundColor: nodeFill,
+                    borderColor: current ? palette.action : 'transparent',
+                  },
+                ]}
+              />
+              {!isLast ? (
+                <View
+                  style={[
+                    styles.stem,
+                    {
+                      backgroundColor: past || current
+                        ? hexToRgba(palette.optimal, past ? 0.55 : 0.35)
+                        : hexToRgba(palette.textMuted, 0.18),
+                    },
+                  ]}
+                />
+              ) : null}
+            </View>
+            <View
+              style={[
+                styles.copy,
+                current && {
+                  backgroundColor: hexToRgba(palette.action, 0.1),
+                  borderColor: hexToRgba(palette.action, 0.28),
+                },
+                !current && styles.copyQuiet,
+              ]}>
+              <Text
+                maxFontSizeMultiplier={1.15}
+                style={[
+                  styles.index,
+                  { color: current ? palette.action : palette.textMuted },
+                ]}>
+                {String(index + 1).padStart(2, '0')}
+              </Text>
+              <Text
+                maxFontSizeMultiplier={1.2}
+                style={[
+                  styles.label,
+                  {
+                    color: labelColor,
+                    fontFamily: Fonts?.serif,
+                    fontWeight: current ? '600' : '500',
+                  },
+                ]}>
+                {t(PHASE_LABEL[phase])}
+              </Text>
+              {current ? (
+                <Text
+                  maxFontSizeMultiplier={1.1}
+                  style={[styles.now, { color: palette.action }]}>
+                  {t('journal.phaseNow')}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        );
+      })}
     </View>
   );
 }
 
-function IncubationPlate({ stage, candling }: { stage: DevelopmentStage; candling: CandlingFeatures }) {
-  const silhouette = clampUnit(candling.embryoSilhouettePct);
-  const air = clampUnit(candling.airCellPct);
-  const embryoRx = 8 + silhouette * 34;
-  const embryoRy = 10 + silhouette * 46;
-  const embryoCx = 80;
-  const embryoCy = 128 - silhouette * 18;
-  const airRy = 8 + air * 34;
-  const airCy = 48 + airRy * 0.15;
-  const clipId = `milestone-egg-${stage}`;
-
-  return (
-    <Svg width={200} height={236} viewBox="0 0 160 200">
-      <Defs>
-        <ClipPath id={clipId}>
-          <Ellipse cx="80" cy="108" rx="58" ry="74" />
-        </ClipPath>
-      </Defs>
-      <G clipPath={`url(#${clipId})`}>
-        <Ellipse cx="80" cy="108" rx="58" ry="74" fill="#F6D7B0" />
-        {silhouette < 0.5 ? <Ellipse cx="86" cy="132" rx="34" ry="28" fill="#E7B23C" /> : null}
-        <Ellipse cx="80" cy={airCy} rx={36 + air * 10} ry={airRy} fill="#FBF6EE" />
-        {candling.bloodVesselsVisible ? (
-          <G stroke="#8B3030" strokeWidth={1.6} fill="none" opacity={0.8} strokeLinecap="round">
-            <Path d={`M ${embryoCx} ${embryoCy} C 58 96 48 78 40 92`} />
-            <Path d={`M ${embryoCx} ${embryoCy} C 104 92 118 74 124 96`} />
-            <Path d={`M ${embryoCx} ${embryoCy} C 70 150 52 158 46 142`} />
-            <Path d={`M ${embryoCx} ${embryoCy} C 98 154 120 150 118 132`} />
-          </G>
-        ) : null}
-        <Ellipse cx={embryoCx} cy={embryoCy} rx={embryoRx} ry={embryoRy} fill="#C4654A" />
-        {candling.eyeSpotVisible ? (
-          <Circle
-            cx={embryoCx - embryoRx * 0.15}
-            cy={embryoCy - embryoRy * 0.12}
-            r={Math.max(2.4, embryoRx * 0.14)}
-            fill="#1B140F"
-          />
-        ) : null}
-      </G>
-      <Ellipse cx="80" cy="108" rx="58" ry="74" stroke="#E4C7A2" strokeWidth={3} fill="none" />
-      {stage === 'external_pip' ? (
-        <Path
-          d="M108 64 L100 78 L114 90 L102 108"
-          stroke="#FBF7F1"
-          strokeWidth={2.6}
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ) : null}
-    </Svg>
-  );
-}
-
-function figureProgress(stage: DevelopmentStage): number {
-  if (stage === 'adult') {
-    return 1;
-  }
-  if (stage === 'juvenile') {
-    return 0.5;
-  }
-  return 0.04;
-}
-
-function clampUnit(value: number): number {
-  if (!Number.isFinite(value)) {
-    return 0;
-  }
-  return Math.min(1, Math.max(0, value));
-}
-
 const styles = StyleSheet.create({
-  plate: {
+  rail: {
+    width: '100%',
+    maxWidth: 320,
+    alignSelf: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    gap: 0,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    minHeight: 52,
+    gap: 12,
+  },
+  track: {
+    width: 22,
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 4,
-    minHeight: 200,
+  },
+  node: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    marginTop: 14,
+    borderWidth: 0,
+  },
+  nodeCurrent: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    marginTop: 12,
+    borderWidth: 3,
+  },
+  stem: {
+    flex: 1,
+    width: 2,
+    marginTop: 4,
+    marginBottom: 2,
+    borderRadius: 1,
+  },
+  copy: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'transparent',
+    marginBottom: 6,
+  },
+  copyQuiet: {
+    backgroundColor: 'transparent',
+  },
+  index: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    fontVariant: ['tabular-nums'],
+  },
+  label: {
+    flexShrink: 1,
+    fontSize: 17,
+    lineHeight: 22,
+  },
+  now: {
+    marginLeft: 'auto',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
   },
 });
