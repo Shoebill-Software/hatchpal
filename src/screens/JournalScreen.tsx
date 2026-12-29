@@ -3,17 +3,19 @@ import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWin
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { GrowthLog } from '@/components/GrowthLog';
 import { MilestoneDetailModal } from '@/components/MilestoneDetailModal';
 import { MilestoneTimeline } from '@/components/MilestoneTimeline';
+import { EGG_FRAME, EGG_POLE_Y } from '@/components/EggContainer';
 import { CRADLE, CradleBack, CradleFront } from '@/components/NestCradle';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SpeciesPortrait } from '@/components/portraits/SpeciesPortrait';
 import { SettingsButton, SettingsCorner } from '@/components/SettingsMenu';
 import { SpeciesEggArt } from '@/components/SpeciesEggArt';
 import { hexToRgba, useNestPalette, type NestPaletteTokens } from '@/constants/nest';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { BottomTabInset, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { buildFieldJournalExport, journalExportMilestone } from '@/domain/journalExport';
 import {
@@ -252,29 +254,64 @@ export default function JournalScreen() {
   );
 }
 
+/** Nest-screen art box. Cradle and egg share this space and the same centre. */
+const NEST_ART = 332;
+const CRADLE_X = (NEST_ART - CRADLE.width) / 2;
+const CRADLE_Y = (NEST_ART - EGG_FRAME.height) / 2 + EGG_POLE_Y - CRADLE.eggPoleY;
+/** SpeciesEggArt size inside EggContainer at fitScale 1 (120×160 × 1.6). */
+const NEST_EGG_ART = { width: 120 * 1.6, height: 160 * 1.6 } as const;
+
 /**
- * Same layering as the sanctuary bowls and nest screen: cradle back, egg sunk in the
- * cup (no ground shadow), cradle front lip over the lower pole so it reads as one piece.
+ * Miniature of NestScreen’s egg well: NestBackdrop (glow + CradleBack), centered egg,
+ * NestForeground (CradleFront). Same coordinates — only the display size changes.
  */
 function JournalEggInNest({ species }: { species: SpeciesConfig }) {
-  // Scale the 240-wide cradle to the well; keep the sanctuary vertical placement ratio.
-  const cradleScale = 0.45;
-  const cradleX = (108 - CRADLE.width * cradleScale) / 2;
-  const cradleY = 36;
+  const dark = useColorScheme() === 'dark';
+  const display = 108;
+  const glowId = `journal-nest-glow-${species.id}`;
+  const shadowId = `journal-nest-shadow-${dark ? 'd' : 'l'}`;
 
   return (
-    <View style={styles.journalBowl}>
-      <Svg width={108} height={100} viewBox="0 0 108 100" style={StyleSheet.absoluteFill} pointerEvents="none">
-        <G transform={`translate(${cradleX}, ${cradleY}) scale(${cradleScale})`}>
-          <CradleBack small />
-        </G>
-      </Svg>
-      <SpeciesEggArt species={species} width={50} height={66} shadow={false} />
-      <Svg width={108} height={100} viewBox="0 0 108 100" style={StyleSheet.absoluteFill} pointerEvents="none">
-        <G transform={`translate(${cradleX}, ${cradleY}) scale(${cradleScale})`}>
-          <CradleFront small />
-        </G>
-      </Svg>
+    <View style={styles.journalNestWell}>
+      <View style={styles.journalNestLayer} pointerEvents="none">
+        <Svg width={display} height={display} viewBox={`0 0 ${NEST_ART} ${NEST_ART}`}>
+          <Defs>
+            <RadialGradient id={glowId} cx={166} cy={173} r={159} gradientUnits="userSpaceOnUse">
+              <Stop offset="0%" stopColor={species.growth.glow} stopOpacity={dark ? 0.55 : 0.35} />
+              <Stop offset="42%" stopColor={species.growth.glow} stopOpacity={dark ? 0.2 : 0.12} />
+              <Stop offset="100%" stopColor={species.growth.glow} stopOpacity={0} />
+            </RadialGradient>
+            <RadialGradient id={shadowId} cx="50%" cy="50%" r="50%">
+              <Stop offset="0%" stopColor="#081211" stopOpacity={dark ? 0.55 : 0.25} />
+              <Stop offset="100%" stopColor="#081211" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Ellipse cx={166} cy={173} rx={153} ry={139} fill={`url(#${glowId})`} />
+          <Ellipse cx={166} cy={CRADLE_Y + 92} rx={104} ry={14} fill={`url(#${shadowId})`} />
+          <G x={CRADLE_X} y={CRADLE_Y}>
+            <CradleBack />
+          </G>
+        </Svg>
+      </View>
+
+      <View style={styles.journalNestLayer} pointerEvents="none">
+        <View style={styles.journalEggHero}>
+          <SpeciesEggArt
+            species={species}
+            width={NEST_EGG_ART.width * (display / NEST_ART)}
+            height={NEST_EGG_ART.height * (display / NEST_ART)}
+            shadow={false}
+          />
+        </View>
+      </View>
+
+      <View style={styles.journalNestLayer} pointerEvents="none">
+        <Svg width={display} height={display} viewBox={`0 0 ${NEST_ART} ${NEST_ART}`}>
+          <G x={CRADLE_X} y={CRADLE_Y}>
+            <CradleFront />
+          </G>
+        </Svg>
+      </View>
     </View>
   );
 }
@@ -597,12 +634,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
   },
-  journalBowl: {
+  journalNestWell: {
     width: 108,
-    height: 100,
-    paddingBottom: 18,
+    height: 108,
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
+  },
+  journalNestLayer: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  journalEggHero: {
+    width: EGG_FRAME.width * (108 / NEST_ART),
+    height: EGG_FRAME.height * (108 / NEST_ART),
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   identityCopy: {
     flex: 1,
