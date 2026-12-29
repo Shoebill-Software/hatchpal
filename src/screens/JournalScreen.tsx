@@ -252,31 +252,26 @@ export default function JournalScreen() {
   );
 }
 
-/** Egg seated in the woven cradle — back twigs, shell, then the front lip over the lower pole. */
+/**
+ * Same layering as the sanctuary bowls and nest screen: cradle back, egg sunk in the
+ * cup (no ground shadow), cradle front lip over the lower pole so it reads as one piece.
+ */
 function JournalEggInNest({ species }: { species: SpeciesConfig }) {
-  const frameW = 108;
-  const frameH = 116;
-  const cradleScale = 0.5;
-  const cradleX = (frameW - CRADLE.width * cradleScale) / 2;
-  const cradleY = 40;
-  const eggW = 48;
-  const eggH = 62;
-  const eggBottom = cradleY + CRADLE.eggPoleY * cradleScale;
-  const eggTop = eggBottom - eggH + 4;
-  const eggLeft = (frameW - eggW) / 2;
+  // Scale the 240-wide cradle to the well; keep the sanctuary vertical placement ratio.
+  const cradleScale = 0.45;
+  const cradleX = (108 - CRADLE.width * cradleScale) / 2;
+  const cradleY = 36;
 
   return (
-    <View style={{ width: frameW, height: frameH }}>
-      <Svg width={frameW} height={frameH} style={StyleSheet.absoluteFill} pointerEvents="none">
-        <G x={cradleX} y={cradleY} scale={cradleScale}>
+    <View style={styles.journalBowl}>
+      <Svg width={108} height={100} viewBox="0 0 108 100" style={StyleSheet.absoluteFill} pointerEvents="none">
+        <G transform={`translate(${cradleX}, ${cradleY}) scale(${cradleScale})`}>
           <CradleBack small />
         </G>
       </Svg>
-      <View style={{ position: 'absolute', left: eggLeft, top: eggTop, zIndex: 1 }}>
-        <SpeciesEggArt species={species} width={eggW} height={eggH} />
-      </View>
-      <Svg width={frameW} height={frameH} style={StyleSheet.absoluteFill} pointerEvents="none">
-        <G x={cradleX} y={cradleY} scale={cradleScale}>
+      <SpeciesEggArt species={species} width={50} height={66} shadow={false} />
+      <Svg width={108} height={100} viewBox="0 0 108 100" style={StyleSheet.absoluteFill} pointerEvents="none">
+        <G transform={`translate(${cradleX}, ${cradleY}) scale(${cradleScale})`}>
           <CradleFront small />
         </G>
       </Svg>
@@ -601,6 +596,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
+  },
+  journalBowl: {
+    width: 108,
+    height: 100,
+    paddingBottom: 18,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
   },
   identityCopy: {
     flex: 1,
