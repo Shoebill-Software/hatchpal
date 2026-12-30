@@ -9,9 +9,10 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#708B64",
     "splash": {
-      "image": "./assets/images/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#708B64"
+      "image": "./assets/brand/splash-first-frame.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#708B64",
+      "enableFullScreenImage_legacy": true
     },
     "androidStatusBar": {
       "barStyle": "light-content",
@@ -61,12 +62,12 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#708B64",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 1,
-          "resizeMode": "contain",
+          "image": "./assets/brand/splash-first-frame.png",
+          "resizeMode": "cover",
+          "enableFullScreenImage_legacy": true,
           "dark": {
             "backgroundColor": "#708B64",
-            "image": "./assets/images/splash-icon.png"
+            "image": "./assets/brand/splash-first-frame.png"
           }
         }
       ],

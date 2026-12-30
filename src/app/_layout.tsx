@@ -18,9 +18,10 @@ import { DEFAULT_LOCALE, I18nProvider, useTranslation } from '@/i18n';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 
 SplashScreen.preventAutoHideAsync();
+// Instant cut — LaunchIntro hides the launch still once the film paints.
 SplashScreen.setOptions({
-  duration: 180,
-  fade: true,
+  duration: 0,
+  fade: false,
 });
 
 const OBSIDIAN = NestPalette.dark.background;
@@ -52,17 +53,8 @@ function RootNavigator({ needsLanguage }: { needsLanguage: boolean }) {
     void SystemUI.setBackgroundColorAsync(canvas).catch(() => undefined);
   }, [canvas]);
 
-  useEffect(() => {
-    if (!ready) {
-      return;
-    }
-    const frame = requestAnimationFrame(() => {
-      SplashScreen.hideAsync().catch(() => undefined);
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, [ready]);
+  // Native launch still stays up until LaunchIntro paints the film's first frame.
+  // Don't hide SplashScreen here — that caused a sage flash before the video.
 
   // Don't mount Pip's timers, route redirects or the nest behind the language choice.
   if (!ready) return null;

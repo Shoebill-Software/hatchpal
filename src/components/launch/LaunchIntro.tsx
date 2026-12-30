@@ -1,4 +1,5 @@
 import { useEventListener } from 'expo';
+import * as SplashScreen from 'expo-splash-screen';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -7,8 +8,8 @@ import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 /**
- * First frame of the splash film — keep the native launch canvas identical
- * so the handoff never flashes a different green.
+ * Matches the native launch still (first frame of the splash film) so the
+ * handoff into video never flashes a flat color.
  */
 export const LAUNCH_CANVAS = '#708B64';
 
@@ -21,9 +22,13 @@ export interface LaunchIntroProps {
   onDone: () => void;
 }
 
+function hideNativeSplash() {
+  SplashScreen.hideAsync().catch(() => undefined);
+}
+
 /**
- * Launch splash — plays the branded hatch film (letter drop + soft teaser music),
- * then yields to the app. Native splash is the matching solid canvas until this mounts.
+ * Launch splash — the branded hatch film is the only splash experience.
+ * Native launch shows the film's first frame until this paints, then hides.
  */
 export function LaunchIntro({ onDone }: LaunchIntroProps) {
   const reduceMotion = useReduceMotion();
@@ -32,8 +37,17 @@ export function LaunchIntro({ onDone }: LaunchIntroProps) {
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
   const finished = useRef(false);
+  const splashHidden = useRef(false);
 
   const veil = useSharedValue(1);
+
+  const revealVideo = () => {
+    if (splashHidden.current) {
+      return;
+    }
+    splashHidden.current = true;
+    hideNativeSplash();
+  };
 
   const finish = () => {
     if (finished.current) {
@@ -41,6 +55,7 @@ export function LaunchIntro({ onDone }: LaunchIntroProps) {
     }
     finished.current = true;
     playedFullIntroThisSession = true;
+    revealVideo();
     veil.value = withTiming(0, { duration: 320, easing: Easing.inOut(Easing.cubic) }, (done) => {
       if (done) {
         runOnJS(onDoneRef.current)();
@@ -64,6 +79,7 @@ export function LaunchIntro({ onDone }: LaunchIntroProps) {
 
   useEffect(() => {
     if (!full) {
+      revealVideo();
       veil.value = withTiming(0, { duration: 280, easing: Easing.out(Easing.cubic) }, (done) => {
         if (done) {
           runOnJS(() => {
@@ -76,9 +92,12 @@ export function LaunchIntro({ onDone }: LaunchIntroProps) {
       return;
     }
 
-    const safety = setTimeout(finish, 4500);
+    // If the first-frame callback never fires, still clear the launch still.
+    const revealSafety = setTimeout(revealVideo, 900);
+    const finishSafety = setTimeout(finish, 4500);
     return () => {
-      clearTimeout(safety);
+      clearTimeout(revealSafety);
+      clearTimeout(finishSafety);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -101,6 +120,7 @@ export function LaunchIntro({ onDone }: LaunchIntroProps) {
           nativeControls={false}
           fullscreenOptions={{ enable: false }}
           allowsPictureInPicture={false}
+          onFirstFrameRender={revealVideo}
         />
       ) : (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: LAUNCH_CANVAS }]} />
