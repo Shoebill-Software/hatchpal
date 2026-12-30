@@ -8,7 +8,6 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -17,13 +16,13 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 /** Match tone of the film still (not used as a solid launch flash). */
 export const LAUNCH_CANVAS = '#708B64';
 
-/**
- * Shared handoff timing — splash zooms away while home rises in as one motion.
- * Rare first-paint delight; intentionally longer than everyday UI motion.
- */
-export const HANDOFF_MS = 920;
-export const HANDOFF_STAGGER_MS = 140;
-/** Soft ease-in-out for continuous on-screen morph (not a UI ease-out pop). */
+/** Zoom into the chick, then reverse out into home — one camera move. */
+export const ZOOM_IN_MS = 720;
+export const ZOOM_OUT_MS = 780;
+export const PEAK_SCALE = 3.35;
+/** Chick centroid on the last frame (normalized). */
+export const CHICK_ORIGIN_X = '51%';
+export const CHICK_ORIGIN_Y = '70%';
 export const HANDOFF_EASE = Easing.bezier(0.65, 0, 0.35, 1);
 
 const SPLASH_VIDEO = require('../../../assets/brand/hatchpal-splash-anim-3s.mp4');
@@ -41,29 +40,31 @@ const FILM_MS = 3000;
 let playedFullIntroThisSession = false;
 
 export interface LaunchIntroProps {
-  /** Mount home so it can rise in over the frozen last frame. */
+  /** Mount home underneath at peak scale / opacity 0, ready for the reverse. */
   onReveal: () => void;
-  /** Unmount after the zoom-away completes. */
+  /** Peak zoom reached — parent shows home and zooms back out. */
+  onPeak: () => void;
+  /** Splash layer can unmount (veil finished). */
   onDone: () => void;
 }
 
 /**
- * Launch splash — first-frame still bridges UILaunchScreen, then the film plays
- * once. At the end we freeze on a last-frame still (never seek to 0), then the
- * hold layer gently zooms away while home rises in on top — one continuous push
- * into the nest, not a two-screen crossfade.
+ * Launch splash — first-frame still stays under the video for the whole play
+ * (so a black decoder frame never shows). At the end we freeze the last frame,
+ * zoom into the chick, then hand off so home zooms back out.
  */
-export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
+export function LaunchIntro({ onReveal, onPeak, onDone }: LaunchIntroProps) {
   const reduceMotion = useReduceMotion();
   const { width, height } = useWindowDimensions();
   const full = !playedFullIntroThisSession && !reduceMotion;
   const onRevealRef = useRef(onReveal);
+  const onPeakRef = useRef(onPeak);
   const onDoneRef = useRef(onDone);
   onRevealRef.current = onReveal;
+  onPeakRef.current = onPeak;
   onDoneRef.current = onDone;
   const finished = useRef(false);
   const [videoReady, setVideoReady] = useState(false);
-  const [hideFirst, setHideFirst] = useState(false);
   const [holdLast, setHoldLast] = useState(false);
 
   const veil = useSharedValue(1);
@@ -91,21 +92,24 @@ export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
     } catch {
       // ignore
     }
-    setHideFirst(true);
     setHoldLast(true);
+    // Home mounts under us at opacity 0 / peak scale, waiting for onPeak.
     onRevealRef.current();
 
-    // Zoom the frozen world away — home is rising in above (parent).
     requestAnimationFrame(() => {
-      zoom.value = withTiming(1.1, { duration: HANDOFF_MS, easing: HANDOFF_EASE });
-      veil.value = withDelay(
-        HANDOFF_STAGGER_MS,
-        withTiming(0, { duration: HANDOFF_MS - HANDOFF_STAGGER_MS, easing: HANDOFF_EASE }, (done) => {
-          if (done) {
+      // Camera push into the chick.
+      zoom.value = withTiming(PEAK_SCALE, { duration: ZOOM_IN_MS, easing: HANDOFF_EASE }, (done) => {
+        if (!done) {
+          return;
+        }
+        runOnJS(onPeakRef.current)();
+        // Slip away at peak so the reverse zoom is home, not the film.
+        veil.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) }, (veilDone) => {
+          if (veilDone) {
             runOnJS(onDoneRef.current)();
           }
-        }),
-      );
+        });
+      });
     });
   };
 
@@ -115,17 +119,21 @@ export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
 
   useEffect(() => {
     if (!full) {
-      setHideFirst(true);
       setHoldLast(true);
       playedFullIntroThisSession = true;
       finished.current = true;
       onRevealRef.current();
       requestAnimationFrame(() => {
-        zoom.value = withTiming(1.06, { duration: 640, easing: HANDOFF_EASE });
-        veil.value = withTiming(0, { duration: 640, easing: HANDOFF_EASE }, (done) => {
-          if (done) {
-            runOnJS(onDoneRef.current)();
+        zoom.value = withTiming(PEAK_SCALE, { duration: 480, easing: HANDOFF_EASE }, (done) => {
+          if (!done) {
+            return;
           }
+          runOnJS(onPeakRef.current)();
+          veil.value = withTiming(0, { duration: 140 }, (veilDone) => {
+            if (veilDone) {
+              runOnJS(onDoneRef.current)();
+            }
+          });
         });
       });
       return;
@@ -151,25 +159,25 @@ export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[styles.root, { width, height }, rootStyle]}>
-      {!hideFirst ? (
+      {/* Always under the video until last-frame hold — covers black decoder frames. */}
+      {!holdLast ? (
         <Image source={SPLASH_FIRST} style={styles.fill} contentFit="cover" priority="high" />
       ) : null}
       {full ? (
         <VideoView
-          style={[styles.fill, videoReady && !holdLast ? styles.videoOn : styles.videoArmed]}
+          style={[
+            styles.fill,
+            styles.videoSurface,
+            videoReady && !holdLast ? styles.videoOn : styles.videoArmed,
+          ]}
           player={player}
           contentFit="cover"
           nativeControls={false}
           fullscreenOptions={{ enable: false }}
           allowsPictureInPicture={false}
-          onFirstFrameRender={() => {
-            setVideoReady(true);
-            setHideFirst(true);
-          }}
+          onFirstFrameRender={() => setVideoReady(true)}
         />
-      ) : (
-        <View style={styles.fill} />
-      )}
+      ) : null}
       {holdLast ? (
         <Image source={SPLASH_LAST} style={styles.fill} contentFit="cover" priority="high" />
       ) : null}
@@ -183,9 +191,15 @@ const styles = StyleSheet.create({
     zIndex: 1,
     overflow: 'hidden',
     backgroundColor: LAUNCH_CANVAS,
+    // Zoom toward the chick, not the frame center.
+    transformOrigin: `${CHICK_ORIGIN_X} ${CHICK_ORIGIN_Y}`,
   },
   fill: {
     ...StyleSheet.absoluteFill,
+  },
+  videoSurface: {
+    // If the player paints before texture attach, match the film — never black.
+    backgroundColor: LAUNCH_CANVAS,
   },
   videoArmed: {
     opacity: 0,

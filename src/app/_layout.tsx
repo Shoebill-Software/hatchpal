@@ -3,18 +3,20 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { HatchingCeremonyHost } from '@/components/HatchingCeremonyHost';
 import { NestPalette } from '@/constants/nest';
 import { BondRewardCelebration } from '@/components/BondRewardCelebration';
 import { LanguageWelcome } from '@/components/language-choice';
 import {
+  CHICK_ORIGIN_X,
+  CHICK_ORIGIN_Y,
   HANDOFF_EASE,
-  HANDOFF_MS,
-  HANDOFF_STAGGER_MS,
   LAUNCH_CANVAS,
   LaunchIntro,
+  PEAK_SCALE,
+  ZOOM_OUT_MS,
 } from '@/components/launch/LaunchIntro';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsMenuProvider } from '@/components/SettingsMenu';
@@ -27,50 +29,42 @@ import { usePreferencesStore } from '@/store/usePreferencesStore';
 const OBSIDIAN = NestPalette.dark.background;
 const PAPER = NestPalette.light.background;
 
-const HOME_RISE_PX = 28;
-const HOME_FROM_SCALE = 0.97;
-
 // Paint the RN root to the film field BEFORE the first React commit.
 // Info.plist previously had RCTRootViewBackgroundColor #102422 (dark nest green).
 void SystemUI.setBackgroundColorAsync(LAUNCH_CANVAS);
 
 /**
- * One continuous push into the nest: frozen last frame zooms away underneath
- * while home rises + settles on top (staggered). Not a two-opacity crossfade.
+ * Camera move: splash zooms into the chick, then at peak home takes over at the
+ * same scale and zooms back out — continuous push through the chick into the nest.
  */
 export default function RootLayout() {
-  const [appRevealed, setAppRevealed] = useState(false);
+  const [appMounted, setAppMounted] = useState(false);
   const [introVisible, setIntroVisible] = useState(true);
   const locale = usePreferencesStore((state) => state.locale);
-  const homeProgress = useSharedValue(0);
+  const homeOpacity = useSharedValue(0);
+  const homeZoom = useSharedValue(PEAK_SCALE);
 
-  useEffect(() => {
-    if (!appRevealed) {
-      return;
-    }
-    homeProgress.value = withDelay(
-      HANDOFF_STAGGER_MS,
-      withTiming(1, { duration: HANDOFF_MS - HANDOFF_STAGGER_MS, easing: HANDOFF_EASE }),
-    );
-  }, [appRevealed, homeProgress]);
+  const onPeak = () => {
+    // Appear at the same peak zoom the splash just reached, then reverse out.
+    homeOpacity.value = 1;
+    homeZoom.value = withTiming(1, { duration: ZOOM_OUT_MS, easing: HANDOFF_EASE });
+  };
 
-  const homeStyle = useAnimatedStyle(() => {
-    const p = homeProgress.value;
-    return {
-      opacity: p,
-      transform: [
-        { translateY: HOME_RISE_PX * (1 - p) },
-        { scale: HOME_FROM_SCALE + (1 - HOME_FROM_SCALE) * p },
-      ],
-    };
-  });
+  const homeStyle = useAnimatedStyle(() => ({
+    opacity: homeOpacity.value,
+    transform: [{ scale: homeZoom.value }],
+  }));
 
   return (
-    <GestureHandlerRootView style={styles.launchRootTransparent}>
+    <GestureHandlerRootView style={styles.launchRootSage}>
       {introVisible ? (
-        <LaunchIntro onReveal={() => setAppRevealed(true)} onDone={() => setIntroVisible(false)} />
+        <LaunchIntro
+          onReveal={() => setAppMounted(true)}
+          onPeak={onPeak}
+          onDone={() => setIntroVisible(false)}
+        />
       ) : null}
-      {appRevealed ? (
+      {appMounted ? (
         <Animated.View style={[styles.appLayer, homeStyle]} pointerEvents="box-none">
           <I18nProvider locale={locale ?? DEFAULT_LOCALE}>
             <RootNavigator needsLanguage={locale === null} />
@@ -170,8 +164,9 @@ const styles = StyleSheet.create({
   appLayer: {
     ...StyleSheet.absoluteFill,
     zIndex: 2,
+    // Match splash camera origin so zoom-out continues the same move.
+    transformOrigin: `${CHICK_ORIGIN_X} ${CHICK_ORIGIN_Y}`,
   },
-  // Transparent so the native LaunchFilmStill under the RN root stays visible
-  // until LaunchIntro paints the same still — no solid sage flash.
-  launchRootTransparent: { flex: 1, backgroundColor: 'transparent' },
+  // Sage — never transparent/black under the first React paint.
+  launchRootSage: { flex: 1, backgroundColor: LAUNCH_CANVAS },
 });
