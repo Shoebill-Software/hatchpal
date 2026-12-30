@@ -11,12 +11,16 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 export const LAUNCH_CANVAS = '#708B64';
 
 const SPLASH_VIDEO = require('../../../assets/brand/hatchpal-splash-anim-3s.mp4');
-const SPLASH_STILL = require('../../../assets/brand/splash-first-frame.png');
+const SPLASH_FIRST = require('../../../assets/brand/splash-first-frame.png');
+const SPLASH_LAST = require('../../../assets/brand/splash-last-frame.png');
 
-/** Soft handoff into the home screen — long enough to feel seamless, short enough to stay snappy. */
-const FADE_MS = 460;
-/** Start fading this many ms before the film ends so the cut never lands on a frozen last frame. */
-const FADE_LEAD_MS = 420;
+/** Crossfade length — last film frame dissolves into the home screen. */
+const FADE_MS = 420;
+/**
+ * Pause + hold the last frame this many ms before nominal end.
+ * playToEnd often seeks back to 0; we must freeze BEFORE that can paint.
+ */
+const FREEZE_BEFORE_END_MS = 80;
 const FILM_MS = 3000;
 
 /** Full film once per process; warm returns settle softly. */
@@ -30,9 +34,9 @@ export interface LaunchIntroProps {
 }
 
 /**
- * Launch splash — the branded hatch film. A first-frame still sits under the
- * video so the first React paint already matches UILaunchScreen / the film.
- * Fades out over the home screen for a soft handoff (no hard cut).
+ * Launch splash — first-frame still bridges UILaunchScreen, then the film plays
+ * once. At the end we freeze on a last-frame still (never let the player seek
+ * to 0), reveal the app underneath, and crossfade the hold layer out.
  */
 export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
   const reduceMotion = useReduceMotion();
@@ -44,22 +48,12 @@ export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
   onDoneRef.current = onDone;
   const finished = useRef(false);
   const [videoReady, setVideoReady] = useState(false);
+  /** Once true, the first-frame underlay is gone — video (or last hold) owns the pixels. */
+  const [hideFirst, setHideFirst] = useState(false);
+  /** Static last-frame cover; video stays mounted/paused underneath and is never seeked. */
+  const [holdLast, setHoldLast] = useState(false);
 
   const veil = useSharedValue(1);
-
-  const beginHandoff = () => {
-    if (finished.current) {
-      return;
-    }
-    finished.current = true;
-    playedFullIntroThisSession = true;
-    onRevealRef.current();
-    veil.value = withTiming(0, { duration: FADE_MS, easing: Easing.out(Easing.cubic) }, (done) => {
-      if (done) {
-        runOnJS(onDoneRef.current)();
-      }
-    });
-  };
 
   const player = useVideoPlayer(full ? SPLASH_VIDEO : null, (p) => {
     if (!full) {
@@ -71,12 +65,42 @@ export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
     p.play();
   });
 
+  const beginHandoff = () => {
+    if (finished.current) {
+      return;
+    }
+    finished.current = true;
+    playedFullIntroThisSession = true;
+
+    // Freeze BEFORE playToEnd can reset the decoder to frame 0.
+    try {
+      player.pause();
+    } catch {
+      // Player may already be disposed on warm path — ignore.
+    }
+    setHideFirst(true);
+    setHoldLast(true);
+    onRevealRef.current();
+
+    // Let the last-frame Image commit, then dissolve the whole overlay.
+    requestAnimationFrame(() => {
+      veil.value = withTiming(0, { duration: FADE_MS, easing: Easing.out(Easing.cubic) }, (done) => {
+        if (done) {
+          runOnJS(onDoneRef.current)();
+        }
+      });
+    });
+  };
+
+  // If playToEnd fires first, cover immediately — do not leave frame-0 visible.
   useEventListener(player, 'playToEnd', () => {
     beginHandoff();
   });
 
   useEffect(() => {
     if (!full) {
+      setHideFirst(true);
+      setHoldLast(true);
       onRevealRef.current();
       veil.value = withTiming(0, { duration: 320, easing: Easing.out(Easing.cubic) }, (done) => {
         if (done) {
@@ -90,10 +114,10 @@ export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
       return;
     }
 
-    const fadeEarly = setTimeout(beginHandoff, Math.max(0, FILM_MS - FADE_LEAD_MS));
+    const freezeAt = setTimeout(beginHandoff, Math.max(0, FILM_MS - FREEZE_BEFORE_END_MS));
     const finishSafety = setTimeout(beginHandoff, 4500);
     return () => {
-      clearTimeout(fadeEarly);
+      clearTimeout(freezeAt);
       clearTimeout(finishSafety);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -109,20 +133,28 @@ export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[styles.root, { width, height }, rootStyle]}>
-      <Image source={SPLASH_STILL} style={styles.fill} contentFit="cover" priority="high" />
+      {!hideFirst ? (
+        <Image source={SPLASH_FIRST} style={styles.fill} contentFit="cover" priority="high" />
+      ) : null}
       {full ? (
         <VideoView
-          style={[styles.fill, videoReady ? styles.videoOn : styles.videoArmed]}
+          style={[styles.fill, videoReady && !holdLast ? styles.videoOn : styles.videoArmed]}
           player={player}
           contentFit="cover"
           nativeControls={false}
           fullscreenOptions={{ enable: false }}
           allowsPictureInPicture={false}
-          onFirstFrameRender={() => setVideoReady(true)}
+          onFirstFrameRender={() => {
+            setVideoReady(true);
+            setHideFirst(true);
+          }}
         />
       ) : (
         <View style={styles.fill} />
       )}
+      {holdLast ? (
+        <Image source={SPLASH_LAST} style={styles.fill} contentFit="cover" priority="high" />
+      ) : null}
     </Animated.View>
   );
 }
@@ -132,6 +164,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     zIndex: 100,
     overflow: 'hidden',
+    backgroundColor: LAUNCH_CANVAS,
   },
   fill: {
     ...StyleSheet.absoluteFill,

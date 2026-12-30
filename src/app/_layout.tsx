@@ -3,6 +3,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { HatchingCeremonyHost } from '@/components/HatchingCeremonyHost';
 import { NestPalette } from '@/constants/nest';
@@ -25,21 +26,34 @@ const PAPER = NestPalette.light.background;
 void SystemUI.setBackgroundColorAsync(LAUNCH_CANVAS);
 
 /**
- * Root keeps LaunchIntro as an overlay. Near the end of the film it reveals the
- * app underneath, then fades the splash out — soft handoff, no hard cut.
- * Native UILaunchScreen uses the same first-frame still.
+ * App sits under an absolute LaunchIntro overlay. On handoff the overlay freezes
+ * the film's last frame and crossfades out while home fades in beneath.
  */
 export default function RootLayout() {
   const [appRevealed, setAppRevealed] = useState(false);
   const [introVisible, setIntroVisible] = useState(true);
   const locale = usePreferencesStore((state) => state.locale);
+  const homeVeil = useSharedValue(0);
+
+  useEffect(() => {
+    if (!appRevealed) {
+      return;
+    }
+    homeVeil.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) });
+  }, [appRevealed, homeVeil]);
+
+  const homeStyle = useAnimatedStyle(() => ({
+    opacity: homeVeil.value,
+  }));
 
   return (
     <GestureHandlerRootView style={styles.launchRootTransparent}>
       {appRevealed ? (
-        <I18nProvider locale={locale ?? DEFAULT_LOCALE}>
-          <RootNavigator needsLanguage={locale === null} />
-        </I18nProvider>
+        <Animated.View style={[styles.appLayer, homeStyle]}>
+          <I18nProvider locale={locale ?? DEFAULT_LOCALE}>
+            <RootNavigator needsLanguage={locale === null} />
+          </I18nProvider>
+        </Animated.View>
       ) : null}
       {introVisible ? (
         <LaunchIntro onReveal={() => setAppRevealed(true)} onDone={() => setIntroVisible(false)} />
@@ -134,6 +148,9 @@ function RootNavigator({ needsLanguage }: { needsLanguage: boolean }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  appLayer: {
+    ...StyleSheet.absoluteFillObject,
+  },
   // Transparent so the native LaunchFilmStill under the RN root stays visible
   // until LaunchIntro paints the same still — no solid sage flash.
   launchRootTransparent: { flex: 1, backgroundColor: 'transparent' },
