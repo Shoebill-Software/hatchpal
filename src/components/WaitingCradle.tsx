@@ -19,7 +19,6 @@ import {
   useDerivedValue,
   useSharedValue,
   withRepeat,
-  withSequence,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -128,22 +127,21 @@ function useCradleMotion(reduceMotion: boolean) {
       glow.value = 0.62;
       clock.value = 0.2;
     } else {
+      // Reset to 0 before looping with reverse: true so each cycle turns smoothly at 0 and 1
+      // instead of snapping back to the initial midpoint.
+      breath.value = 0;
       breath.value = withRepeat(
-        withSequence(
-          withTiming(1, { duration: 3400, easing: Easing.inOut(Easing.sin) }),
-          withTiming(0, { duration: 3400, easing: Easing.inOut(Easing.sin) })
-        ),
+        withTiming(1, { duration: 3400, easing: Easing.inOut(Easing.sin) }),
         -1,
-        false
+        true
       );
+      glow.value = 0;
       glow.value = withRepeat(
-        withSequence(
-          withTiming(1, { duration: 2800, easing: Easing.inOut(Easing.sin) }),
-          withTiming(0, { duration: 2800, easing: Easing.inOut(Easing.sin) })
-        ),
+        withTiming(1, { duration: 2800, easing: Easing.inOut(Easing.sin) }),
         -1,
-        false
+        true
       );
+      clock.value = 0;
       clock.value = withRepeat(withTiming(1, { duration: 16000, easing: Easing.linear }), -1, false);
     }
     return () => {
