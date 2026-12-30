@@ -8,7 +8,7 @@ import { HatchingCeremonyHost } from '@/components/HatchingCeremonyHost';
 import { NestPalette } from '@/constants/nest';
 import { BondRewardCelebration } from '@/components/BondRewardCelebration';
 import { LanguageWelcome } from '@/components/language-choice';
-import { LaunchIntro } from '@/components/launch/LaunchIntro';
+import { LAUNCH_CANVAS, LaunchIntro } from '@/components/launch/LaunchIntro';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsMenuProvider } from '@/components/SettingsMenu';
 import { FirstRunWelcome } from '@/components/tutorial/FirstRunWelcome';
@@ -18,7 +18,7 @@ import { DEFAULT_LOCALE, I18nProvider, useTranslation } from '@/i18n';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 
 SplashScreen.preventAutoHideAsync();
-// Instant cut — LaunchIntro hides the launch still once the film paints.
+// Instant cut — LaunchIntro owns the handoff from the launch still into the film.
 SplashScreen.setOptions({
   duration: 0,
   fade: false,
@@ -28,12 +28,11 @@ const OBSIDIAN = NestPalette.dark.background;
 const PAPER = NestPalette.light.background;
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   const locale = usePreferencesStore((state) => state.locale);
-  const canvas = colorScheme === 'dark' ? OBSIDIAN : PAPER;
-
+  // Until the launch film finishes, keep the root canvas on the film still —
+  // never NestPalette, which was flashing sage/obsidian under the storyboard.
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: canvas }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: LAUNCH_CANVAS }}>
       <I18nProvider locale={locale ?? DEFAULT_LOCALE}>
         <RootNavigator needsLanguage={locale === null} />
       </I18nProvider>
@@ -48,16 +47,16 @@ function RootNavigator({ needsLanguage }: { needsLanguage: boolean }) {
   const ready = useLaunchStoresReady();
   const [introDone, setIntroDone] = useState(false);
   const canvas = dark ? OBSIDIAN : PAPER;
+  const bootCanvas = introDone ? canvas : LAUNCH_CANVAS;
 
   useEffect(() => {
-    void SystemUI.setBackgroundColorAsync(canvas).catch(() => undefined);
-  }, [canvas]);
-
-  // Native launch still stays up until LaunchIntro paints the film's first frame.
-  // Don't hide SplashScreen here — that caused a sage flash before the video.
+    void SystemUI.setBackgroundColorAsync(bootCanvas).catch(() => undefined);
+  }, [bootCanvas]);
 
   // Don't mount Pip's timers, route redirects or the nest behind the language choice.
-  if (!ready) return null;
+  if (!ready) {
+    return null;
+  }
   if (!introDone) {
     return <LaunchIntro onDone={() => setIntroDone(true)} />;
   }
