@@ -43,9 +43,8 @@ function nestNavigationTheme(dark: boolean, canvas: string): Theme {
 void SystemUI.setBackgroundColorAsync(LAUNCH_CANVAS);
 
 /**
- * Clean launch path (base: da3eb86) + simple v1.3.16-style handoff:
- * play film → freeze last frame → home UI rises over it → hold dissolves.
- * No zoom, no transparent nest over DarkTheme black.
+ * Splash rebuilt from da3eb86: film plays, last frame holds, home UI rises.
+ * Root stays sage so a one-frame gap under LaunchIntro cannot flash dark.
  */
 export default function RootLayout() {
   const [introVisible, setIntroVisible] = useState(true);

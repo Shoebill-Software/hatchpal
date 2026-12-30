@@ -2,11 +2,11 @@ import { useEventListener } from 'expo';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
-/** Film field — matches UILaunchScreen / first frame. */
+/** Film field — matches the launch storyboard sage. */
 export const LAUNCH_CANVAS = '#708B64';
 
 export const SPLASH_LAST = require('../../../assets/brand/splash-last-frame.png');
@@ -16,23 +16,20 @@ const SPLASH_FIRST = require('../../../assets/brand/splash-first-frame.png');
 const FREEZE_BEFORE_END_MS = 80;
 const FILM_MS = 3000;
 
-/** Full film once per process; warm returns settle softly. */
 let playedFullIntroThisSession = false;
 
 export interface LaunchIntroProps {
-  /** Last frame is frozen — parent may rise home UI over it. */
   onHold: () => void;
 }
 
 /**
- * Minimal splash (restored from da3eb86 pattern):
- * 1) First-frame still is the first React paint.
- * 2) Video sits on top at opacity 0 until onFirstFrameRender (no black shutter).
- * 3) Near end: pause, swap to last-frame still, notify parent. No zoom/cover stacks.
+ * Rebuilt from the da3eb86 launch pattern:
+ * still covers the screen first, video stays invisible until its first frame,
+ * then the last frame freezes. absoluteFill only — no window-dimension size
+ * that can leave a one-frame gap at the bottom.
  */
 export function LaunchIntro({ onHold }: LaunchIntroProps) {
   const reduceMotion = useReduceMotion();
-  const { width, height } = useWindowDimensions();
   const full = !playedFullIntroThisSession && !reduceMotion;
   const onHoldRef = useRef(onHold);
   onHoldRef.current = onHold;
@@ -91,7 +88,7 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.root, { width, height }]}>
+      style={styles.root}>
       <Image
         source={holdLast ? SPLASH_LAST : SPLASH_FIRST}
         style={styles.fill}
