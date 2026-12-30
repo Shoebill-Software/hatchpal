@@ -3,13 +3,19 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { HatchingCeremonyHost } from '@/components/HatchingCeremonyHost';
 import { NestPalette } from '@/constants/nest';
 import { BondRewardCelebration } from '@/components/BondRewardCelebration';
 import { LanguageWelcome } from '@/components/language-choice';
-import { LAUNCH_CANVAS, LaunchIntro } from '@/components/launch/LaunchIntro';
+import {
+  HANDOFF_EASE,
+  HANDOFF_MS,
+  HANDOFF_STAGGER_MS,
+  LAUNCH_CANVAS,
+  LaunchIntro,
+} from '@/components/launch/LaunchIntro';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsMenuProvider } from '@/components/SettingsMenu';
 import { FirstRunWelcome } from '@/components/tutorial/FirstRunWelcome';
@@ -21,42 +27,55 @@ import { usePreferencesStore } from '@/store/usePreferencesStore';
 const OBSIDIAN = NestPalette.dark.background;
 const PAPER = NestPalette.light.background;
 
+const HOME_RISE_PX = 28;
+const HOME_FROM_SCALE = 0.97;
+
 // Paint the RN root to the film field BEFORE the first React commit.
 // Info.plist previously had RCTRootViewBackgroundColor #102422 (dark nest green).
 void SystemUI.setBackgroundColorAsync(LAUNCH_CANVAS);
 
 /**
- * App sits under an absolute LaunchIntro overlay. On handoff the overlay freezes
- * the film's last frame and crossfades out while home fades in beneath.
+ * One continuous push into the nest: frozen last frame zooms away underneath
+ * while home rises + settles on top (staggered). Not a two-opacity crossfade.
  */
 export default function RootLayout() {
   const [appRevealed, setAppRevealed] = useState(false);
   const [introVisible, setIntroVisible] = useState(true);
   const locale = usePreferencesStore((state) => state.locale);
-  const homeVeil = useSharedValue(0);
+  const homeProgress = useSharedValue(0);
 
   useEffect(() => {
     if (!appRevealed) {
       return;
     }
-    homeVeil.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) });
-  }, [appRevealed, homeVeil]);
+    homeProgress.value = withDelay(
+      HANDOFF_STAGGER_MS,
+      withTiming(1, { duration: HANDOFF_MS - HANDOFF_STAGGER_MS, easing: HANDOFF_EASE }),
+    );
+  }, [appRevealed, homeProgress]);
 
-  const homeStyle = useAnimatedStyle(() => ({
-    opacity: homeVeil.value,
-  }));
+  const homeStyle = useAnimatedStyle(() => {
+    const p = homeProgress.value;
+    return {
+      opacity: p,
+      transform: [
+        { translateY: HOME_RISE_PX * (1 - p) },
+        { scale: HOME_FROM_SCALE + (1 - HOME_FROM_SCALE) * p },
+      ],
+    };
+  });
 
   return (
     <GestureHandlerRootView style={styles.launchRootTransparent}>
+      {introVisible ? (
+        <LaunchIntro onReveal={() => setAppRevealed(true)} onDone={() => setIntroVisible(false)} />
+      ) : null}
       {appRevealed ? (
-        <Animated.View style={[styles.appLayer, homeStyle]}>
+        <Animated.View style={[styles.appLayer, homeStyle]} pointerEvents="box-none">
           <I18nProvider locale={locale ?? DEFAULT_LOCALE}>
             <RootNavigator needsLanguage={locale === null} />
           </I18nProvider>
         </Animated.View>
-      ) : null}
-      {introVisible ? (
-        <LaunchIntro onReveal={() => setAppRevealed(true)} onDone={() => setIntroVisible(false)} />
       ) : null}
     </GestureHandlerRootView>
   );
@@ -150,6 +169,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   appLayer: {
     ...StyleSheet.absoluteFill,
+    zIndex: 2,
   },
   // Transparent so the native LaunchFilmStill under the RN root stays visible
   // until LaunchIntro paints the same still — no solid sage flash.

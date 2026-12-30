@@ -3,19 +3,33 @@ import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 /** Match tone of the film still (not used as a solid launch flash). */
 export const LAUNCH_CANVAS = '#708B64';
 
+/**
+ * Shared handoff timing — splash zooms away while home rises in as one motion.
+ * Rare first-paint delight; intentionally longer than everyday UI motion.
+ */
+export const HANDOFF_MS = 920;
+export const HANDOFF_STAGGER_MS = 140;
+/** Soft ease-in-out for continuous on-screen morph (not a UI ease-out pop). */
+export const HANDOFF_EASE = Easing.bezier(0.65, 0, 0.35, 1);
+
 const SPLASH_VIDEO = require('../../../assets/brand/hatchpal-splash-anim-3s.mp4');
 const SPLASH_FIRST = require('../../../assets/brand/splash-first-frame.png');
 const SPLASH_LAST = require('../../../assets/brand/splash-last-frame.png');
 
-/** Crossfade length — last film frame dissolves into the home screen. */
-const FADE_MS = 420;
 /**
  * Pause + hold the last frame this many ms before nominal end.
  * playToEnd often seeks back to 0; we must freeze BEFORE that can paint.
@@ -27,16 +41,17 @@ const FILM_MS = 3000;
 let playedFullIntroThisSession = false;
 
 export interface LaunchIntroProps {
-  /** Mount the app under the splash so the fade reveals real UI, not a blank root. */
+  /** Mount home so it can rise in over the frozen last frame. */
   onReveal: () => void;
-  /** Unmount the splash overlay after the fade completes. */
+  /** Unmount after the zoom-away completes. */
   onDone: () => void;
 }
 
 /**
  * Launch splash — first-frame still bridges UILaunchScreen, then the film plays
- * once. At the end we freeze on a last-frame still (never let the player seek
- * to 0), reveal the app underneath, and crossfade the hold layer out.
+ * once. At the end we freeze on a last-frame still (never seek to 0), then the
+ * hold layer gently zooms away while home rises in on top — one continuous push
+ * into the nest, not a two-screen crossfade.
  */
 export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
   const reduceMotion = useReduceMotion();
@@ -48,12 +63,11 @@ export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
   onDoneRef.current = onDone;
   const finished = useRef(false);
   const [videoReady, setVideoReady] = useState(false);
-  /** Once true, the first-frame underlay is gone — video (or last hold) owns the pixels. */
   const [hideFirst, setHideFirst] = useState(false);
-  /** Static last-frame cover; video stays mounted/paused underneath and is never seeked. */
   const [holdLast, setHoldLast] = useState(false);
 
   const veil = useSharedValue(1);
+  const zoom = useSharedValue(1);
 
   const player = useVideoPlayer(full ? SPLASH_VIDEO : null, (p) => {
     if (!full) {
@@ -72,27 +86,29 @@ export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
     finished.current = true;
     playedFullIntroThisSession = true;
 
-    // Freeze BEFORE playToEnd can reset the decoder to frame 0.
     try {
       player.pause();
     } catch {
-      // Player may already be disposed on warm path — ignore.
+      // ignore
     }
     setHideFirst(true);
     setHoldLast(true);
     onRevealRef.current();
 
-    // Let the last-frame Image commit, then dissolve the whole overlay.
+    // Zoom the frozen world away — home is rising in above (parent).
     requestAnimationFrame(() => {
-      veil.value = withTiming(0, { duration: FADE_MS, easing: Easing.out(Easing.cubic) }, (done) => {
-        if (done) {
-          runOnJS(onDoneRef.current)();
-        }
-      });
+      zoom.value = withTiming(1.1, { duration: HANDOFF_MS, easing: HANDOFF_EASE });
+      veil.value = withDelay(
+        HANDOFF_STAGGER_MS,
+        withTiming(0, { duration: HANDOFF_MS - HANDOFF_STAGGER_MS, easing: HANDOFF_EASE }, (done) => {
+          if (done) {
+            runOnJS(onDoneRef.current)();
+          }
+        }),
+      );
     });
   };
 
-  // If playToEnd fires first, cover immediately — do not leave frame-0 visible.
   useEventListener(player, 'playToEnd', () => {
     beginHandoff();
   });
@@ -101,15 +117,16 @@ export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
     if (!full) {
       setHideFirst(true);
       setHoldLast(true);
+      playedFullIntroThisSession = true;
+      finished.current = true;
       onRevealRef.current();
-      veil.value = withTiming(0, { duration: 320, easing: Easing.out(Easing.cubic) }, (done) => {
-        if (done) {
-          runOnJS(() => {
-            finished.current = true;
-            playedFullIntroThisSession = true;
-            onDoneRef.current();
-          })();
-        }
+      requestAnimationFrame(() => {
+        zoom.value = withTiming(1.06, { duration: 640, easing: HANDOFF_EASE });
+        veil.value = withTiming(0, { duration: 640, easing: HANDOFF_EASE }, (done) => {
+          if (done) {
+            runOnJS(onDoneRef.current)();
+          }
+        });
       });
       return;
     }
@@ -125,6 +142,7 @@ export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
 
   const rootStyle = useAnimatedStyle(() => ({
     opacity: veil.value,
+    transform: [{ scale: zoom.value }],
   }));
 
   return (
@@ -162,7 +180,7 @@ export function LaunchIntro({ onReveal, onDone }: LaunchIntroProps) {
 const styles = StyleSheet.create({
   root: {
     ...StyleSheet.absoluteFill,
-    zIndex: 100,
+    zIndex: 1,
     overflow: 'hidden',
     backgroundColor: LAUNCH_CANVAS,
   },
