@@ -30,7 +30,9 @@
         "NSUserNotificationsUsageDescription": "HatchPal uses notifications offline to tell you when an egg reaches a real biological milestone, from the first blood vessels to the day it hatches. No internet connection is required.",
         "UIStatusBarStyle": "UIStatusBarStyleLightContent",
         "UILaunchScreen": {
-          "UIImageName": "LaunchFilmStill"
+          "UIColorName": "LaunchBackground",
+          "UIImageName": "LaunchFilmStill",
+          "UIImageRespectsSafeAreaInsets": false
         }
       },
       "backgroundColor": "#708B64"
