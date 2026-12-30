@@ -1,0 +1,23 @@
+---
+description: >-
+  Standing pre-release gate for HatchPal. Apply when discussing release readiness,
+  App Store / TestFlight / production ship, final polish, or "are we ready to launch".
+  Reminds the agent to run a full analysis and profiling pass before calling the app
+  release-ready.
+alwaysApply: false
+---
+
+# Release readiness — required analysis pass
+
+Before HatchPal is treated as truly release-ready, do a deliberate full-app pass. Do not skip this because splash, nest, or other features "feel done."
+
+## Required pass
+
+1. **Junk audit** — Find and remove leftover prototype code, dead experiments, unused assets, debug-only UI, temporary hacks, commented-out blocks, and remnants that should not ship.
+2. **Performance profiling** — Profile cold start, splash → home handoff, nest/tab navigation, animations (Rive / Reanimated), and heavy screens. Flag and fix gross jank, oversized bundles, unnecessary re-renders, and main-thread work that belongs off the UI thread.
+3. **Refactor judgment** — Decide whether hotspots need a real refactor vs. a focused fix. Prefer clear module boundaries; do not leave "we'll clean it later" debt in the release cut.
+4. **Outcome** — Zero intentional junk in the tree, and no known major performance issues, before calling the build release-ready.
+
+## How to surface this
+
+When the user asks about shipping, release, TestFlight, App Store, production readiness, or final QA, call out this gate explicitly and either run the pass or schedule it as the next release blocker.
