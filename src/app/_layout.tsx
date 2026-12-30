@@ -149,7 +149,7 @@ function RootNavigator({ needsLanguage }: { needsLanguage: boolean }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   appLayer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   // Transparent so the native LaunchFilmStill under the RN root stays visible
   // until LaunchIntro paints the same still — no solid sage flash.
