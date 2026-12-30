@@ -29,11 +29,15 @@ function finiteReading(value: unknown, fallback: number): number {
   return value;
 }
 
+/** ECMAScript Date rejects values outside ±8.64e15. Keep persisted clocks inside that range. */
+export const MAX_DATE_EPOCH_MS = 8_640_000_000_000_000;
+
 export function toFiniteEpoch(value: unknown, fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return fallback;
   }
-  return Math.max(0, Math.floor(value));
+  const epoch = Math.max(0, Math.floor(value));
+  return epoch > MAX_DATE_EPOCH_MS ? fallback : epoch;
 }
 
 export function createPetInstance(input: {

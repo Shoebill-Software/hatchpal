@@ -296,7 +296,12 @@ export default function SanctuaryGalleryScreen() {
                 speciesId={speciesId}
                 palette={palette}
                 price={priceStringFor(packages, productIdForSpecies(speciesId) ?? '')}
-                onPress={() => router.push({ pathname: '/showcase', params: { speciesId } })}
+                onPress={() =>
+                  router.push({
+                    pathname: '/showcase',
+                    params: cradles.length > 0 ? { speciesId, adding: '1' } : { speciesId },
+                  })
+                }
               />
             ))}
           </View>

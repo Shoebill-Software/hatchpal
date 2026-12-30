@@ -14,7 +14,7 @@ import {
   type SpeciesRewardKind,
 } from '@/domain/speciesRewards';
 import type { SpeciesId, Temperament } from '@/domain/types';
-import { isSpeciesId, resolveSpeciesId } from '@/domain/petIntegrity';
+import { isSpeciesId, resolveSpeciesId, toFiniteEpoch } from '@/domain/petIntegrity';
 import {
   createMemoryStateStorage,
   createSafeJsonStorage,
@@ -136,7 +136,7 @@ export function sanitizeSpecimen(value: unknown): HatchedSpecimen | null {
       typeof raw.scientificName === 'string' && raw.scientificName.trim().length > 0
         ? raw.scientificName
         : '—',
-    hatchDateEpoch: finiteNumber(raw.hatchDateEpoch, 0),
+    hatchDateEpoch: toFiniteEpoch(raw.hatchDateEpoch, 0),
     incubationDurationDays: Math.max(0, finiteNumber(raw.incubationDurationDays, 0)),
     adultSilhouette,
   }, raw);
@@ -312,9 +312,13 @@ function markCollectionHydrated(): void {
   }
 }
 
-useCollectionStore.persist.onFinishHydration(markCollectionHydrated);
+useCollectionStore.persist.onFinishHydration(() => {
+  markCollectionHydrated();
+  useCollectionStore.getState().migrateHatchedRewards();
+});
 if (useCollectionStore.persist.hasHydrated()) {
   markCollectionHydrated();
+  useCollectionStore.getState().migrateHatchedRewards();
 }
 
 registerHatchReader(() =>

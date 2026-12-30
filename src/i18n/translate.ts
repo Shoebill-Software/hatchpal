@@ -12,7 +12,7 @@ export type TranslateFn = (key: TranslationKey, params?: TranslationParams) => s
 const dictionaries = { en, de, es };
 
 export function translate(key: TranslationKey, params?: TranslationParams, locale = currentLocale()): string {
-  const template = dictionaries[locale][key];
+  const template = dictionaries[locale][key] ?? dictionaries.en[key] ?? key;
   if (!params) {
     return template;
   }

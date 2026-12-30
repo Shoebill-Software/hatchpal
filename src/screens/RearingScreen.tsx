@@ -115,7 +115,13 @@ export default function RearingScreen() {
         <Text style={[styles.emptyText, { color: palette.textMuted }]}>{t('rearing.notAvailable')}</Text>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.back()}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+              return;
+            }
+            router.replace('/');
+          }}
           style={[styles.backPill, { backgroundColor: palette.action }]}>
           <Text style={[styles.backPillLabel, { color: palette.actionText }]}>{t('candling.backToNest')}</Text>
         </Pressable>
@@ -160,7 +166,11 @@ export default function RearingScreen() {
       router.replace({ pathname: '/sanctuary', params: { reward: params.reward } } as Href);
       return;
     }
-    router.back();
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace('/');
   };
 
   const handleAction = (action: RearingActionKind) => {

@@ -49,7 +49,11 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
     p.loop = false;
     p.muted = true;
     p.audioMixingMode = 'mixWithOthers';
-    p.play();
+    try {
+      p.play();
+    } catch {
+      // The still frames still cover launch if the film cannot start.
+    }
   });
 
   const beginHold = () => {
@@ -72,18 +76,18 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
   });
 
   useEffect(() => {
-    if (!full) {
-      playedFullIntroThisSession = true;
-      finished.current = true;
-      onHoldRef.current();
-      return;
-    }
-    const freezeAt = setTimeout(beginHold, Math.max(0, FILM_MS - FREEZE_BEFORE_END_MS));
-    const safety = setTimeout(beginHold, 4500);
     const splashSafety = setTimeout(() => {
       setStillReady(true);
       void SplashScreen.hideAsync().catch(() => undefined);
     }, 1200);
+    if (!full) {
+      playedFullIntroThisSession = true;
+      finished.current = true;
+      onHoldRef.current();
+      return () => clearTimeout(splashSafety);
+    }
+    const freezeAt = setTimeout(beginHold, Math.max(0, FILM_MS - FREEZE_BEFORE_END_MS));
+    const safety = setTimeout(beginHold, 4500);
     return () => {
       clearTimeout(freezeAt);
       clearTimeout(safety);
@@ -104,6 +108,10 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
         contentFit="cover"
         priority="high"
         onLoad={() => {
+          setStillReady(true);
+          void SplashScreen.hideAsync().catch(() => undefined);
+        }}
+        onError={() => {
           setStillReady(true);
           void SplashScreen.hideAsync().catch(() => undefined);
         }}

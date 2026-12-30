@@ -15,8 +15,8 @@ export function usePreferencesHydrated(): boolean {
 }
 
 /**
- * True once both MMKV-backed stores have finished rehydration.
- * The native splash stays up until this flips, so a stored pet cannot flash as an empty nest.
+ * True once the MMKV-backed stores have finished rehydration.
+ * A timeout opens the navigator if a store hangs; it does not pretend the save already loaded.
  */
 export function useLaunchStoresReady(): boolean {
   const petReady = usePetStore((state) => state.hasHydrated);
@@ -30,24 +30,6 @@ export function useLaunchStoresReady(): boolean {
     const safety = setTimeout(() => setTimedOut(true), HYDRATION_SAFETY_MS);
     return () => clearTimeout(safety);
   }, []);
-
-  useEffect(() => {
-    if (!timedOut) {
-      return;
-    }
-    if (!usePetStore.getState().hasHydrated) {
-      usePetStore.setState({ hasHydrated: true });
-    }
-    if (!usePurchasesStore.getState().hasHydrated) {
-      usePurchasesStore.setState({ hasHydrated: true });
-    }
-    if (!useCollectionStore.getState().hasHydrated) {
-      useCollectionStore.setState({ hasHydrated: true });
-    }
-    if (!useRearingStore.getState().hasHydrated) {
-      useRearingStore.getState().setHasHydrated(true);
-    }
-  }, [timedOut]);
 
   useEffect(() => {
     if (!purchasesReady) {

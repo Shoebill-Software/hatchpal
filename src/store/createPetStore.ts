@@ -147,6 +147,16 @@ export function orderedCradleIds(
     seen.add(id);
     order.push(id);
     if (order.length >= SANCTUARY_CRADLE_LIMIT) {
+      return order;
+    }
+  }
+  for (const id of Object.keys(pets)) {
+    if (seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    order.push(id);
+    if (order.length >= SANCTUARY_CRADLE_LIMIT) {
       break;
     }
   }
@@ -228,9 +238,10 @@ export function sanitizePersistedState(
     return enforceSingleIncubation({ pets, cradleOrder: [], activePetIndex: 0, activePetId: requestedId });
   }
 
+  const requestedOrder = nestedState.cradleOrder.filter((id): id is string => typeof id === 'string');
   const cradleOrder = orderedCradleIds(
     pets,
-    nestedState.cradleOrder.filter((id): id is string => typeof id === 'string')
+    requestedOrder.length > 0 ? requestedOrder : Object.keys(pets)
   );
   const kept: Record<string, PetInstance> = {};
   for (const id of cradleOrder) {

@@ -46,9 +46,14 @@ export function journalExportMilestone(
 
 /** Plain-text field note shared from the journal. Pro removes the export cap; the text itself stays on device. */
 export function buildFieldJournalExport(entry: FieldJournalExport): string {
-  const laid = Number.isFinite(entry.laidAtEpoch)
-    ? new Date(entry.laidAtEpoch).toISOString().slice(0, 10)
-    : translate('journal.unknownDate');
+  const laidDate =
+    Number.isFinite(entry.laidAtEpoch) && Math.abs(entry.laidAtEpoch) <= 8_640_000_000_000_000
+      ? new Date(entry.laidAtEpoch)
+      : null;
+  const laid =
+    laidDate && !Number.isNaN(laidDate.getTime())
+      ? laidDate.toISOString().slice(0, 10)
+      : translate('journal.unknownDate');
   const age = translate(entry.ageDays === 1 ? 'time.day' : 'time.days', { count: entry.ageDays });
   const lines = [
     `HatchPal ${translate('nav.journal')}`,

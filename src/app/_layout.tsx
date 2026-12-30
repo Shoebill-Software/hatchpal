@@ -51,6 +51,9 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 /** Keeps a render error from taking down the process. */
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   const locale = usePreferencesStore((state) => state.locale) ?? DEFAULT_LOCALE;
+  useEffect(() => {
+    void SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
   return (
     <I18nProvider locale={locale}>
       <AppErrorFallback retry={retry} />
@@ -116,9 +119,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     const safety = setTimeout(() => {
-      if (holdRequested.current) {
-        revealApp();
-      }
+      revealApp();
     }, 5000);
     return () => clearTimeout(safety);
   }, [revealApp]);

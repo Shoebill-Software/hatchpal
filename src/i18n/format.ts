@@ -142,8 +142,17 @@ export function formatCarePhrase(
   return kind === 'feed' ? t('care.fedAgo', { time }) : t('care.weighedAgo', { time });
 }
 
+function formatableDate(epoch: number): Date | null {
+  if (!Number.isFinite(epoch) || Math.abs(epoch) > 8_640_000_000_000_000) {
+    return null;
+  }
+  const date = new Date(epoch);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export function formatLocaleDate(epoch: number): string {
-  if (!Number.isFinite(epoch)) {
+  const date = formatableDate(epoch);
+  if (!date) {
     return '—';
   }
 
@@ -151,19 +160,20 @@ export function formatLocaleDate(epoch: number): string {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  }).format(new Date(epoch));
+  }).format(date);
 }
 
 /** Month and day only, such as Oct 28. */
 export function formatCompactDate(epoch: number): string {
-  if (!Number.isFinite(epoch)) {
+  const date = formatableDate(epoch);
+  if (!date) {
     return '—';
   }
 
   return new Intl.DateTimeFormat(currentLocale(), {
     month: 'short',
     day: 'numeric',
-  }).format(new Date(epoch));
+  }).format(date);
 }
 
 export function formatBiologicalDay(day: number): string {

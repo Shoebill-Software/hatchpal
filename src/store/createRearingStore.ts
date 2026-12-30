@@ -63,6 +63,14 @@ function finite(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
+function finiteEpoch(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fallback;
+  }
+  const epoch = Math.max(0, Math.floor(value));
+  return epoch > 8_640_000_000_000_000 ? fallback : epoch;
+}
+
 function isStage(value: unknown): value is RearingStage {
   return typeof value === 'string' && (REARING_STAGES as readonly string[]).includes(value);
 }
@@ -81,11 +89,11 @@ export function sanitizeRearingRecord(value: unknown): RearingRecord | null {
   if (typeof raw.specimenId !== 'string' || raw.specimenId.length === 0) return null;
   if (typeof raw.speciesId !== 'string' || !isSpeciesId(raw.speciesId)) return null;
 
-  const hatchEpoch = finite(raw.hatchEpoch, 0);
-  const startedEpoch = Math.max(hatchEpoch, finite(raw.startedEpoch, hatchEpoch));
-  const lastVerifiedEpoch = Math.max(startedEpoch, finite(raw.lastVerifiedEpoch, startedEpoch));
-  const settledEpoch = Math.max(startedEpoch, finite(raw.settledEpoch, lastVerifiedEpoch));
-  const lastVisitEpoch = Math.max(startedEpoch, finite(raw.lastVisitEpoch, settledEpoch));
+  const hatchEpoch = finiteEpoch(raw.hatchEpoch, 0);
+  const startedEpoch = Math.max(hatchEpoch, finiteEpoch(raw.startedEpoch, hatchEpoch));
+  const lastVerifiedEpoch = Math.max(startedEpoch, finiteEpoch(raw.lastVerifiedEpoch, startedEpoch));
+  const settledEpoch = Math.max(startedEpoch, finiteEpoch(raw.settledEpoch, lastVerifiedEpoch));
+  const lastVisitEpoch = Math.max(startedEpoch, finiteEpoch(raw.lastVisitEpoch, settledEpoch));
 
   const phaseStats = emptyPhaseStats();
   if (raw.phaseStats && typeof raw.phaseStats === 'object') {

@@ -70,15 +70,27 @@ usePetStore.subscribe((state, previous) => {
   if (!widgetSyncReason(previous, state)) {
     return;
   }
-  publishWidgetSnapshot(state, Date.now(), { reload: true });
+  try {
+    publishWidgetSnapshot(state, Date.now(), { reload: true });
+  } catch {
+    // Widget publish must never interrupt nest care.
+  }
 });
 
 usePreferencesStore.subscribe((state, previous) => {
   if (state.locale !== previous.locale && usePetStore.getState().hasHydrated) {
-    publishWidgetSnapshot(usePetStore.getState(), Date.now(), { reload: true });
+    try {
+      publishWidgetSnapshot(usePetStore.getState(), Date.now(), { reload: true });
+    } catch {
+      // Widget publish must never interrupt nest care.
+    }
   }
 });
 
 if (usePetStore.getState().hasHydrated) {
-  publishWidgetSnapshot(usePetStore.getState(), Date.now(), { reload: true });
+  try {
+    publishWidgetSnapshot(usePetStore.getState(), Date.now(), { reload: true });
+  } catch {
+    // Widget publish must never interrupt nest care.
+  }
 }

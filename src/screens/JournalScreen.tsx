@@ -111,17 +111,23 @@ export default function JournalScreen() {
       return;
     }
     const current = journalExportMilestone(timeline, active ?? snapshot.currentMilestone, snapshot.isUnviable);
-    const message = buildFieldJournalExport({
-      nickname: pet.nickname,
-      commonName: species.commonName,
-      scientificName: species.scientificName,
-      laidAtEpoch: pet.laidAtEpoch,
-      ageDays: snapshot.ageDays,
-      lifeStage: t(lifeStageLabelKey(snapshot.lifeStage)),
-      milestoneTitle: current.title,
-      milestoneSummary: current.scientificSummary,
-      closedNote: snapshot.isUnviable ? t('nest.unviableBody') : undefined,
-    });
+    let message: string;
+    try {
+      message = buildFieldJournalExport({
+        nickname: pet.nickname,
+        commonName: species.commonName,
+        scientificName: species.scientificName,
+        laidAtEpoch: pet.laidAtEpoch,
+        ageDays: snapshot.ageDays,
+        lifeStage: t(lifeStageLabelKey(snapshot.lifeStage)),
+        milestoneTitle: current.title,
+        milestoneSummary: current.scientificSummary,
+        closedNote: snapshot.isUnviable ? t('nest.unviableBody') : undefined,
+      });
+    } catch {
+      Alert.alert(t('journal.export'), t('journal.exportFailed'));
+      return;
+    }
     void Share.share({ message }).then(
       (result) => {
         if (result.action === Share.sharedAction) {

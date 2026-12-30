@@ -30,7 +30,11 @@ export function AppErrorFallback({ retry }: Pick<ErrorBoundaryProps, 'retry'>) {
         accessibilityRole="button"
         accessibilityLabel={t('recovery.home')}
         onPress={() => {
-          router.replace('/');
+          try {
+            router.replace('/');
+          } catch {
+            void retry();
+          }
         }}
         style={({ pressed }) => [styles.secondary, { opacity: pressed ? 0.7 : 1 }]}>
         <Text style={[styles.secondaryLabel, { color: palette.text }]}>{t('recovery.home')}</Text>

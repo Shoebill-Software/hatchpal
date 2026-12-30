@@ -117,7 +117,11 @@ export function useActivePet(): ActivePetView {
       if (!state.hasHydrated) {
         return;
       }
-      publishWidgetSnapshot(usePetStore.getState(), Date.now(), { reload: true });
+      try {
+        publishWidgetSnapshot(usePetStore.getState(), Date.now(), { reload: true });
+      } catch {
+        // Widget publish must never interrupt nest care.
+      }
     });
     return () => {
       subscription.remove();
