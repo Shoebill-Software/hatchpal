@@ -78,6 +78,7 @@ export type CollectionPersistedState = {
 };
 
 export type CollectionStore = CollectionPersistedState & {
+  hasHydrated: boolean;
   archiveSpecimen: (specimen: NewSpecimenInput) => HatchedSpecimen;
   removeSpecimen: (id: string) => void;
   clearCollection: () => void;
@@ -191,6 +192,7 @@ export function createCollectionSlice(
     hatchedArchive: [],
     bondGifts: [],
     speciesRewards: [],
+    hasHydrated: false,
     archiveSpecimen: (input) => {
       const commonName =
         typeof input.commonName === 'string' && input.commonName.trim().length > 0
@@ -272,7 +274,10 @@ function persistCollection(storage: StateStorage, deps: CollectionStoreDeps) {
       bondGifts: state.bondGifts,
       speciesRewards: state.speciesRewards,
     }),
-    merge: (persistedState, currentState) => mergeCollectionState(persistedState, currentState),
+    merge: (persistedState, currentState) => ({
+      ...mergeCollectionState(persistedState, currentState),
+      hasHydrated: true,
+    }),
     migrate: (persistedState) => sanitizeCollectionState(persistedState),
   });
 }
@@ -284,12 +289,33 @@ export function createCollectionStoreApi(
   const deps: CollectionStoreDeps = {
     createId: options.createId ?? defaultDeps.createId,
   };
-  return createStore<CollectionStore>()(persistCollection(storage, deps));
+  const store = createStore<CollectionStore>()(persistCollection(storage, deps));
+  const markHydrated = (): void => {
+    if (!store.getState().hasHydrated) {
+      store.setState({ hasHydrated: true });
+    }
+  };
+  store.persist.onFinishHydration(markHydrated);
+  if (store.persist.hasHydrated()) {
+    markHydrated();
+  }
+  return store;
 }
 
 export const useCollectionStore = create<CollectionStore>()(
   persistCollection(collectionMmkvStateStorage, defaultDeps)
 );
+
+function markCollectionHydrated(): void {
+  if (!useCollectionStore.getState().hasHydrated) {
+    useCollectionStore.setState({ hasHydrated: true });
+  }
+}
+
+useCollectionStore.persist.onFinishHydration(markCollectionHydrated);
+if (useCollectionStore.persist.hasHydrated()) {
+  markCollectionHydrated();
+}
 
 registerHatchReader(() =>
   toHatchCredits(useCollectionStore.getState().hatchedArchive, (speciesId) => getSpeciesConfig(speciesId).taxon)

@@ -234,9 +234,6 @@ export const FRECKLES: readonly CradleFreckle[] = [
   { x: EGG.cx - 6, y: EGG.cy + 14, rx: 2.6, ry: 1.8, opacity: 0.04 },
 ];
 
-/** Soft ground the shell rests on. Kept wide and low so it reads as shadow. */
-export const GROUND_SHADOW = { cx: 188, cy: 286, rx: 92, ry: 18 } as const;
-
 export const MOTES: readonly CradleMote[] = [
   { x: 52, y: 78, r: 2.2, phase: 0.05, drift: 12, front: false },
   { x: 304, y: 96, r: 1.6, phase: 0.46, drift: 10, front: false },

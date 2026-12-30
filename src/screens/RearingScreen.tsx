@@ -53,6 +53,8 @@ export default function RearingScreen() {
   const { t, locale } = useTranslation();
   const { play } = useSoundEffects();
 
+  const collectionReady = useCollectionStore((s) => s.hasHydrated);
+  const rearingReady = useRearingStore((s) => s.hasHydrated);
   const specimen = useCollectionStore((s) => s.hatchedArchive.find((entry) => entry.id === specimenId));
   const isFirstOfSpecies = useCollectionStore(
     (s) => s.hatchedArchive.findLast((entry) => entry.speciesId === specimen?.speciesId)?.id === specimenId
@@ -81,14 +83,14 @@ export default function RearingScreen() {
 
   // Ensure a rearing record exists if opening a supported archived specimen directly
   useEffect(() => {
-    if (!specimen || record) return;
+    if (!collectionReady || !rearingReady || !specimen || record) return;
     startRearing({
       specimenId: specimen.id,
       speciesId: specimen.speciesId,
       hatchEpoch: specimen.hatchDateEpoch,
       nowEpoch: Date.now(),
     });
-  }, [record, specimen, startRearing]);
+  }, [collectionReady, rearingReady, record, specimen, startRearing]);
 
   const profile = specimen ? getRearingProfile(specimen.speciesId) : null;
   const species = specimen ? localizedSpecies(specimen.speciesId, locale) : null;
@@ -97,6 +99,14 @@ export default function RearingScreen() {
     if (!record || !profile) return null;
     return resolveRearingSnapshot(record, profile, nowEpoch);
   }, [nowEpoch, profile, record]);
+
+  if (!collectionReady || !rearingReady) {
+    return (
+      <View style={[styles.flex, { backgroundColor: palette.background }]}>
+        <NestStatusBar />
+      </View>
+    );
+  }
 
   if (!specimen || !profile || !species || !record || !snapshot) {
     return (

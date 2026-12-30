@@ -1,0 +1,57 @@
+diff --git a/node_modules/react-native-screens/ios/tabs/host/RNSTabsHostComponentView.mm b/node_modules/react-native-screens/ios/tabs/host/RNSTabsHostComponentView.mm
+index 8b61f5b..3a615cd 100644
+--- a/node_modules/react-native-screens/ios/tabs/host/RNSTabsHostComponentView.mm
++++ b/node_modules/react-native-screens/ios/tabs/host/RNSTabsHostComponentView.mm
+@@ -33,6 +33,7 @@ @interface RNSTabsHostComponentView ()
+ #pragma mark - View implementation
+ 
+ @interface RNSTabsHostComponentView () <RCTMountingTransactionObserving>
++- (void)syncTabBarPresentation;
+ @end
+ 
+ @implementation RNSTabsHostComponentView {
+@@ -133,6 +134,36 @@ - (void)didMoveToWindow
+       [self setupViewConstraintsForController:_controller];
+     }
+   }
++  [self syncTabBarPresentation];
++}
++
++- (void)layoutSubviews
++{
++  [super layoutSubviews];
++  [self syncTabBarPresentation];
++}
++
++- (void)setAlpha:(CGFloat)alpha
++{
++  [super setAlpha:alpha];
++  [self syncTabBarPresentation];
++}
++
++/// Keep the native tab bar in the hierarchy so safe-area insets stay stable.
++/// HatchPal draws its own capsule, so the system platter stays invisible
++/// without `hidden` (which would drop the reserved bottom inset).
++- (void)syncTabBarPresentation
++{
++  if (_controller == nil) {
++    return;
++  }
++  if (_tabBarHidden) {
++    return;
++  }
++  _controller.tabBar.hidden = NO;
++  _controller.tabBar.alpha = 0;
++  _controller.tabBar.userInteractionEnabled = NO;
++  [_controller.tabBar setNeedsLayout];
+ }
+ 
+ #pragma mark - RNSScreenContainerDelegate
+@@ -310,6 +341,7 @@ - (void)updateProps:(const facebook::react::Props::Shared &)props
+ 
+   // Super call updates _props pointer. We should NOT update it before calling super.
+   [super updateProps:props oldProps:oldProps];
++  [self syncTabBarPresentation];
+ }
+ 
+ - (void)updateState:(const facebook::react::State::Shared &)state

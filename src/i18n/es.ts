@@ -450,6 +450,14 @@ export const es = {
 
   'hatchling.a11y': '{{name}}, {{stage}}',
 
+  'recovery.title': 'El nido necesita un momento',
+  'recovery.body': 'Algo falló en esta pantalla. Los huevos y el diario siguen guardados en este dispositivo.',
+  'recovery.retry': 'Intentar de nuevo',
+  'recovery.home': 'Volver al nido',
+  'recovery.missingTitle': 'Este camino está vacío',
+  'recovery.missingBody': 'Esa pantalla no existe en HatchPal. El nido sigue aquí.',
+
+
   'settings.language': 'Idioma',
   'settings.open': 'Ajustes',
   'settings.title': 'Ajustes',

@@ -447,6 +447,13 @@ export const en = {
 
   'hatchling.a11y': '{{name}}, {{stage}}',
 
+  'recovery.title': 'The nest needs a moment',
+  'recovery.body': 'Something went wrong on this screen. Your eggs and journal are still saved on this device.',
+  'recovery.retry': 'Try again',
+  'recovery.home': 'Back to the nest',
+  'recovery.missingTitle': 'This path is empty',
+  'recovery.missingBody': 'That screen is not in HatchPal. The nest is still here.',
+
   'settings.language': 'Language',
   'settings.open': 'Settings',
   'settings.title': 'Settings',

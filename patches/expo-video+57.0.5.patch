@@ -1,0 +1,35 @@
+diff --git a/node_modules/expo-video/ios/VideoView.swift b/node_modules/expo-video/ios/VideoView.swift
+index 3f285fb..e409fe2 100644
+--- a/node_modules/expo-video/ios/VideoView.swift
++++ b/node_modules/expo-video/ios/VideoView.swift
+@@ -52,6 +52,9 @@ public final class VideoView: ExpoView, AVPlayerViewControllerDelegate {
+     VideoManager.shared.register(videoView: self)
+ 
+     clipsToBounds = true
++    // Keep the video surface clear so the nest still underneath stays visible
++    // until the first film frame. The window and React roots stay sage.
++    backgroundColor = .clear
+     playerViewController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+     playerViewController.view.backgroundColor = .clear
+     // Now playing is managed by the `NowPlayingManager`
+@@ -172,11 +175,17 @@ public final class VideoView: ExpoView, AVPlayerViewControllerDelegate {
+     #endif
+   }
+ 
++  public override func layoutSubviews() {
++    super.layoutSubviews()
++    playerViewController.view.frame = bounds
++  }
++
+   public override func safeAreaInsetsDidChange() {
+     super.safeAreaInsetsDidChange()
+-    // This is the only way that I (@behenate) found to force re-calculation of the safe-area insets for native controls
+-    playerViewController.view.removeFromSuperview()
+-    addSubview(playerViewController.view)
++    // Keep the player view in the hierarchy. Removing and re-adding it drops a
++    // frame and can expose a darker window behind the splash film.
++    playerViewController.view.frame = bounds
++    playerViewController.view.setNeedsLayout()
+   }
+ 
+   private func addFirstFrameObserver() {

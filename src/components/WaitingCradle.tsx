@@ -23,14 +23,15 @@ import {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+import Svg, { G } from 'react-native-svg';
 
+import { CRADLE, CradleBack, CradleFront } from '@/components/NestCradle';
 import {
   CRADLE_FRAME,
   EGG,
   EGG_PATH,
   EGG_PIVOT_Y,
   FRECKLES,
-  GROUND_SHADOW,
   MOTES,
   SHELL_RGB,
   SHELL_SHADER,
@@ -40,6 +41,12 @@ import {
 } from '@/components/waitingCradleArt';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+
+/** Same nest space as NestScreen: the shell’s lower pole sits on the woven rim. */
+const NEST_ORIGIN = {
+  x: (CRADLE_FRAME.width - CRADLE.width) / 2,
+  y: EGG.cy + EGG.ry - CRADLE.eggPoleY,
+} as const;
 
 /** Node and web have no Skia runtime. The nest is the first route, so this must not throw there. */
 const SHELL_EFFECT = compileShell();
@@ -78,15 +85,30 @@ export function WaitingCradle() {
         setSize((current) => (current.width === width && current.height === height ? current : { width, height }));
       }}>
       {size.width > 1 && size.height > 1 ? (
-        <Canvas style={StyleSheet.absoluteFill}>
-          <CradlePaint
-            width={size.width}
-            height={size.height}
-            palette={palette}
-            motion={motion}
-            reduceMotion={reduceMotion}
-          />
-        </Canvas>
+        <>
+          <Canvas pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <CradlePaint
+              layer="back"
+              width={size.width}
+              height={size.height}
+              palette={palette}
+              motion={motion}
+              reduceMotion={reduceMotion}
+            />
+          </Canvas>
+          <WaitingNest width={size.width} height={size.height} front={false} />
+          <Canvas pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <CradlePaint
+              layer="egg"
+              width={size.width}
+              height={size.height}
+              palette={palette}
+              motion={motion}
+              reduceMotion={reduceMotion}
+            />
+          </Canvas>
+          <WaitingNest width={size.width} height={size.height} front />
+        </>
       ) : null}
     </View>
   );
@@ -134,25 +156,46 @@ function useCradleMotion(reduceMotion: boolean) {
   return { breath, glow, clock };
 }
 
+function cradleFit(width: number, height: number) {
+  const scale = Math.min(width / CRADLE_FRAME.width, height / CRADLE_FRAME.height);
+  return {
+    scale,
+    translateX: (width - CRADLE_FRAME.width * scale) / 2,
+    translateY: (height - CRADLE_FRAME.height * scale) / 2,
+  };
+}
+
+/** Woven nest halves, scaled into the same design frame as the waiting egg. */
+function WaitingNest({ width, height, front }: { width: number; height: number; front: boolean }) {
+  const fit = cradleFit(width, height);
+  return (
+    <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}>
+      <G transform={`translate(${fit.translateX} ${fit.translateY}) scale(${fit.scale})`}>
+        <G x={NEST_ORIGIN.x} y={NEST_ORIGIN.y}>
+          {front ? <CradleFront /> : <CradleBack />}
+        </G>
+      </G>
+    </Svg>
+  );
+}
+
 function CradlePaint({
+  layer,
   width,
   height,
   palette,
   motion,
   reduceMotion,
 }: {
+  layer: 'back' | 'egg';
   width: number;
   height: number;
   palette: CradlePalette;
   motion: { breath: SharedValue<number>; glow: SharedValue<number>; clock: SharedValue<number> };
   reduceMotion: boolean;
 }) {
-  const scale = Math.min(width / CRADLE_FRAME.width, height / CRADLE_FRAME.height);
-  const fit = [
-    { translateX: (width - CRADLE_FRAME.width * scale) / 2 },
-    { translateY: (height - CRADLE_FRAME.height * scale) / 2 },
-    { scale },
-  ];
+  const fitted = cradleFit(width, height);
+  const fit = [{ translateX: fitted.translateX }, { translateY: fitted.translateY }, { scale: fitted.scale }];
   const pose = useDerivedValue(() => {
     const settle = 0.994 + motion.breath.value * 0.012;
     return [
@@ -167,7 +210,6 @@ function CradlePaint({
   const aura = useDerivedValue(() => 0.76 + motion.glow.value * 0.24);
   const halo = useDerivedValue(() => palette.haloStrength * (0.62 + motion.glow.value * 0.55));
   const moteStrength = palette.scheme === 'dark' ? 0.9 : 0.65;
-  const glint = palette.scheme === 'dark' ? palette.moteCore : palette.rim[2];
   const room = palette.scheme === 'dark' ? 1 : 0;
   const uniforms = useDerivedValue(() => ({
     center: [EGG.cx, EGG.cy],
@@ -183,45 +225,34 @@ function CradlePaint({
     freckle: [...SHELL_RGB.freckle],
   }));
 
+  if (layer === 'back') {
+    return (
+      <Group transform={fit}>
+        <Circle cx={EGG.cx} cy={EGG.cy + 6} r={176} opacity={aura}>
+          <RadialGradient
+            c={{ x: EGG.cx, y: EGG.cy + 6 }}
+            r={176}
+            colors={[palette.glow[0], palette.glow[1]]}
+            positions={[0.12, 1]}
+          />
+        </Circle>
+        {MOTES.filter((mote) => !mote.front).map((mote) => (
+          <DustMote
+            key={`${mote.x}-${mote.y}`}
+            mote={mote}
+            clock={motion.clock}
+            strength={moteStrength}
+            palette={palette}
+            still={reduceMotion}
+          />
+        ))}
+      </Group>
+    );
+  }
+
   return (
     <Group transform={fit}>
-      <Circle cx={EGG.cx} cy={EGG.cy + 6} r={176} opacity={aura}>
-        <RadialGradient
-          c={{ x: EGG.cx, y: EGG.cy + 6 }}
-          r={176}
-          colors={[palette.glow[0], palette.glow[1]]}
-          positions={[0.12, 1]}
-        />
-      </Circle>
-      {MOTES.filter((mote) => !mote.front).map((mote) => (
-        <DustMote
-          key={`${mote.x}-${mote.y}`}
-          mote={mote}
-          clock={motion.clock}
-          strength={moteStrength}
-          palette={palette}
-          still={reduceMotion}
-        />
-      ))}
-      <Oval
-        x={GROUND_SHADOW.cx - GROUND_SHADOW.rx}
-        y={GROUND_SHADOW.cy - GROUND_SHADOW.ry}
-        width={GROUND_SHADOW.rx * 2}
-        height={GROUND_SHADOW.ry * 2}
-        color={palette.shadow}
-        opacity={palette.shadowStrength}>
-        <BlurMask blur={18} style="normal" />
-      </Oval>
-      <Group opacity={halo} color={glint} style="stroke" strokeWidth={1.2}>
-        <Oval x={EGG.cx - 78} y={EGG.cy + EGG.ry + 7} width={156} height={18} opacity={0.68} />
-        <Oval x={EGG.cx - 106} y={EGG.cy + EGG.ry + 2} width={212} height={28} opacity={0.32} />
-      </Group>
       <Group transform={pose}>
-        <Group transform={[{ translateX: 10 }, { translateY: 18 }]}>
-          <Path path={EGG_PATH} color={palette.shadow} opacity={palette.scheme === 'dark' ? 0.55 : 0.2}>
-            <BlurMask blur={16} style="normal" />
-          </Path>
-        </Group>
         <Path path={EGG_PATH} color={palette.halo} opacity={halo}>
           <BlurMask blur={18} style="outer" />
         </Path>

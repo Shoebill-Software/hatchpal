@@ -8,15 +8,33 @@ const PURCHASES_MMKV_ID = 'hatchpal.purchases';
 const COLLECTION_MMKV_ID = 'hatchpal.collection';
 const REARING_MMKV_ID = 'hatchpal.rearing';
 
-let petMmkv: ReturnType<typeof createMMKV> | undefined;
-let preferencesMmkv: ReturnType<typeof createMMKV> | undefined;
-let purchasesMmkv: ReturnType<typeof createMMKV> | undefined;
-let collectionMmkv: ReturnType<typeof createMMKV> | undefined;
-let rearingMmkv: ReturnType<typeof createMMKV> | undefined;
+type MmkvLike = Pick<ReturnType<typeof createMMKV>, 'getString' | 'set' | 'remove'>;
 
-export function getPetMmkv(): ReturnType<typeof createMMKV> {
+let petMmkv: MmkvLike | undefined;
+let preferencesMmkv: MmkvLike | undefined;
+let purchasesMmkv: MmkvLike | undefined;
+let collectionMmkv: MmkvLike | undefined;
+let rearingMmkv: MmkvLike | undefined;
+
+/** Native MMKV must never take the process down. A memory map keeps the session playable. */
+function openMmkv(id: string): MmkvLike {
+  try {
+    return createMMKV({ id });
+  } catch {
+    const values = new Map<string, string>();
+    return {
+      getString: (key) => values.get(key),
+      set: (key, value) => {
+        values.set(key, String(value));
+      },
+      remove: (key) => values.delete(key),
+    };
+  }
+}
+
+export function getPetMmkv(): MmkvLike {
   if (!petMmkv) {
-    petMmkv = createMMKV({ id: PET_MMKV_ID });
+    petMmkv = openMmkv(PET_MMKV_ID);
   }
   return petMmkv;
 }
@@ -29,9 +47,9 @@ export const mmkvStateStorage: StateStorage = createMmkvStateStorage({
   remove: (key) => getPetMmkv().remove(key),
 });
 
-export function getPreferencesMmkv(): ReturnType<typeof createMMKV> {
+export function getPreferencesMmkv(): MmkvLike {
   if (!preferencesMmkv) {
-    preferencesMmkv = createMMKV({ id: PREFERENCES_MMKV_ID });
+    preferencesMmkv = openMmkv(PREFERENCES_MMKV_ID);
   }
   return preferencesMmkv;
 }
@@ -44,9 +62,9 @@ export const preferencesMmkvStateStorage: StateStorage = createMmkvStateStorage(
   remove: (key) => getPreferencesMmkv().remove(key),
 });
 
-export function getPurchasesMmkv(): ReturnType<typeof createMMKV> {
+export function getPurchasesMmkv(): MmkvLike {
   if (!purchasesMmkv) {
-    purchasesMmkv = createMMKV({ id: PURCHASES_MMKV_ID });
+    purchasesMmkv = openMmkv(PURCHASES_MMKV_ID);
   }
   return purchasesMmkv;
 }
@@ -59,9 +77,9 @@ export const purchasesMmkvStateStorage: StateStorage = createMmkvStateStorage({
   remove: (key) => getPurchasesMmkv().remove(key),
 });
 
-export function getCollectionMmkv(): ReturnType<typeof createMMKV> {
+export function getCollectionMmkv(): MmkvLike {
   if (!collectionMmkv) {
-    collectionMmkv = createMMKV({ id: COLLECTION_MMKV_ID });
+    collectionMmkv = openMmkv(COLLECTION_MMKV_ID);
   }
   return collectionMmkv;
 }
@@ -74,9 +92,9 @@ export const collectionMmkvStateStorage: StateStorage = createMmkvStateStorage({
   remove: (key) => getCollectionMmkv().remove(key),
 });
 
-export function getRearingMmkv(): ReturnType<typeof createMMKV> {
+export function getRearingMmkv(): MmkvLike {
   if (!rearingMmkv) {
-    rearingMmkv = createMMKV({ id: REARING_MMKV_ID });
+    rearingMmkv = openMmkv(REARING_MMKV_ID);
   }
   return rearingMmkv;
 }

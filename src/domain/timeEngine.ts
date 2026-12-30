@@ -1,7 +1,6 @@
 import { displayedVitality, isEmbryoUnviable, readClimate } from './climateEngine';
 import { getCurrentMilestone, getMilestoneAtDay, isPipStage } from './milestones';
 import {
-  ClockAnomaly,
   ClockResolution,
   ClockResolveOptions,
   LifeStage,

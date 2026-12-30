@@ -71,6 +71,7 @@ export default function SanctuaryGalleryScreen() {
   const cradleOrder = usePetStore((state) => state.cradleOrder);
   const activePetIndex = usePetStore((state) => state.activePetIndex);
   const hasHydrated = usePetStore((state) => state.hasHydrated);
+  const collectionReady = useCollectionStore((state) => state.hasHydrated);
   const packages = usePurchasesStore((state) => state.availablePackages);
   const purchaseProduct = usePurchasesStore((state) => state.purchaseProduct);
   const { milestones, isAvailable, isProUnlocked } = useKeeperAccess();
@@ -128,7 +129,7 @@ export default function SanctuaryGalleryScreen() {
     }
   };
 
-  if (!hasHydrated) {
+  if (!hasHydrated || !collectionReady) {
     return (
       <View style={[styles.flex, { backgroundColor: palette.background }]}>
         <NestStatusBar />

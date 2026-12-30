@@ -1,5 +1,6 @@
 import { useEventListener } from 'expo';
 import { Image } from 'expo-image';
+import * as SplashScreen from 'expo-splash-screen';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -32,10 +33,14 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
   const reduceMotion = useReduceMotion();
   const full = !playedFullIntroThisSession && !reduceMotion;
   const onHoldRef = useRef(onHold);
-  onHoldRef.current = onHold;
   const finished = useRef(false);
   const [videoReady, setVideoReady] = useState(false);
-  const [holdLast, setHoldLast] = useState(false);
+  const [holdLast, setHoldLast] = useState(!full);
+  const [stillReady, setStillReady] = useState(false);
+
+  useEffect(() => {
+    onHoldRef.current = onHold;
+  }, [onHold]);
 
   const player = useVideoPlayer(full ? SPLASH_VIDEO : null, (p) => {
     if (!full) {
@@ -68,7 +73,6 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
 
   useEffect(() => {
     if (!full) {
-      setHoldLast(true);
       playedFullIntroThisSession = true;
       finished.current = true;
       onHoldRef.current();
@@ -76,9 +80,14 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
     }
     const freezeAt = setTimeout(beginHold, Math.max(0, FILM_MS - FREEZE_BEFORE_END_MS));
     const safety = setTimeout(beginHold, 4500);
+    const splashSafety = setTimeout(() => {
+      setStillReady(true);
+      void SplashScreen.hideAsync().catch(() => undefined);
+    }, 1200);
     return () => {
       clearTimeout(freezeAt);
       clearTimeout(safety);
+      clearTimeout(splashSafety);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -91,11 +100,15 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
       style={styles.root}>
       <Image
         source={holdLast ? SPLASH_LAST : SPLASH_FIRST}
-        style={styles.fill}
+        style={[styles.fill, styles.videoSurface]}
         contentFit="cover"
         priority="high"
+        onLoad={() => {
+          setStillReady(true);
+          void SplashScreen.hideAsync().catch(() => undefined);
+        }}
       />
-      {full && !holdLast ? (
+      {full && !holdLast && stillReady ? (
         <VideoView
           style={[styles.fill, videoReady ? styles.videoOn : styles.videoArmed]}
           player={player}
@@ -119,6 +132,9 @@ const styles = StyleSheet.create({
   },
   fill: {
     ...StyleSheet.absoluteFill,
+  },
+  videoSurface: {
+    backgroundColor: LAUNCH_CANVAS,
   },
   videoArmed: {
     opacity: 0,

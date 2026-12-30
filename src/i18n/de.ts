@@ -450,6 +450,14 @@ export const de = {
 
   'hatchling.a11y': '{{name}}, {{stage}}',
 
+  'recovery.title': 'Das Nest braucht einen Moment',
+  'recovery.body': 'Auf diesem Bildschirm ist etwas schiefgelaufen. Eier und Tagebuch bleiben auf diesem Gerät gespeichert.',
+  'recovery.retry': 'Erneut versuchen',
+  'recovery.home': 'Zurück zum Nest',
+  'recovery.missingTitle': 'Dieser Weg ist leer',
+  'recovery.missingBody': 'Diesen Bildschirm gibt es in HatchPal nicht. Das Nest ist noch da.',
+
+
   'settings.language': 'Sprache',
   'settings.open': 'Einstellungen',
   'settings.title': 'Einstellungen',
