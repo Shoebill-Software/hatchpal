@@ -29,10 +29,10 @@ export interface LaunchIntroProps {
 }
 
 /**
- * Launch splash — first-frame COVER sits above the VideoView until the player
- * has painted a real frame (AVPlayer's pre-frame shutter is black; opacity:0 on
- * VideoView does not reliably hide it). At the end we freeze a last-frame still
- * and stop — no zoom, no pan. Parent fades home UI on top of that still.
+ * Launch splash — first-frame still is the first React paint (matches
+ * UILaunchScreen). Video stays at opacity 0 until onFirstFrameRender so the
+ * AVPlayer black shutter never paints (regression fix vs v1.3.16). At the end
+ * we freeze the last-frame still; parent owns the home handoff.
  */
 export function LaunchIntro({ onHold }: LaunchIntroProps) {
   const reduceMotion = useReduceMotion();
@@ -96,10 +96,15 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[styles.root, { width, height }]}>
-      {/* Video underneath — may paint black before first frame; cover hides it. */}
+      {/* Still first — always the first painted React pixels. */}
+      {!holdLast ? (
+        <Image source={SPLASH_FIRST} style={styles.fill} contentFit="cover" priority="high" />
+      ) : (
+        <Image source={SPLASH_LAST} style={styles.fill} contentFit="cover" priority="high" />
+      )}
       {full && !holdLast ? (
         <VideoView
-          style={[styles.fill, styles.videoSurface]}
+          style={[styles.fill, styles.videoSurface, videoReady ? styles.videoOn : styles.videoArmed]}
           player={player}
           contentFit="cover"
           nativeControls={false}
@@ -108,17 +113,6 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
           onFirstFrameRender={() => setVideoReady(true)}
         />
       ) : null}
-      {/* COVER ABOVE video until first frame — this is the black-flash fix. */}
-      {!holdLast ? (
-        <Image
-          source={SPLASH_FIRST}
-          style={[styles.fill, videoReady ? styles.coverHidden : styles.coverVisible]}
-          contentFit="cover"
-          priority="high"
-        />
-      ) : (
-        <Image source={SPLASH_LAST} style={styles.fill} contentFit="cover" priority="high" />
-      )}
     </View>
   );
 }
@@ -136,11 +130,11 @@ const styles = StyleSheet.create({
   videoSurface: {
     backgroundColor: LAUNCH_CANVAS,
   },
-  coverVisible: {
-    opacity: 1,
-  },
-  coverHidden: {
-    // Keep mounted but invisible so layout never collapses; video is showing.
+  /** Critical: black AVPlayer shutter must not paint before the first frame. */
+  videoArmed: {
     opacity: 0,
+  },
+  videoOn: {
+    opacity: 1,
   },
 });

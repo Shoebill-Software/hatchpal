@@ -22,6 +22,7 @@ import { TutorialAnchor, TutorialAnchorProvider, useTutorialRemeasure } from '@/
 import { useNestTutorialTrigger } from '@/components/tutorial/useNestTutorialTrigger';
 import { NEST_ANCHOR, NEST_TUTORIAL_STEPS } from '@/constants/tutorial';
 import { useLaunchHandoff } from '@/components/launch/LaunchHandoff';
+import { LAUNCH_CANVAS } from '@/components/launch/LaunchIntro';
 import { useNestPalette } from '@/constants/nest';
 import { adjacentCradle, chooseCradleSlot, cradleAllowance, cradleOffer } from '@/domain/cradleCapacity';
 import { priceStringFor, SANCTUARY_PASS_PRODUCT_ID } from '@/domain/entitlements';
@@ -244,7 +245,7 @@ export default function NestScreen() {
 
   return (
     <TutorialAnchorProvider>
-      <View style={[styles.flex, { backgroundColor: launchHandoff ? 'transparent' : palette.background }]}>
+      <View style={[styles.flex, { backgroundColor: launchHandoff ? LAUNCH_CANVAS : palette.background }]}>
         <NestStatusBar />
         {hasHydrated ? (
           <SafeAreaView style={styles.flex} edges={['top', 'left', 'right']}>

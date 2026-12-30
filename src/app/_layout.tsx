@@ -1,7 +1,7 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import { Image } from 'expo-image';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -22,6 +22,19 @@ import { usePreferencesStore } from '@/store/usePreferencesStore';
 
 const OBSIDIAN = NestPalette.dark.background;
 const PAPER = NestPalette.light.background;
+
+/** Override React Navigation DarkTheme rgb(1,1,1) with NestPalette tokens. */
+function nestNavigationTheme(dark: boolean, canvas: string): Theme {
+  const base = dark ? DarkTheme : DefaultTheme;
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: canvas,
+      card: canvas,
+    },
+  };
+}
 
 /** UI rises over the frozen last frame — no zoom on the film. */
 const UI_FADE_MS = 600;
@@ -112,8 +125,9 @@ function RootNavigator({
   const dark = colorScheme === 'dark';
   const ready = useLaunchStoresReady();
   const nestCanvas = dark ? OBSIDIAN : PAPER;
-  // During handoff keep the film field so we don't flash nest dark under UI.
+  // During handoff keep the film field (never transparent over DarkTheme #000).
   const canvas = handoff ? LAUNCH_CANVAS : nestCanvas;
+  const navTheme = useMemo(() => nestNavigationTheme(dark, canvas), [dark, canvas]);
 
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(canvas).catch(() => undefined);
@@ -125,13 +139,14 @@ function RootNavigator({
   if (needsLanguage) return <LanguageWelcome />;
 
   return (
-    <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={navTheme}>
       <SettingsMenuProvider>
         <NestStatusBar />
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: handoff ? 'transparent' : canvas },
+            // Opaque film-field or nest canvas — transparent revealed DarkTheme black.
+            contentStyle: { backgroundColor: canvas },
           }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen
