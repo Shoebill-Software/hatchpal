@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { HatchingCeremonyHost } from '@/components/HatchingCeremonyHost';
@@ -25,26 +25,25 @@ const PAPER = NestPalette.light.background;
 void SystemUI.setBackgroundColorAsync(LAUNCH_CANVAS);
 
 /**
- * Root mounts LaunchIntro as the first React child — no intermediate blank
- * canvas before the film. Native UILaunchScreen uses the same first-frame still.
+ * Root keeps LaunchIntro as an overlay. Near the end of the film it reveals the
+ * app underneath, then fades the splash out — soft handoff, no hard cut.
+ * Native UILaunchScreen uses the same first-frame still.
  */
 export default function RootLayout() {
-  const [introDone, setIntroDone] = useState(false);
+  const [appRevealed, setAppRevealed] = useState(false);
+  const [introVisible, setIntroVisible] = useState(true);
   const locale = usePreferencesStore((state) => state.locale);
 
-  if (!introDone) {
-    return (
-      <GestureHandlerRootView style={styles.launchRootTransparent}>
-        <LaunchIntro onDone={() => setIntroDone(true)} />
-      </GestureHandlerRootView>
-    );
-  }
-
   return (
-    <GestureHandlerRootView style={styles.fill}>
-      <I18nProvider locale={locale ?? DEFAULT_LOCALE}>
-        <RootNavigator needsLanguage={locale === null} />
-      </I18nProvider>
+    <GestureHandlerRootView style={styles.launchRootTransparent}>
+      {appRevealed ? (
+        <I18nProvider locale={locale ?? DEFAULT_LOCALE}>
+          <RootNavigator needsLanguage={locale === null} />
+        </I18nProvider>
+      ) : null}
+      {introVisible ? (
+        <LaunchIntro onReveal={() => setAppRevealed(true)} onDone={() => setIntroVisible(false)} />
+      ) : null}
     </GestureHandlerRootView>
   );
 }
@@ -60,8 +59,9 @@ function RootNavigator({ needsLanguage }: { needsLanguage: boolean }) {
     void SystemUI.setBackgroundColorAsync(canvas).catch(() => undefined);
   }, [canvas]);
 
+  // Solid canvas while stores hydrate so the splash fade reveals color, not a blank root.
   if (!ready) {
-    return null;
+    return <View style={[styles.fill, { backgroundColor: canvas }]} />;
   }
   if (needsLanguage) return <LanguageWelcome />;
 
