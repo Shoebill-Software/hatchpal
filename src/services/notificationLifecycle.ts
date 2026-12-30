@@ -27,27 +27,6 @@ async function alertsAllowed(): Promise<boolean> {
   }
 }
 
-/** Schedules the biological timeline for a newly adopted egg, keeping the rest of the clutch. */
-export function scheduleNotificationsForAdoptedPet(pet: PetInstance): Promise<void> {
-  return syncNotificationsForStoredPets([pet]);
-}
-
-/** Drops every pending milestone alert. */
-export function cancelScheduledPetNotifications(): Promise<void> {
-  return enqueue(async () => {
-    const notifications = await import('./notifications');
-    await notifications.cancelAllPetNotifications();
-  });
-}
-
-/**
- * Restores alerts for a stored egg, or clears them when alerts are off, the nest is empty,
- * the egg has hatched, or the embryo has already been lost.
- */
-export function syncNotificationsForStoredPet(pet: PetInstance | null): Promise<void> {
-  return syncNotificationsForStoredPets(pet ? [pet] : []);
-}
-
 /**
  * Restores milestone alerts for every incubating cradle and drops alerts for hatched, lost, or removed eggs.
  * Pass `ask` only where the system permission prompt may appear. Adoption and the tour are not such places.

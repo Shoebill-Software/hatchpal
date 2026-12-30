@@ -32,13 +32,12 @@ import {
   activeWish,
   careLogOf,
   prefersDryNest,
-  resolveTemperament,
   wishWindowEndsAt,
   wishWindowIndex,
 } from '@/domain/nestCare';
 import { weatherAt } from '@/domain/nestWeather';
 import { resolveHatchEpoch } from '@/domain/timeEngine';
-import type { PetInstance, PetSnapshot, SpeciesConfig } from '@/domain/types';
+import type { PetInstance, PetSnapshot, SpeciesConfig, SpeciesId } from '@/domain/types';
 import { useActivePet, type ActivePetView } from '@/hooks/useActivePet';
 import { useNestCare } from '@/hooks/useNestCare';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -51,15 +50,16 @@ import {
   triggerImpact,
   triggerNotification,
 } from '@/services/hapticFeedback';
+import { moveToSanctuary } from '@/services/hatchHandoff';
 import { syncNotificationsForStoredPets } from '@/services/notificationLifecycle';
 import { isPurchaseCancelled } from '@/services/purchaseErrors';
 import { selectCradlePets } from '@/store/createPetStore';
+import { HATCH_STORES } from '@/store/hatchStores';
 import { useCollectionStore } from '@/store/useCollectionStore';
 import { useHatchCeremonyStore } from '@/store/useHatchCeremonyStore';
 import { usePetStore } from '@/store/usePetStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { usePurchasesStore } from '@/store/usePurchasesStore';
-import { useRearingStore } from '@/store/useRearingStore';
 
 /** Clears the floating iOS tab bar, including the labels under the care buttons. */
 const TAB_CLEARANCE = Platform.select({ ios: 106, android: 96, default: 94 });
@@ -86,12 +86,10 @@ export default function NestScreen() {
     switchCradle,
     abandonActivePet,
     performCare,
-    markHatched,
   } = useActivePet();
   const isPro = usePurchasesStore((state) => state.isProUnlocked);
   const packages = usePurchasesStore((state) => state.availablePackages);
   const purchaseProduct = usePurchasesStore((state) => state.purchaseProduct);
-  const archiveSpecimen = useCollectionStore((state) => state.archiveSpecimen);
   const hatchCount = useCollectionStore((state) => state.hatchedArchive.length);
   const maxCradles = cradleAllowance(isPro, hatchCount);
   const passPrice = priceStringFor(packages, SANCTUARY_PASS_PRODUCT_ID);
@@ -138,7 +136,7 @@ export default function NestScreen() {
 
   const confirmChangeEgg = () => {
     setChangeEggVisible(false);
-    router.push({ pathname: '/adopt', params: { replacing: '1', adding: '0' } });
+    router.push({ pathname: '/adopt', params: { adding: '0' } });
   };
 
   const openCradle = (index: number) => {
@@ -151,7 +149,7 @@ export default function NestScreen() {
       return;
     }
     if (choice === 'adopt') {
-      router.push({ pathname: '/adopt', params: { adding: '1', replacing: '0' } });
+      router.push({ pathname: '/adopt', params: { adding: '1' } });
       return;
     }
     if (choice === 'paywall') {
@@ -184,46 +182,25 @@ export default function NestScreen() {
       });
   };
 
-  const placeInSanctuary = (name: string, fromEgg = false) => {
-    if (!pet || !species) return;
-    const taxonOf = (speciesId: typeof species.id) => getSpeciesConfig(speciesId).taxon;
-    const before = keeperMilestones(toHatchCredits(useCollectionStore.getState().hatchedArchive, taxonOf));
-    const specimen = archiveSpecimen({
-      speciesId: species.id,
-      nickname: name,
-      commonName: species.commonName,
-      scientificName: species.scientificName,
-      // The ceremony is the hatching. An egg that waited for its keeper hatches today.
-      hatchDateEpoch: fromEgg ? Math.max(Date.now(), resolveHatchEpoch(pet, species)) : resolveHatchEpoch(pet, species),
-      incubationDurationDays: species.incubationDays,
-      adultSilhouette: species.id,
-      temperament: resolveTemperament(pet.care),
-      hearts: careLogOf(pet).hearts,
-    });
-    useRearingStore.getState().startRearing({
-      specimenId: specimen.id,
-      speciesId: species.id,
-      hatchEpoch: specimen.hatchDateEpoch,
-    });
-    const unlocked = newlyUnlockedMilestones(
-      before,
-      keeperMilestones(toHatchCredits(useCollectionStore.getState().hatchedArchive, taxonOf))
-    )
+  const placeInSanctuary = (petId: string, name: string, fromEgg = false) => {
+    const taxonOf = (speciesId: SpeciesId) => getSpeciesConfig(speciesId).taxon;
+    const readMilestones = () =>
+      keeperMilestones(toHatchCredits(useCollectionStore.getState().hatchedArchive, taxonOf));
+    const before = readMilestones();
+    const specimen = moveToSanctuary(HATCH_STORES, petId, name);
+    if (!specimen) return;
+    const unlocked = newlyUnlockedMilestones(before, readMilestones())
       .map((milestone) => milestone.id)
       .join(',');
-    abandonActivePet();
     router.push({
       pathname: `/rearing/${specimen.id}`,
       params: { ...(fromEgg ? { from: 'hatch' } : {}), ...(unlocked ? { reward: unlocked } : {}) },
     } as Href);
   };
 
-  const completeHatch = useRef<(name: string) => void>(() => undefined);
+  const completeHatch = useRef<(petId: string, name: string) => void>(() => undefined);
   useEffect(() => {
-    completeHatch.current = (name) => {
-      markHatched();
-      placeInSanctuary(name, true);
-    };
+    completeHatch.current = (petId, name) => placeInSanctuary(petId, name, true);
   });
   const hatchingId = ceremony && nestFocused ? pet?.id : undefined;
   const hatchingSpecies = species?.id;
@@ -235,7 +212,7 @@ export default function NestScreen() {
       petId: hatchingId,
       nickname: hatchingName,
       speciesId: hatchingSpecies,
-      complete: (name) => completeHatch.current(name),
+      complete: (name) => completeHatch.current(hatchingId, name),
     });
     return withdraw;
   }, [hatchingId, hatchingName, hatchingSpecies]);
@@ -350,7 +327,7 @@ function OccupiedNest({
   nowEpoch: number;
   performCare: ActivePetView['performCare'];
   onStepCradle?: (direction: -1 | 1) => void;
-  placeInSanctuary: (name: string) => void;
+  placeInSanctuary: (petId: string, name: string) => void;
   onClear: () => void;
 }) {
   const router = useRouter();
@@ -442,7 +419,7 @@ function OccupiedNest({
         </Text>
         <Pressable
           accessibilityRole="button"
-          onPress={() => placeInSanctuary(pet.nickname)}
+          onPress={() => placeInSanctuary(pet.id, pet.nickname)}
           style={({ pressed }) => [
             styles.somberButton,
             { backgroundColor: palette.action, opacity: pressed ? 0.86 : 1 },

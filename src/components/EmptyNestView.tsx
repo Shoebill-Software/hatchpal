@@ -25,7 +25,7 @@ export function EmptyNestView() {
     }
     routed.current = true;
     void triggerImpact(ImpactFeedbackStyle.Medium);
-    router.push({ pathname: '/adopt', params: { adding: '0', replacing: '0' } });
+    router.push({ pathname: '/adopt', params: { adding: '0' } });
   }, [router]);
 
   useFocusEffect(

@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -13,13 +13,17 @@ import { NestPalette } from '@/constants/nest';
 import { BondRewardCelebration } from '@/components/BondRewardCelebration';
 import { LanguageWelcome } from '@/components/language-choice';
 import { LaunchChromeProvider } from '@/components/launch/launchChrome';
+import { HeldLaunchLink } from '@/components/launch/HeldLaunchLink';
 import { LAUNCH_CANVAS, LaunchIntro, SPLASH_LAST } from '@/components/launch/LaunchIntro';
+import { MilestoneTapHandler } from '@/components/MilestoneTapHandler';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsMenuProvider } from '@/components/SettingsMenu';
 import { FirstRunWelcome } from '@/components/tutorial/FirstRunWelcome';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLaunchStoresReady } from '@/hooks/useLaunchStoresReady';
 import { DEFAULT_LOCALE, I18nProvider, useTranslation } from '@/i18n';
+import { finishInterruptedHatches } from '@/services/hatchHandoff';
+import { HATCH_STORES } from '@/store/hatchStores';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 
 const OBSIDIAN = NestPalette.dark.background;
@@ -174,6 +178,7 @@ function RootNavigator({
   const { t } = useTranslation();
   const dark = colorScheme === 'dark';
   const ready = useLaunchStoresReady();
+  const [choseLanguage] = useState(needsLanguage);
   const canvas = dark ? OBSIDIAN : PAPER;
   const navTheme = useMemo(() => nestNavigationTheme(dark, canvas), [dark, canvas]);
 
@@ -183,6 +188,10 @@ function RootNavigator({
     }
     void SystemUI.setBackgroundColorAsync(canvas).catch(() => undefined);
   }, [canvas, revealed]);
+
+  useEffect(() => {
+    if (ready) finishInterruptedHatches(HATCH_STORES);
+  }, [ready]);
 
   if (!ready) {
     return <View style={[styles.fill, { backgroundColor: canvas }]} />;
@@ -248,6 +257,8 @@ function RootNavigator({
             })}
           />
         </Stack>
+        {choseLanguage && Platform.OS !== 'web' ? <HeldLaunchLink /> : null}
+        {Platform.OS !== 'web' ? <MilestoneTapHandler /> : null}
         <HatchingCeremonyHost />
         <BondRewardCelebration />
         <FirstRunWelcome />

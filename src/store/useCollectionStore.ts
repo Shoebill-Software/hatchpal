@@ -79,6 +79,7 @@ export type CollectionPersistedState = {
 
 export type CollectionStore = CollectionPersistedState & {
   hasHydrated: boolean;
+  /** Adds a specimen. An id that is already archived returns the saved entry unchanged. */
   archiveSpecimen: (specimen: NewSpecimenInput) => HatchedSpecimen;
   removeSpecimen: (id: string) => void;
   clearCollection: () => void;
@@ -194,6 +195,10 @@ export function createCollectionSlice(
     speciesRewards: [],
     hasHydrated: false,
     archiveSpecimen: (input) => {
+      const known = input.id ? get().hatchedArchive.find((entry) => entry.id === input.id) : undefined;
+      if (known) {
+        return known;
+      }
       const commonName =
         typeof input.commonName === 'string' && input.commonName.trim().length > 0
           ? input.commonName.trim()

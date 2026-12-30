@@ -37,7 +37,6 @@ export type ActivePetView = {
   abandonActivePet: () => void;
   recordInteraction: (kind: PetInteractionKind, nowEpoch?: number) => void;
   performCare: (event: CareEvent, nowEpoch?: number) => CareResult | null;
-  markHatched: (nowEpoch?: number) => void;
 };
 
 export function useActivePet(): ActivePetView {
@@ -63,7 +62,6 @@ export function useActivePet(): ActivePetView {
   );
   const recordInteraction = usePetStore((state) => state.recordInteraction);
   const performCare = usePetStore((state) => state.performCare);
-  const markHatched = usePetStore((state) => state.markHatched);
 
   const [nowEpoch, setNowEpoch] = useState(() => Date.now());
 
@@ -157,6 +155,5 @@ export function useActivePet(): ActivePetView {
     abandonActivePet,
     recordInteraction,
     performCare,
-    markHatched,
   };
 }

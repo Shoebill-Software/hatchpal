@@ -107,7 +107,7 @@ export default function AdoptionScreen() {
     void triggerImpact(ImpactFeedbackStyle.Medium);
     router.push({
       pathname: '/showcase',
-      params: { speciesId: id, replacing: intent === 'replace' ? '1' : '0', adding: intent === 'add' ? '1' : '0' },
+      params: { speciesId: id, adding: intent === 'add' ? '1' : '0' },
     });
   }, [intent, router]);
 

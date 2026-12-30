@@ -50,6 +50,8 @@ export type PetStoreActions = {
   ) => PetInstance | null;
   switchCradle: (index: number) => void;
   abandonActivePet: () => void;
+  /** Removes one cradle by id, whichever cradle is in focus. */
+  removePet: (id: string) => void;
   recordInteraction: (kind: PetInteractionKind, nowEpoch?: number) => void;
   /** Applies hands-on care to the focused egg. Null when there is no egg to care for. */
   performCare: (event: CareEvent, nowEpoch?: number) => CareResult | null;
@@ -418,31 +420,34 @@ export function createPetStoreSlice(deps: PetStoreDeps = defaultDeps): StateCrea
     abandonActivePet: () => {
       const state = get();
       const order = orderedCradleIds(state.pets, state.cradleOrder);
-      if (order.length === 0) {
-        set(present(emptyPetState(), 0));
-        syncCradleAlerts(get());
-        return;
-      }
       const index =
         state.activePetIndex >= 0 && state.activePetIndex < order.length ? state.activePetIndex : 0;
       const removed = order[index];
-      const pets = { ...state.pets };
       if (removed) {
-        delete pets[removed];
+        get().removePet(removed);
+        return;
       }
-      const cradleOrder = order.filter((id) => id !== removed);
+      set(present(emptyPetState(), 0));
+      syncCradleAlerts(get());
+    },
+    removePet: (id) => {
+      const state = get();
+      if (!state.pets[id]) {
+        return;
+      }
+      const order = orderedCradleIds(state.pets, state.cradleOrder);
+      const pets = { ...state.pets };
+      delete pets[id];
+      const cradleOrder = order.filter((entry) => entry !== id);
       if (cradleOrder.length === 0) {
         set(present(emptyPetState(), 0));
       } else {
-        const next = Math.min(index, cradleOrder.length - 1);
+        // Keep the focused cradle in focus. If it was the one removed, its neighbour takes over.
+        const kept = state.activePetId ? cradleOrder.indexOf(state.activePetId) : -1;
+        const next = kept >= 0 ? kept : Math.min(Math.max(order.indexOf(id), 0), cradleOrder.length - 1);
         set(
           present(
-            {
-              pets,
-              cradleOrder,
-              activePetIndex: next,
-              activePetId: cradleOrder[next] ?? null,
-            },
+            { pets, cradleOrder, activePetIndex: next, activePetId: cradleOrder[next] ?? null },
             next
           )
         );
