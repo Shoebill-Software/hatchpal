@@ -21,8 +21,6 @@ import { SpotlightOverlay } from '@/components/tutorial/SpotlightOverlay';
 import { TutorialAnchor, TutorialAnchorProvider, useTutorialRemeasure } from '@/components/tutorial/TutorialAnchor';
 import { useNestTutorialTrigger } from '@/components/tutorial/useNestTutorialTrigger';
 import { NEST_ANCHOR, NEST_TUTORIAL_STEPS } from '@/constants/tutorial';
-import { useLaunchHandoff } from '@/components/launch/LaunchHandoff';
-import { LAUNCH_CANVAS } from '@/components/launch/LaunchIntro';
 import { useNestPalette } from '@/constants/nest';
 import { adjacentCradle, chooseCradleSlot, cradleAllowance, cradleOffer } from '@/domain/cradleCapacity';
 import { priceStringFor, SANCTUARY_PASS_PRODUCT_ID } from '@/domain/entitlements';
@@ -71,7 +69,6 @@ const ALERTS_OFFER_DELAY_MS = 1500;
 export default function NestScreen() {
   const router = useRouter();
   const palette = useNestPalette();
-  const launchHandoff = useLaunchHandoff();
   const { t } = useTranslation();
   const [changeEggVisible, setChangeEggVisible] = useState(false);
   const { visible: settingsVisible } = useSettings();
@@ -245,7 +242,7 @@ export default function NestScreen() {
 
   return (
     <TutorialAnchorProvider>
-      <View style={[styles.flex, { backgroundColor: launchHandoff ? LAUNCH_CANVAS : palette.background }]}>
+      <View style={[styles.flex, { backgroundColor: palette.background }]}>
         <NestStatusBar />
         {hasHydrated ? (
           <SafeAreaView style={styles.flex} edges={['top', 'left', 'right']}>

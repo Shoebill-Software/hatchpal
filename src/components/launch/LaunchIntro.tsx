@@ -6,17 +6,13 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
-/** Match tone of the film still / last frame field. */
+/** Film field — matches UILaunchScreen / first frame. */
 export const LAUNCH_CANVAS = '#708B64';
 
 export const SPLASH_LAST = require('../../../assets/brand/splash-last-frame.png');
 const SPLASH_VIDEO = require('../../../assets/brand/hatchpal-splash-anim-3s.mp4');
 const SPLASH_FIRST = require('../../../assets/brand/splash-first-frame.png');
 
-/**
- * Pause + hold the last frame this many ms before nominal end.
- * playToEnd often seeks back to 0; we must freeze BEFORE that can paint.
- */
 const FREEZE_BEFORE_END_MS = 80;
 const FILM_MS = 3000;
 
@@ -24,15 +20,15 @@ const FILM_MS = 3000;
 let playedFullIntroThisSession = false;
 
 export interface LaunchIntroProps {
-  /** Film frozen on last frame — parent may mount home UI over the hold. */
+  /** Last frame is frozen — parent may rise home UI over it. */
   onHold: () => void;
 }
 
 /**
- * Launch splash — first-frame still is the first React paint (matches
- * UILaunchScreen). Video stays at opacity 0 until onFirstFrameRender so the
- * AVPlayer black shutter never paints (regression fix vs v1.3.16). At the end
- * we freeze the last-frame still; parent owns the home handoff.
+ * Minimal splash (restored from da3eb86 pattern):
+ * 1) First-frame still is the first React paint.
+ * 2) Video sits on top at opacity 0 until onFirstFrameRender (no black shutter).
+ * 3) Near end: pause, swap to last-frame still, notify parent. No zoom/cover stacks.
  */
 export function LaunchIntro({ onHold }: LaunchIntroProps) {
   const reduceMotion = useReduceMotion();
@@ -82,10 +78,10 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
       return;
     }
     const freezeAt = setTimeout(beginHold, Math.max(0, FILM_MS - FREEZE_BEFORE_END_MS));
-    const finishSafety = setTimeout(beginHold, 4500);
+    const safety = setTimeout(beginHold, 4500);
     return () => {
       clearTimeout(freezeAt);
-      clearTimeout(finishSafety);
+      clearTimeout(safety);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -96,15 +92,15 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[styles.root, { width, height }]}>
-      {/* Still first — always the first painted React pixels. */}
-      {!holdLast ? (
-        <Image source={SPLASH_FIRST} style={styles.fill} contentFit="cover" priority="high" />
-      ) : (
-        <Image source={SPLASH_LAST} style={styles.fill} contentFit="cover" priority="high" />
-      )}
+      <Image
+        source={holdLast ? SPLASH_LAST : SPLASH_FIRST}
+        style={styles.fill}
+        contentFit="cover"
+        priority="high"
+      />
       {full && !holdLast ? (
         <VideoView
-          style={[styles.fill, styles.videoSurface, videoReady ? styles.videoOn : styles.videoArmed]}
+          style={[styles.fill, videoReady ? styles.videoOn : styles.videoArmed]}
           player={player}
           contentFit="cover"
           nativeControls={false}
@@ -127,10 +123,6 @@ const styles = StyleSheet.create({
   fill: {
     ...StyleSheet.absoluteFill,
   },
-  videoSurface: {
-    backgroundColor: LAUNCH_CANVAS,
-  },
-  /** Critical: black AVPlayer shutter must not paint before the first frame. */
   videoArmed: {
     opacity: 0,
   },

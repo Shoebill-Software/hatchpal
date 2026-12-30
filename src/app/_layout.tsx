@@ -10,7 +10,6 @@ import { HatchingCeremonyHost } from '@/components/HatchingCeremonyHost';
 import { NestPalette } from '@/constants/nest';
 import { BondRewardCelebration } from '@/components/BondRewardCelebration';
 import { LanguageWelcome } from '@/components/language-choice';
-import { LaunchHandoffContext } from '@/components/launch/LaunchHandoff';
 import { LAUNCH_CANVAS, LaunchIntro, SPLASH_LAST } from '@/components/launch/LaunchIntro';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsMenuProvider } from '@/components/SettingsMenu';
@@ -23,7 +22,11 @@ import { usePreferencesStore } from '@/store/usePreferencesStore';
 const OBSIDIAN = NestPalette.dark.background;
 const PAPER = NestPalette.light.background;
 
-/** Override React Navigation DarkTheme rgb(1,1,1) with NestPalette tokens. */
+const UI_FADE_MS = 600;
+const HOLD_FADE_MS = 400;
+const UI_EASE = Easing.bezier(0.33, 0, 0.2, 1);
+
+/** Nest tokens — never React Navigation DarkTheme rgb(1,1,1). */
 function nestNavigationTheme(dark: boolean, canvas: string): Theme {
   const base = dark ? DarkTheme : DefaultTheme;
   return {
@@ -36,24 +39,18 @@ function nestNavigationTheme(dark: boolean, canvas: string): Theme {
   };
 }
 
-/** UI rises over the frozen last frame — no zoom on the film. */
-const UI_FADE_MS = 600;
-const BG_CROSSFADE_MS = 480;
-const UI_EASE = Easing.bezier(0.33, 0, 0.2, 1);
-
-// Film field until home handoff finishes — never jump to nest dark mid-splash.
+// Cold launch: film field until home canvas takes over.
 void SystemUI.setBackgroundColorAsync(LAUNCH_CANVAS);
 
 /**
- * Cold launch: LaunchIntro plays, freezes last frame.
- * Then home UI fades/rises ON TOP of that still (transparent canvas).
- * After UI is up, crossfade the still → real nest background.
+ * Clean launch path (base: da3eb86) + simple v1.3.16-style handoff:
+ * play film → freeze last frame → home UI rises over it → hold dissolves.
+ * No zoom, no transparent nest over DarkTheme black.
  */
 export default function RootLayout() {
   const [introVisible, setIntroVisible] = useState(true);
   const [holdVisible, setHoldVisible] = useState(false);
   const [appMounted, setAppMounted] = useState(false);
-  const [handoff, setHandoff] = useState(false);
   const locale = usePreferencesStore((state) => state.locale);
 
   const uiProgress = useSharedValue(0);
@@ -62,7 +59,6 @@ export default function RootLayout() {
   const onHold = () => {
     setHoldVisible(true);
     setAppMounted(true);
-    setHandoff(true);
     setIntroVisible(false);
     uiProgress.value = 0;
     holdOpacity.value = 1;
@@ -70,19 +66,14 @@ export default function RootLayout() {
       if (!done) {
         return;
       }
-      // UI is up — dissolve the film still into the real nest canvas.
-      holdOpacity.value = withTiming(0, { duration: BG_CROSSFADE_MS, easing: UI_EASE });
+      holdOpacity.value = withTiming(0, { duration: HOLD_FADE_MS, easing: UI_EASE });
     });
-    // End handoff mode after still is gone so NestScreen can use real bg.
-    setTimeout(() => {
-      setHandoff(false);
-      setHoldVisible(false);
-    }, UI_FADE_MS + BG_CROSSFADE_MS + 40);
+    setTimeout(() => setHoldVisible(false), UI_FADE_MS + HOLD_FADE_MS + 40);
   };
 
   const uiStyle = useAnimatedStyle(() => ({
     opacity: uiProgress.value,
-    transform: [{ translateY: (1 - uiProgress.value) * 18 }],
+    transform: [{ translateY: (1 - uiProgress.value) * 14 }],
   }));
 
   const holdStyle = useAnimatedStyle(() => ({
@@ -90,10 +81,9 @@ export default function RootLayout() {
   }));
 
   return (
-    <GestureHandlerRootView style={styles.launchRootSage}>
+    <GestureHandlerRootView style={styles.launchRoot}>
       {introVisible ? <LaunchIntro onHold={onHold} /> : null}
 
-      {/* Frozen last frame — home opens on top of this identical visual. */}
       {holdVisible ? (
         <Animated.View style={[styles.holdLayer, holdStyle]} pointerEvents="none">
           <Image source={SPLASH_LAST} style={styles.fill} contentFit="cover" priority="high" />
@@ -101,32 +91,22 @@ export default function RootLayout() {
       ) : null}
 
       {appMounted ? (
-        <LaunchHandoffContext.Provider value={handoff}>
-          <Animated.View style={[styles.appLayer, uiStyle]} pointerEvents="box-none">
-            <I18nProvider locale={locale ?? DEFAULT_LOCALE}>
-              <RootNavigator needsLanguage={locale === null} handoff={handoff} />
-            </I18nProvider>
-          </Animated.View>
-        </LaunchHandoffContext.Provider>
+        <Animated.View style={[styles.appLayer, uiStyle]} pointerEvents="box-none">
+          <I18nProvider locale={locale ?? DEFAULT_LOCALE}>
+            <RootNavigator needsLanguage={locale === null} />
+          </I18nProvider>
+        </Animated.View>
       ) : null}
     </GestureHandlerRootView>
   );
 }
 
-function RootNavigator({
-  needsLanguage,
-  handoff,
-}: {
-  needsLanguage: boolean;
-  handoff: boolean;
-}) {
+function RootNavigator({ needsLanguage }: { needsLanguage: boolean }) {
   const colorScheme = useColorScheme();
   const { t } = useTranslation();
   const dark = colorScheme === 'dark';
   const ready = useLaunchStoresReady();
-  const nestCanvas = dark ? OBSIDIAN : PAPER;
-  // During handoff keep the film field (never transparent over DarkTheme #000).
-  const canvas = handoff ? LAUNCH_CANVAS : nestCanvas;
+  const canvas = dark ? OBSIDIAN : PAPER;
   const navTheme = useMemo(() => nestNavigationTheme(dark, canvas), [dark, canvas]);
 
   useEffect(() => {
@@ -145,7 +125,6 @@ function RootNavigator({
         <Stack
           screenOptions={{
             headerShown: false,
-            // Opaque film-field or nest canvas — transparent revealed DarkTheme black.
             contentStyle: { backgroundColor: canvas },
           }}>
           <Stack.Screen name="(tabs)" />
@@ -208,6 +187,7 @@ function RootNavigator({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  launchRoot: { flex: 1, backgroundColor: LAUNCH_CANVAS },
   holdLayer: {
     ...StyleSheet.absoluteFill,
     zIndex: 1,
@@ -216,5 +196,4 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     zIndex: 2,
   },
-  launchRootSage: { flex: 1, backgroundColor: LAUNCH_CANVAS },
 });
