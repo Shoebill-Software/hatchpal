@@ -1,15 +1,17 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 
+import { useLaunchHandoff } from '@/components/launch/LaunchHandoff';
 import { useNestPalette } from '@/constants/nest';
 import { useTranslation } from '@/i18n';
 
 export default function AppTabs() {
   const palette = useNestPalette();
+  const launchHandoff = useLaunchHandoff();
   const { t } = useTranslation();
 
   return (
     <NativeTabs
-      backgroundColor={palette.background}
+      backgroundColor={launchHandoff ? 'transparent' : palette.background}
       disableTransparentOnScrollEdge
       indicatorColor={palette.surface}
       iconColor={{ default: palette.textMuted, selected: palette.action }}

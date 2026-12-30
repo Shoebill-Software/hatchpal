@@ -3,31 +3,15 @@ import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, {
-  Easing,
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
-/** Match tone of the film still (not used as a solid launch flash). */
+/** Match tone of the film still / last frame field. */
 export const LAUNCH_CANVAS = '#708B64';
 
-/** Zoom into the chick, then reverse out into home — one camera move. */
-export const ZOOM_IN_MS = 720;
-export const ZOOM_OUT_MS = 780;
-export const PEAK_SCALE = 3.35;
-/** Chick centroid on the last frame (normalized). */
-export const CHICK_ORIGIN_X = '51%';
-export const CHICK_ORIGIN_Y = '70%';
-export const HANDOFF_EASE = Easing.bezier(0.65, 0, 0.35, 1);
-
+export const SPLASH_LAST = require('../../../assets/brand/splash-last-frame.png');
 const SPLASH_VIDEO = require('../../../assets/brand/hatchpal-splash-anim-3s.mp4');
 const SPLASH_FIRST = require('../../../assets/brand/splash-first-frame.png');
-const SPLASH_LAST = require('../../../assets/brand/splash-last-frame.png');
 
 /**
  * Pause + hold the last frame this many ms before nominal end.
@@ -40,35 +24,25 @@ const FILM_MS = 3000;
 let playedFullIntroThisSession = false;
 
 export interface LaunchIntroProps {
-  /** Mount home underneath at peak scale / opacity 0, ready for the reverse. */
-  onReveal: () => void;
-  /** Peak zoom reached — parent shows home and zooms back out. */
-  onPeak: () => void;
-  /** Splash layer can unmount (veil finished). */
-  onDone: () => void;
+  /** Film frozen on last frame — parent may mount home UI over the hold. */
+  onHold: () => void;
 }
 
 /**
- * Launch splash — first-frame still stays under the video for the whole play
- * (so a black decoder frame never shows). At the end we freeze the last frame,
- * zoom into the chick, then hand off so home zooms back out.
+ * Launch splash — first-frame COVER sits above the VideoView until the player
+ * has painted a real frame (AVPlayer's pre-frame shutter is black; opacity:0 on
+ * VideoView does not reliably hide it). At the end we freeze a last-frame still
+ * and stop — no zoom, no pan. Parent fades home UI on top of that still.
  */
-export function LaunchIntro({ onReveal, onPeak, onDone }: LaunchIntroProps) {
+export function LaunchIntro({ onHold }: LaunchIntroProps) {
   const reduceMotion = useReduceMotion();
   const { width, height } = useWindowDimensions();
   const full = !playedFullIntroThisSession && !reduceMotion;
-  const onRevealRef = useRef(onReveal);
-  const onPeakRef = useRef(onPeak);
-  const onDoneRef = useRef(onDone);
-  onRevealRef.current = onReveal;
-  onPeakRef.current = onPeak;
-  onDoneRef.current = onDone;
+  const onHoldRef = useRef(onHold);
+  onHoldRef.current = onHold;
   const finished = useRef(false);
   const [videoReady, setVideoReady] = useState(false);
   const [holdLast, setHoldLast] = useState(false);
-
-  const veil = useSharedValue(1);
-  const zoom = useSharedValue(1);
 
   const player = useVideoPlayer(full ? SPLASH_VIDEO : null, (p) => {
     if (!full) {
@@ -80,41 +54,23 @@ export function LaunchIntro({ onReveal, onPeak, onDone }: LaunchIntroProps) {
     p.play();
   });
 
-  const beginHandoff = () => {
+  const beginHold = () => {
     if (finished.current) {
       return;
     }
     finished.current = true;
     playedFullIntroThisSession = true;
-
     try {
       player.pause();
     } catch {
       // ignore
     }
     setHoldLast(true);
-    // Home mounts under us at opacity 0 / peak scale, waiting for onPeak.
-    onRevealRef.current();
-
-    requestAnimationFrame(() => {
-      // Camera push into the chick.
-      zoom.value = withTiming(PEAK_SCALE, { duration: ZOOM_IN_MS, easing: HANDOFF_EASE }, (done) => {
-        if (!done) {
-          return;
-        }
-        runOnJS(onPeakRef.current)();
-        // Slip away at peak so the reverse zoom is home, not the film.
-        veil.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) }, (veilDone) => {
-          if (veilDone) {
-            runOnJS(onDoneRef.current)();
-          }
-        });
-      });
-    });
+    onHoldRef.current();
   };
 
   useEventListener(player, 'playToEnd', () => {
-    beginHandoff();
+    beginHold();
   });
 
   useEffect(() => {
@@ -122,25 +78,11 @@ export function LaunchIntro({ onReveal, onPeak, onDone }: LaunchIntroProps) {
       setHoldLast(true);
       playedFullIntroThisSession = true;
       finished.current = true;
-      onRevealRef.current();
-      requestAnimationFrame(() => {
-        zoom.value = withTiming(PEAK_SCALE, { duration: 480, easing: HANDOFF_EASE }, (done) => {
-          if (!done) {
-            return;
-          }
-          runOnJS(onPeakRef.current)();
-          veil.value = withTiming(0, { duration: 140 }, (veilDone) => {
-            if (veilDone) {
-              runOnJS(onDoneRef.current)();
-            }
-          });
-        });
-      });
+      onHoldRef.current();
       return;
     }
-
-    const freezeAt = setTimeout(beginHandoff, Math.max(0, FILM_MS - FREEZE_BEFORE_END_MS));
-    const finishSafety = setTimeout(beginHandoff, 4500);
+    const freezeAt = setTimeout(beginHold, Math.max(0, FILM_MS - FREEZE_BEFORE_END_MS));
+    const finishSafety = setTimeout(beginHold, 4500);
     return () => {
       clearTimeout(freezeAt);
       clearTimeout(finishSafety);
@@ -148,28 +90,16 @@ export function LaunchIntro({ onReveal, onPeak, onDone }: LaunchIntroProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const rootStyle = useAnimatedStyle(() => ({
-    opacity: veil.value,
-    transform: [{ scale: zoom.value }],
-  }));
-
   return (
-    <Animated.View
+    <View
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.root, { width, height }, rootStyle]}>
-      {/* Always under the video until last-frame hold — covers black decoder frames. */}
-      {!holdLast ? (
-        <Image source={SPLASH_FIRST} style={styles.fill} contentFit="cover" priority="high" />
-      ) : null}
-      {full ? (
+      style={[styles.root, { width, height }]}>
+      {/* Video underneath — may paint black before first frame; cover hides it. */}
+      {full && !holdLast ? (
         <VideoView
-          style={[
-            styles.fill,
-            styles.videoSurface,
-            videoReady && !holdLast ? styles.videoOn : styles.videoArmed,
-          ]}
+          style={[styles.fill, styles.videoSurface]}
           player={player}
           contentFit="cover"
           nativeControls={false}
@@ -178,10 +108,18 @@ export function LaunchIntro({ onReveal, onPeak, onDone }: LaunchIntroProps) {
           onFirstFrameRender={() => setVideoReady(true)}
         />
       ) : null}
-      {holdLast ? (
+      {/* COVER ABOVE video until first frame — this is the black-flash fix. */}
+      {!holdLast ? (
+        <Image
+          source={SPLASH_FIRST}
+          style={[styles.fill, videoReady ? styles.coverHidden : styles.coverVisible]}
+          contentFit="cover"
+          priority="high"
+        />
+      ) : (
         <Image source={SPLASH_LAST} style={styles.fill} contentFit="cover" priority="high" />
-      ) : null}
-    </Animated.View>
+      )}
+    </View>
   );
 }
 
@@ -191,20 +129,18 @@ const styles = StyleSheet.create({
     zIndex: 1,
     overflow: 'hidden',
     backgroundColor: LAUNCH_CANVAS,
-    // Zoom toward the chick, not the frame center.
-    transformOrigin: `${CHICK_ORIGIN_X} ${CHICK_ORIGIN_Y}`,
   },
   fill: {
     ...StyleSheet.absoluteFill,
   },
   videoSurface: {
-    // If the player paints before texture attach, match the film — never black.
     backgroundColor: LAUNCH_CANVAS,
   },
-  videoArmed: {
-    opacity: 0,
-  },
-  videoOn: {
+  coverVisible: {
     opacity: 1,
+  },
+  coverHidden: {
+    // Keep mounted but invisible so layout never collapses; video is showing.
+    opacity: 0,
   },
 });
