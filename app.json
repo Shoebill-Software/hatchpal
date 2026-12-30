@@ -8,12 +8,6 @@
     "scheme": "hatchpal",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#708B64",
-    "splash": {
-      "image": "./assets/brand/splash-first-frame.png",
-      "resizeMode": "cover",
-      "backgroundColor": "#708B64",
-      "enableFullScreenImage_legacy": true
-    },
     "androidStatusBar": {
       "barStyle": "light-content",
       "backgroundColor": "#00000000",
@@ -34,7 +28,10 @@
       },
       "infoPlist": {
         "NSUserNotificationsUsageDescription": "HatchPal uses notifications offline to tell you when an egg reaches a real biological milestone, from the first blood vessels to the day it hatches. No internet connection is required.",
-        "UIStatusBarStyle": "UIStatusBarStyleLightContent"
+        "UIStatusBarStyle": "UIStatusBarStyleLightContent",
+        "UILaunchScreen": {
+          "UIImageName": "LaunchFilmStill"
+        }
       }
     },
     "android": {
@@ -58,19 +55,6 @@
       "expo-router",
       "@bacons/apple-targets",
       "./plugins/withRemovePushEntitlement",
-      [
-        "expo-splash-screen",
-        {
-          "backgroundColor": "#708B64",
-          "image": "./assets/brand/splash-first-frame.png",
-          "resizeMode": "cover",
-          "enableFullScreenImage_legacy": true,
-          "dark": {
-            "backgroundColor": "#708B64",
-            "image": "./assets/brand/splash-first-frame.png"
-          }
-        }
-      ],
       "expo-video",
       [
         "expo-notifications",
