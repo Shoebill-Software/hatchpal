@@ -8,7 +8,7 @@ import { HatchingCeremonyHost } from '@/components/HatchingCeremonyHost';
 import { NestPalette } from '@/constants/nest';
 import { BondRewardCelebration } from '@/components/BondRewardCelebration';
 import { LanguageWelcome } from '@/components/language-choice';
-import { LaunchIntro } from '@/components/launch/LaunchIntro';
+import { LAUNCH_CANVAS, LaunchIntro } from '@/components/launch/LaunchIntro';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsMenuProvider } from '@/components/SettingsMenu';
 import { FirstRunWelcome } from '@/components/tutorial/FirstRunWelcome';
@@ -20,6 +20,10 @@ import { usePreferencesStore } from '@/store/usePreferencesStore';
 const OBSIDIAN = NestPalette.dark.background;
 const PAPER = NestPalette.light.background;
 
+// Paint the RN root to the film field BEFORE the first React commit.
+// Info.plist previously had RCTRootViewBackgroundColor #102422 (dark nest green).
+void SystemUI.setBackgroundColorAsync(LAUNCH_CANVAS);
+
 /**
  * Root mounts LaunchIntro as the first React child — no intermediate blank
  * canvas before the film. Native UILaunchScreen uses the same first-frame still.
@@ -30,7 +34,7 @@ export default function RootLayout() {
 
   if (!introDone) {
     return (
-      <GestureHandlerRootView style={styles.fill}>
+      <GestureHandlerRootView style={styles.launchRootTransparent}>
         <LaunchIntro onDone={() => setIntroDone(true)} />
       </GestureHandlerRootView>
     );
@@ -130,4 +134,7 @@ function RootNavigator({ needsLanguage }: { needsLanguage: boolean }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  // Transparent so the native LaunchFilmStill under the RN root stays visible
+  // until LaunchIntro paints the same still — no solid sage flash.
+  launchRootTransparent: { flex: 1, backgroundColor: 'transparent' },
 });

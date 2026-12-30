@@ -32,7 +32,8 @@
         "UILaunchScreen": {
           "UIImageName": "LaunchFilmStill"
         }
-      }
+      },
+      "backgroundColor": "#708B64"
     },
     "android": {
       "package": "com.shoebillsoftware.hatchpal",
@@ -79,7 +80,8 @@
             "enableSceneSupport": true
           }
         }
-      ]
+      ],
+      "expo-system-ui"
     ],
     "experiments": {
       "typedRoutes": true,
