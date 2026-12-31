@@ -69,8 +69,8 @@ svg{display:block}
 .grow{background:var(--land);transition:background-color .7s;padding-top:clamp(70px,10vw,150px);padding-bottom:clamp(50px,7vw,110px)}
 .grow header{display:grid;grid-template-columns:1.15fr 1fr;gap:24px clamp(32px,6vw,110px);align-items:end}
 .about{display:grid}
-.about p{grid-area:1/1;visibility:hidden}
-.about .now{visibility:visible}
+.about>*{grid-area:1/1;visibility:hidden}
+.about>.now{visibility:visible}
 .picks{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:clamp(28px,4vw,52px)}
 .picks button{min-height:44px;font:400 clamp(18px,1.6vw,23px)/44px var(--serif);background:linear-gradient(currentColor,currentColor) 0 82%/0 2px no-repeat;transition:background-size .35s cubic-bezier(.2,.8,.2,1)}
 .picks button[aria-pressed=true]{background-size:100% 2px}
@@ -85,6 +85,14 @@ svg{display:block}
 .lineup.enter figure{animation:enter .6s cubic-bezier(.2,.8,.2,1) both}
 .lineup.enter figure:nth-child(2){animation-delay:.07s}.lineup.enter figure:nth-child(3){animation-delay:.14s}
 @keyframes enter{from{opacity:0;transform:translateX(26px)}}
+/* A page from the field book. It turns to the animal picked above. */
+.daily{display:grid;grid-template-columns:1fr 1.15fr;gap:40px clamp(32px,6vw,110px);align-items:center;margin-top:clamp(64px,8vw,130px)}
+.daily h3{font-size:clamp(26px,2.6vw,38px);margin-bottom:12px}
+.daily p+h3{margin-top:clamp(32px,3.4vw,52px)}
+.leaf{background:#FFF6DE;padding:clamp(26px,3vw,48px);border-radius:14px 22px 16px 26px/24px 15px 26px 17px;transform:rotate(-1.1deg);margin:0}
+.leaf div+div{margin-top:clamp(18px,1.8vw,26px)}
+.leaf dt{font:400 clamp(18px,1.5vw,22px)/1.4 var(--serif);color:#7C4A10}
+.leaf dd{margin:2px 0 0;text-wrap:pretty}
 .ridge{position:absolute;left:0;top:-1px;width:100%;height:clamp(46px,8vw,130px)}
 
 .plants{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;transition:opacity .5s}
@@ -176,7 +184,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:0 26px}
   h1{font-size:min(15vw,84px)}
   .pitch p{margin-top:18px;font-size:17px}
   .nest,.say{left:50%}.nest{--s:1.16;bottom:100px}
-  .grow header,.more,.pass,.private{grid-template-columns:1fr}
+  .grow header,.daily,.more,.pass,.private{grid-template-columns:1fr}
   .grow{padding-top:44px}
   .picks{gap:0 clamp(10px,4vw,22px)}.picks button{font-size:15px}
   .plants svg:nth-child(1),.plants svg:nth-child(5){display:none}
@@ -240,6 +248,15 @@ footer nav{display:flex;flex-wrap:wrap;gap:0 26px}
   </header>
   <div class="picks" role="group" aria-label="Tierart">{{PICKS}}</div>
   {{LINEUPS}}
+  <div class="daily">
+    <div>
+      <h3>Dein Feldbuch wächst mit.</h3>
+      <p>Vom Ei bis zum großen Tier kommen nach und nach {{NOTE_COUNT}} Notizen über deine Art dazu. Mal nützlich, mal zum Schmunzeln.</p>
+      <h3>Jede Art hat eigene Momente.</h3>
+      <div class="about">{{MOMENTS}}</div>
+    </div>
+    <div class="about leaves" aria-live="polite">{{NOTES}}</div>
+  </div>
 </section>
 
 <section class="walk" id="walk">
@@ -254,7 +271,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:0 26px}
 <section class="offer">
   <svg class="ridge" viewBox="0 0 1600 130" preserveAspectRatio="none" aria-hidden="true"><path fill="#DDBD84" d="M0 0H1600V46C1330 124 1080 20 760 66C470 108 240 128 0 70Z"/></svg>
   <h2>Zwölf Arten kosten nichts.</h2>
-  <p>Such dir ein Ei aus und fang an. Nach dem ersten Schlupf bekommst du ein zweites Nest dazu.</p>
+  <p>Du kannst dir alle 20 Arten vorher in Ruhe ansehen. Such dir ein Ei aus und fang an. Nach dem ersten Schlupf bekommst du ein zweites Nest dazu.</p>
   <div class="free">{{FREE}}</div>
   <div class="more">
     <div><h3>Vier erspielst du dir.</h3><p>Sie kommen dazu, wenn deine Eier schlüpfen. Oder du kaufst sie sofort, einzeln für je {{SINGLE_PRICE}}.</p>{{EARNED}}</div>
@@ -433,7 +450,7 @@ picks.forEach((button) => {
       const on = other === button, lineup = $(other.dataset.for);
       other.setAttribute('aria-pressed', on);
       lineup.hidden = !on;
-      $(other.dataset.for.replace('lineup', 'about')).classList.toggle('now', on);
+      for (const part of ['about', 'moments', 'notes']) $(other.dataset.for.replace('lineup', part)).classList.toggle('now', on);
       if (!on) return;
       lineup.classList.add('enter');
       $('grow').classList.toggle('sand', lineup.dataset.land === 'sand');

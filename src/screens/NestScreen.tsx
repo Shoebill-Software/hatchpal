@@ -16,6 +16,7 @@ import { EmptyNestView } from '@/components/EmptyNestView';
 import { HeartBurst, NestAlmanac, WishBubble } from '@/components/NestCareHud';
 import { CRADLE, CradleBack, CradleFront } from '@/components/NestCradle';
 import { NestPresence } from '@/components/NestPresence';
+import { EggFieldNote } from '@/components/FieldNote';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsButton, useSettings } from '@/components/SettingsMenu';
 import { SpotlightOverlay } from '@/components/tutorial/SpotlightOverlay';
@@ -518,6 +519,7 @@ function OccupiedNest({
             lullabyTaps={care.lullabyTaps}
             cradleId={pet.id}
             nextCheck={wishWindowEndsAt(pet, wishWindowIndex(pet, nowEpoch))}
+            note={<EggFieldNote variant="link" pet={pet} species={species} nowEpoch={nowEpoch} />}
           />
           <View style={styles.eggWell} onLayout={onStageLayout}>
             <View style={styles.layer}>

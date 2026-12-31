@@ -250,6 +250,7 @@ export function WishBubble({
   lullabyTaps,
   cradleId,
   nextCheck,
+  note,
 }: {
   wish: ActiveWish | null;
   species: SpeciesConfig;
@@ -257,6 +258,8 @@ export function WishBubble({
   lullabyTaps: number;
   cradleId: string;
   nextCheck: number;
+  /** Something to read while the egg needs nothing. */
+  note?: ReactNode;
 }) {
   const palette = useNestPalette();
   const heartColor = useHeartColor();
@@ -277,11 +280,15 @@ export function WishBubble({
 
   if (!wish) {
     return (
-      <View style={styles.wishSlot}>
+      <Animated.View
+        key={`${cradleId}-rest`}
+        entering={reduceMotion ? undefined : FadeIn.duration(450).delay(250)}
+        style={styles.wishSlot}>
         <Text maxFontSizeMultiplier={1.4} style={[styles.wishText, { color: palette.textMuted }]}>
           {t('nest.rest', { time: compactWishTime(nowEpoch, nextCheck, t) })}
         </Text>
-      </View>
+        {note}
+      </Animated.View>
     );
   }
   const tapped = wish.kind === 'lullaby' || wish.kind === 'answer_call';

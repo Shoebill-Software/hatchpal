@@ -11,6 +11,7 @@ import { BrushFill, GrowthTwig, InkRule, useInk, Wash } from '@/components/ink/F
 import { MilestoneTimeline } from '@/components/MilestoneTimeline';
 import { EGG_FRAME, EGG_POLE_Y } from '@/components/EggContainer';
 import { CRADLE, CradleBack, CradleFront } from '@/components/NestCradle';
+import { EggFieldNote } from '@/components/FieldNote';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SpeciesPortrait } from '@/components/portraits/SpeciesPortrait';
 import { SettingsButton, SettingsCorner } from '@/components/SettingsMenu';
@@ -239,6 +240,10 @@ export default function JournalScreen() {
           onOpenActive={openEntry}
           onHatch={() => router.push('/')}
         />
+
+        {snapshot.isHatched || snapshot.isUnviable ? null : (
+          <EggFieldNote variant="card" pet={pet} species={species} nowEpoch={nowEpoch} />
+        )}
 
         <MilestoneTimeline milestones={timeline} closed={snapshot.isUnviable} onSelect={openEntry} />
 

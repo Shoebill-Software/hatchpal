@@ -14,6 +14,7 @@ import {
   REARING_TOP_BAR_HEIGHT,
   rearingStage,
 } from '@/components/rearing/rearingStage';
+import { FieldNote } from '@/components/FieldNote';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { PipTipCard } from '@/components/tutorial/PipTip';
 import { SpeciesRewardCelebration } from '@/components/rewards/SpeciesRewardCelebration';
@@ -380,6 +381,26 @@ export default function RearingScreen() {
                 }}
               />
             </View>
+            )}
+
+            {playing ? null : (
+              <FieldNote
+                variant="card"
+                species={species}
+                lifeDay={species.incubationDays + snapshot.growthDays}
+                nowEpoch={nowEpoch}
+                figure={
+                  <RearingAnimalFigure
+                    speciesId={specimen.speciesId}
+                    stage={snapshot.stage}
+                    sex={record.sex}
+                    condition="thriving"
+                    visualScale={snapshot.visualScale}
+                    size={150}
+                    animated={false}
+                  />
+                }
+              />
             )}
 
             {/* Calm Care Mode & Vacation Strip */}

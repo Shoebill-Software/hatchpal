@@ -23,15 +23,17 @@ const { getSpeciesConfig } = require('@/data/species');
 const { A_LA_CARTE_PRODUCTS, FREE_STARTER_IDS, fallbackPriceForProduct, SANCTUARY_PASS_FALLBACK_PRICE } = require('@/domain/entitlements');
 const { EARNABLE_SPECIES_IDS, RESERVE_SPECIES_IDS } = require('@/domain/keeperRewards');
 const { interpolateWeightGrams, resolveRearingStage, resolveVisualScale, stageLabelKey } = require('@/domain/rearing/phases');
+const { FIELD_NOTE_PHASES, FIELD_NOTES_PER_PHASE } = require('@/domain/fieldNotes');
+const { fieldNoteTexts } = require('@/i18n/field-notes');
 const { speciesText } = require('@/i18n/species-text');
 
 const { SPECIES_FIGURES } = require('@/components/rearing/figures/speciesFigures');
 
 const STAGE = { juvenile: 'Jungtier', subadult: 'Halbwüchsig', adult: 'Erwachsen', independent: 'Selbstständig' };
 const GROWN = [
-  { id: 'silkie_chicken', land: 'meadow', until: (days) => `Ein Seidenhuhn ist nach ${days} Tagen erwachsen.` },
-  { id: 'saltwater_crocodile', land: 'sand', low: true, until: (days) => `Ein Leistenkrokodil braucht ${days} Tage, bis es allein zurechtkommt.` },
-  { id: 'platypus', land: 'meadow', low: true, until: (days) => `Ein Schnabeltier ist nach ${days} Tagen erwachsen.` },
+  { id: 'silkie_chicken', land: 'meadow', notes: [2, 3, 1], moments: 'Dein Seidenhuhn ruft, wenn ihm kalt ist. Dann führst du es unter die Lampe, und später abends auf seine Stange.', until: (days) => `Ein Seidenhuhn ist nach ${days} Tagen erwachsen.` },
+  { id: 'saltwater_crocodile', land: 'sand', low: true, notes: [2, 2, 2], moments: 'Dein Leistenkrokodil trägst du zum Wasser, wie es die Mutter tut. Danach hältst du Abstand und schaust still vom Ufer aus zu.', until: (days) => `Ein Leistenkrokodil braucht ${days} Tage, bis es allein zurechtkommt.` },
+  { id: 'platypus', land: 'meadow', low: true, notes: [0, 1, 0], moments: 'Am Bau deines Schnabeltiers lauschst du erst nur. Später geht es mit geschlossenen Augen auf die Jagd, allein mit dem Schnabel.', until: (days) => `Ein Schnabeltier ist nach ${days} Tagen erwachsen.` },
 ];
 const TAPS = 6;
 
@@ -127,6 +129,14 @@ const about = GROWN.map(({ id, until }, index) =>
   `<p id="about-${id}"${index ? '' : ' class="now"'}>Danach fütterst du, machst sauber und schaust zu, wie dein Tier wächst. ${until(getRearingProfile(id).rearingDays)}</p>`
 ).join('');
 
+// --- Field book and moments ---------------------------------------------------------------------
+const PHASE = { egg: 'Im Ei', young: 'Die erste Zeit', older: 'Beim Großwerden' };
+const moments = GROWN.map(({ id, moments: text }, index) => `<p id="moments-${id}"${index ? '' : ' class="now"'}>${text}</p>`).join('');
+const notes = GROWN.map(({ id, notes: chosen }, index) =>
+  `<dl id="notes-${id}" class="leaf${index ? '' : ' now'}">${FIELD_NOTE_PHASES.map((phase, i) =>
+    `<div><dt>${PHASE[phase]}</dt><dd>${fieldNoteTexts(id, phase, 'de')[chosen[i]]}</dd></div>`).join('')}</dl>`
+).join('');
+
 // --- Walk along the breeding time ---------------------------------------------------------------
 const WALK = ['platypus', 'japanese_quail', 'mandarin_duck', 'common_ostrich', 'leopard_gecko', 'green_sea_turtle', 'emperor_penguin', 'saltwater_crocodile'];
 const day = (id) => getSpeciesConfig(id).incubationDays;
@@ -166,6 +176,9 @@ const values = {
   RESERVE: clutch(RESERVE_SPECIES_IDS),
   SINGLE_PRICE: [...singlePrices][0],
   PASS_PRICE: SANCTUARY_PASS_FALLBACK_PRICE,
+  NOTE_COUNT: ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'][Object.values(FIELD_NOTES_PER_PHASE).reduce((a, b) => a + b, 0)],
+  MOMENTS: moments,
+  NOTES: notes,
   WALK: walk,
   LAST_DAY,
   OWL: animal('snowy_owl', 'adult'),
