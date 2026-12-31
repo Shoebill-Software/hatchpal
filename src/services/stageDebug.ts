@@ -1,7 +1,7 @@
 import { getRearingProfile } from '@/data/rearing';
 import { getSpeciesConfig } from '@/data/species';
 import { MS_PER_DAY } from '@/domain/timeEngine';
-import type { RearingRecord, RearingStage } from '@/domain/rearing/types';
+import type { RearingRecord } from '@/domain/rearing/types';
 import { syncWidget } from '@/services/widgetSync';
 import { useCollectionStore } from '@/store/useCollectionStore';
 import { usePetStore } from '@/store/usePetStore';
@@ -50,23 +50,12 @@ export function setRearingAgeDays(specimenId: string, growthDays: number, now = 
   const profile = getRearingProfile(record.speciesId);
   const clamped = Math.max(0, Math.min(profile.rearingDays, growthDays));
   const hatchEpoch = Math.round(now - clamped * MS_PER_DAY);
-  const stage: RearingStage =
-    clamped >= profile.rearingDays
-      ? 'adult'
-      : clamped >= profile.subadultFromDay
-        ? 'subadult'
-        : 'juvenile';
   const updated: RearingRecord = {
     ...record,
     hatchEpoch,
     growthDays: clamped,
     lastVerifiedEpoch: now,
-    lastFedEpoch: now,
-    lastCleanedEpoch: now,
-    hunger: 100,
-    hygiene: 100,
-    stage,
-    completedAtEpoch: clamped >= profile.rearingDays ? now : null,
+    completedEpoch: clamped >= profile.rearingDays ? now : null,
   };
   useRearingStore.setState({
     records: { ...state.records, [specimenId]: updated },
