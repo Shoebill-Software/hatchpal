@@ -13,6 +13,16 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
+import {
+  BRANCH_DIP,
+  branchGeometry,
+  DIAL,
+  DIAL_RADIUS,
+  leafPath,
+  PEEK_FLEX,
+  ROW_TOP,
+  SIDE_FLEX,
+} from '@/components/branchGeometry';
 import { TutorialAnchor } from '@/components/tutorial/TutorialAnchor';
 import { hexToRgba, useNestPalette } from '@/constants/nest';
 import { NEST_ANCHOR } from '@/constants/tutorial';
@@ -61,18 +71,10 @@ const TICK_CELSIUS = 0.2;
 const TICK_MIN_GAP_MS = 45;
 const SOAK_MS = 900;
 
-const DIAL = 72;
 const DIAL_CENTER = DIAL / 2;
-const DIAL_RADIUS = 31;
 const DIAL_START_DEG = 150;
 const DIAL_SWEEP_DEG = 240;
 
-/** Column shares of the row. The branch is drawn to the same proportions. */
-const SIDE_FLEX = 1;
-const PEEK_FLEX = 0.9;
-/** The middle bud hangs lower, so the branch curves around the egg above it. */
-const BRANCH_DIP = 15;
-const ROW_TOP = 4;
 /** Longer than any lit stretch of branch, so one dash covers it. */
 const GLOW_DASH = 160;
 
@@ -484,56 +486,9 @@ function dialArc(fromUnit: number, toUnitValue: number): string {
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${DIAL_RADIUS} ${DIAL_RADIUS} 0 ${large} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
 }
 
-function useDialSize(): number {
+export function useDialSize(): number {
   const { height, width } = useWindowDimensions();
   return height < 720 || width < 350 ? 60 : DIAL;
-}
-
-type BranchPoint = { x: number; y: number };
-
-type Sprout = { root: BranchPoint; base: BranchPoint; degrees: number; length: number };
-
-const LEAF_BELLY = 0.32;
-/** Leaf angle away from the branch. Wide enough that the leaf's own belly never touches the bark. */
-const LEAF_LEAN = 64;
-/** Length of the stalk that holds a leaf clear of the bark and of the light running along it. */
-const LEAF_STALK = 4;
-
-/** Grows a leaf from a point on a Bézier branch. `side` is -1 above the branch, 1 below. */
-function sprout(curve: BranchPoint[], t: number, side: -1 | 1, length: number): Sprout {
-  let points = curve;
-  let tangent = { x: 1, y: 0 };
-  while (points.length > 1) {
-    tangent = { x: points[1].x - points[0].x, y: points[1].y - points[0].y };
-    points = points.slice(1).map((point, index) => ({
-      x: points[index].x + (point.x - points[index].x) * t,
-      y: points[index].y + (point.y - points[index].y) * t,
-    }));
-  }
-  const root = points[0];
-  // A branch drawn right to left has its upper side on the other hand.
-  const turn = tangent.x < 0 ? -side : side;
-  const degrees = (Math.atan2(tangent.y, tangent.x) * 180) / Math.PI + turn * LEAF_LEAN;
-  const angle = (degrees * Math.PI) / 180;
-  const base = { x: root.x + LEAF_STALK * Math.cos(angle), y: root.y + LEAF_STALK * Math.sin(angle) };
-  return { root, base, degrees, length };
-}
-
-function mirrored({ root, base, degrees, length }: Sprout, width: number): Sprout {
-  return {
-    root: { x: width - root.x, y: root.y },
-    base: { x: width - base.x, y: base.y },
-    degrees: 180 - degrees,
-    length,
-  };
-}
-
-function leafPath({ x, y }: BranchPoint, degrees: number, length: number): string {
-  const angle = (degrees * Math.PI) / 180;
-  const at = (along: number, across: number) =>
-    `${(x + along * Math.cos(angle) - across * Math.sin(angle)).toFixed(1)} ${(y + along * Math.sin(angle) + across * Math.cos(angle)).toFixed(1)}`;
-  const belly = length * LEAF_BELLY;
-  return `M ${at(0, 0)} Q ${at(length * 0.4, -belly)} ${at(length, 0)} Q ${at(length * 0.45, belly)} ${at(0, 0)}Z`;
 }
 
 /**
@@ -558,37 +513,7 @@ function NestBranch({
   const [width, setWidth] = useState(0);
   const bark = dark ? '#A98A62' : '#94704A';
   const leaf = dark ? '#7FB594' : '#4F7F62';
-  const center = width / 2;
-  const sideX = (width * SIDE_FLEX) / 2 / (SIDE_FLEX * 2 + PEEK_FLEX);
-  const ring = (DIAL_RADIUS * dialSize) / DIAL + 6;
-  const sideY = ROW_TOP + dialSize / 2;
-  const midY = sideY + BRANCH_DIP;
-  const inner = { x: sideX + ring, y: sideY + 3 };
-  const bud = { x: center - 34, y: midY + 1 };
-  const outer = { x: sideX - ring, y: sideY + 1 };
-  const span = bud.x - inner.x;
-  const mirror = (x: number) => width - x;
-  const limbCurve: BranchPoint[] = [
-    inner,
-    { x: inner.x + span * 0.3, y: inner.y + 11 },
-    { x: bud.x - span * 0.35, y: bud.y + 5 },
-    bud,
-  ];
-  const tipCurve: BranchPoint[] = [outer, { x: outer.x * 0.45, y: outer.y - 3 }, { x: 3, y: outer.y - 17 }];
-  const at = ({ x, y }: BranchPoint, flip: (x: number) => number) => `${flip(x)} ${y}`;
-  const limb = (flip: (x: number) => number) =>
-    `M ${at(limbCurve[0], flip)} C ${at(limbCurve[1], flip)} ${at(limbCurve[2], flip)} ${at(limbCurve[3], flip)}`;
-  const tip = (flip: (x: number) => number) =>
-    `M ${at(tipCurve[0], flip)} Q ${at(tipCurve[1], flip)} ${at(tipCurve[2], flip)}`;
-  const sprouts = [
-    sprout(limbCurve, 0.34, -1, 14),
-    sprout(limbCurve, 0.62, 1, 11),
-    sprout(tipCurve, 0.5, 1, 11),
-    mirrored(sprout(limbCurve, 0.58, -1, 12), width),
-    mirrored(sprout(limbCurve, 0.32, 1, 13), width),
-    mirrored(sprout(tipCurve, 0.6, 1, 10), width),
-  ];
-  const same = (x: number) => x;
+  const { limbs, tips, sprouts } = branchGeometry(width, dialSize);
 
   return (
     <View
@@ -598,10 +523,10 @@ function NestBranch({
       {width > 0 ? (
         <Svg width="100%" height="100%">
           <G stroke={bark} strokeWidth={2.4} strokeLinecap="round" fill="none">
-            <Path d={limb(same)} />
-            <Path d={limb(mirror)} />
-            <Path d={tip(same)} strokeWidth={1.8} />
-            <Path d={tip(mirror)} strokeWidth={1.8} />
+            <Path d={limbs[0]} />
+            <Path d={limbs[1]} />
+            <Path d={tips[0]} strokeWidth={1.8} />
+            <Path d={tips[1]} strokeWidth={1.8} />
             {sprouts.map(({ root, base }, index) => (
               <Path key={index} d={`M ${root.x} ${root.y} L ${base.x} ${base.y}`} strokeWidth={1.3} />
             ))}
@@ -611,8 +536,8 @@ function NestBranch({
               <Path key={index} d={leafPath(leafAt.base, leafAt.degrees, leafAt.length)} />
             ))}
           </G>
-          <BranchGlow d={limb(same)} color={ember} lit={warming} />
-          <BranchGlow d={limb(mirror)} color={dew} lit={soaking} />
+          <BranchGlow d={limbs[0]} color={ember} lit={warming} />
+          <BranchGlow d={limbs[1]} color={dew} lit={soaking} />
         </Svg>
       ) : null}
     </View>
@@ -726,7 +651,7 @@ function Caption({ text, highlight }: { text: string; highlight: boolean }) {
 }
 
 /** An eye whose iris is an egg. */
-function PeekGlyph({ color, accent }: { color: string; accent: string }) {
+export function PeekGlyph({ color, accent }: { color: string; accent: string }) {
   return (
     <Svg width={54} height={46} viewBox="0 0 54 46" accessibilityElementsHidden>
       <Path
@@ -744,7 +669,7 @@ function PeekGlyph({ color, accent }: { color: string; accent: string }) {
   );
 }
 
-function SunGlyph({ color }: { color: string }) {
+export function SunGlyph({ color }: { color: string }) {
   return (
     <Svg width={34} height={34} viewBox="0 0 24 24">
       <Circle cx="12" cy="12" r="4.4" stroke={color} strokeWidth={1.8} fill={color} fillOpacity={0.25} />
@@ -758,7 +683,7 @@ function SunGlyph({ color }: { color: string }) {
   );
 }
 
-function DropGlyph({ color, disabled }: { color: string; disabled: boolean }) {
+export function DropGlyph({ color, disabled }: { color: string; disabled: boolean }) {
   return (
     <Svg width={34} height={34} viewBox="0 0 24 24">
       <Path

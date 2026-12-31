@@ -26,6 +26,8 @@ export type PreferencesState = {
   hasCompletedNestTutorial: boolean;
   /** Persisted. False until Pip's hatchery tip is dismissed. */
   hasSeenAdoptionTip: boolean;
+  /** Persisted. False only until the full launch film has started once. */
+  hasSeenIntro: boolean;
 };
 
 /** Something the player did that an interactive tutorial step may be waiting for. */
@@ -64,6 +66,7 @@ export type PreferencesStore = PreferencesState &
     /** Clears every tutorial flag so Pip starts over from the welcome. */
     replayTutorial: () => void;
     markAdoptionTipSeen: () => void;
+    markIntroSeen: () => void;
     signalTutorial: (action: TutorialAction, detail?: string) => void;
   };
 
@@ -76,6 +79,7 @@ export const DEFAULT_PREFERENCES: PreferencesState = {
   hasSeenWelcome: false,
   hasCompletedNestTutorial: false,
   hasSeenAdoptionTip: false,
+  hasSeenIntro: false,
 };
 
 const DEFAULT_TUTORIAL_SESSION: TutorialSessionState = {
@@ -114,6 +118,8 @@ export function sanitizePreferences(value: unknown): PreferencesState {
     hasSeenWelcome: flag(record.hasSeenWelcome, false),
     hasCompletedNestTutorial: flag(record.hasCompletedNestTutorial, false),
     hasSeenAdoptionTip: flag(record.hasSeenAdoptionTip, false),
+    // Saves from before this flag belong to keepers who are past their first launch.
+    hasSeenIntro: flag(record.hasSeenIntro, value != null),
   };
 }
 
@@ -258,6 +264,9 @@ function createPreferencesSlice(initial: PreferencesState = DEFAULT_PREFERENCES)
         ...DEFAULT_TUTORIAL_SESSION,
       });
     },
+    markIntroSeen: () => {
+      set({ hasSeenIntro: true });
+    },
     markAdoptionTipSeen: () => {
       set({ hasSeenAdoptionTip: true });
     },
@@ -287,6 +296,7 @@ function persistPreferences(storage: StateStorage, initial: PreferencesState = D
       hasSeenWelcome: state.hasSeenWelcome,
       hasCompletedNestTutorial: state.hasCompletedNestTutorial,
       hasSeenAdoptionTip: state.hasSeenAdoptionTip,
+      hasSeenIntro: state.hasSeenIntro,
     }),
     merge: (persistedState, currentState) => mergePreferencesState(persistedState, currentState),
     migrate: (persistedState, version) => migratePreferences(persistedState, version),

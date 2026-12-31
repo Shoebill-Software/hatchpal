@@ -338,4 +338,17 @@ describe('Preferences store', () => {
     store.getState().nextTutorialStep();
     expect(store.getState().tutorialSignal).toBeNull();
   });
+
+  it('plays the launch film once for a new keeper and never for an existing save', () => {
+    const storage = createMemoryStateStorage();
+    const fresh = createPreferencesStoreApi({ storage });
+    expect(fresh.getState().hasSeenIntro).toBe(false);
+    fresh.getState().markIntroSeen();
+    expect(createPreferencesStoreApi({ storage }).getState().hasSeenIntro).toBe(true);
+
+    const older = createMemoryStateStorage({
+      [PREFERENCES_STORE_PERSIST_KEY]: JSON.stringify({ state: { locale: 'de' }, version: 6 }),
+    });
+    expect(createPreferencesStoreApi({ storage: older }).getState().hasSeenIntro).toBe(true);
+  });
 });

@@ -37,12 +37,12 @@ import { usePreferencesStore } from '@/store/usePreferencesStore';
 const OBSIDIAN = NestPalette.dark.background;
 const PAPER = NestPalette.light.background;
 
-/** The film melts into the home canvas first, then the canvas lifts off the home screen. */
-const FILM_FADE_MS = 700;
-const VEIL_DELAY_MS = 520;
-const VEIL_FADE_MS = 620;
+/** The scene melts into the home canvas first, then the canvas lifts off the home screen. */
+const FILM_HANDOFF = { fade: 700, veilDelay: 520, veil: 620 };
+/** Returning keepers get home sooner. */
+const BRISK_HANDOFF = { fade: 420, veilDelay: 280, veil: 420 };
 /** Only used if the fade never reports its end. */
-const HANDOFF_SAFETY_MS = VEIL_DELAY_MS + VEIL_FADE_MS + 2000;
+const HANDOFF_SAFETY_MS = 3200;
 /** A slow push-in, so the resting last frame never looks frozen. */
 const FILM_PUSH_IN = 1.05;
 /** iOS 26 Liquid Glass needs a beat after the tab bar is shown before the capsule paints. */
@@ -92,6 +92,7 @@ export default function RootLayout() {
   const locale = usePreferencesStore((state) => state.locale);
   const holdRequested = useRef(false);
   const revealStarted = useRef(false);
+  const handoff = useRef(FILM_HANDOFF);
 
   const canvas = useColorScheme() === 'dark' ? OBSIDIAN : PAPER;
   const reduceMotion = useReduceMotion();
@@ -115,7 +116,8 @@ export default function RootLayout() {
     setAppRevealed(true);
   }, []);
 
-  const onHold = () => {
+  const onHold = (brisk: boolean) => {
+    handoff.current = brisk ? BRISK_HANDOFF : FILM_HANDOFF;
     holdRequested.current = true;
     const expectsTabs = locale !== null;
     if (!expectsTabs || tabsWarmed) {
@@ -152,20 +154,21 @@ export default function RootLayout() {
     if (!appRevealed) {
       return;
     }
+    const { fade: fadeMs, veilDelay, veil } = handoff.current;
     // Fades still run with Reduce Motion on. Only the push-in is left out.
     const fade = (duration: number) => ({ duration, easing: FADE_EASE, reduceMotion: ReduceMotion.Never });
-    filmOpacity.value = withTiming(0, fade(FILM_FADE_MS));
+    filmOpacity.value = withTiming(0, fade(fadeMs));
     // The fade itself removes the intro. A JS timer can fire early and cut a late fade short.
     veilOpacity.value = withDelay(
-      VEIL_DELAY_MS,
-      withTiming(0, fade(VEIL_FADE_MS), (done) => {
+      veilDelay,
+      withTiming(0, fade(veil), (done) => {
         'worklet';
         if (done) scheduleOnRN(removeIntro);
       }),
       ReduceMotion.Never,
     );
     if (!reduceMotion) {
-      filmScale.value = withTiming(FILM_PUSH_IN, { duration: FILM_FADE_MS, easing: Easing.in(Easing.quad) });
+      filmScale.value = withTiming(FILM_PUSH_IN, { duration: fadeMs, easing: Easing.in(Easing.quad) });
     }
   }, [appRevealed, filmOpacity, filmScale, reduceMotion, removeIntro, veilOpacity]);
 

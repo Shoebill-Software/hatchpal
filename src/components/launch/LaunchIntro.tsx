@@ -7,6 +7,9 @@ import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { NestWake, WAKE_MS } from '@/components/launch/NestWake';
+import { usePreferencesStore } from '@/store/usePreferencesStore';
+
 /** Film field — matches the bottom grass of the splash video so the zoomed-out frame blends seamlessly. */
 export const LAUNCH_CANVAS = '#94B680';
 /** Aspect ratio of hatchpal-splash-anim.mp4 (720×1152). */
@@ -21,15 +24,16 @@ const FILM_MS = 3833;
 /** Covers a slow start or a film that never reports its end. */
 const FILM_GRACE_MS = 1500;
 
-let playedFullIntroThisSession = false;
-
 export interface LaunchIntroProps {
-  onHold: () => void;
+  /** `brisk` asks for the shorter handoff that follows the returning-keeper scene. */
+  onHold: (brisk: boolean) => void;
 }
 
 /**
- * Rebuilt from the da3eb86 launch pattern:
- * still covers the screen first, video stays invisible until its first frame,
+ * The film plays on the very first launch only. Later launches start on the same still
+ * and let `NestWake` draw the living branch onto it.
+ *
+ * The still covers the screen first, video stays invisible until its first frame,
  * then rests on its last frame until RootLayout has faded the whole layer away.
  * absoluteFill only — no window-dimension size
  * that can leave a one-frame gap at the bottom.
@@ -37,12 +41,13 @@ export interface LaunchIntroProps {
 export function LaunchIntro({ onHold }: LaunchIntroProps) {
   // Known on the first render, unlike the async accessibility hook.
   const reduceMotion = useReducedMotion();
-  // Latched: recomputing this once the film ends would unmount the video and flash the first still.
-  const [full] = useState(() => !playedFullIntroThisSession && !reduceMotion);
+  // Latched: starting the film marks it as seen, which must not unmount it.
+  const [returning] = useState(() => usePreferencesStore.getState().hasSeenIntro);
+  const full = !returning && !reduceMotion;
   const onHoldRef = useRef(onHold);
   const finished = useRef(false);
   const [videoReady, setVideoReady] = useState(false);
-  const [holdLast, setHoldLast] = useState(!full);
+  const [holdLast, setHoldLast] = useState(!full && !returning);
   const [stillReady, setStillReady] = useState(false);
 
   useEffect(() => {
@@ -68,14 +73,13 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
       return;
     }
     finished.current = true;
-    playedFullIntroThisSession = true;
     try {
       player.pause();
     } catch {
       // ignore
     }
     setHoldLast(true);
-    onHoldRef.current();
+    onHoldRef.current(false);
   };
 
   useEventListener(player, 'playToEnd', () => {
@@ -83,14 +87,27 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
   });
 
   useEffect(() => {
+    usePreferencesStore.getState().markIntroSeen();
+  }, []);
+
+  useEffect(() => {
+    if (!returning || reduceMotion || !stillReady) {
+      return;
+    }
+    const wake = setTimeout(() => onHoldRef.current(true), WAKE_MS);
+    return () => clearTimeout(wake);
+  }, [reduceMotion, returning, stillReady]);
+
+  useEffect(() => {
     const splashSafety = setTimeout(() => {
       setStillReady(true);
       void SplashScreen.hideAsync().catch(() => undefined);
     }, 1200);
     if (!full) {
-      playedFullIntroThisSession = true;
       finished.current = true;
-      onHoldRef.current();
+      if (!returning || reduceMotion) {
+        onHoldRef.current(returning);
+      }
       return () => clearTimeout(splashSafety);
     }
     const safety = setTimeout(beginHold, FILM_MS + FILM_GRACE_MS);
@@ -145,6 +162,7 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
           <Rect width="100%" height="100%" fill="url(#launch-grass)" />
         </Svg>
       </View>
+      {returning ? <NestWake awake={stillReady} still={reduceMotion} /> : null}
     </View>
   );
 }
