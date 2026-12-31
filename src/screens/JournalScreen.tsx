@@ -7,6 +7,7 @@ import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react
 
 import { GrowthLog } from '@/components/GrowthLog';
 import { MilestoneDetailModal } from '@/components/MilestoneDetailModal';
+import { BrushFill, GrowthTwig, InkRule, useInk, Wash } from '@/components/ink/FieldInk';
 import { MilestoneTimeline } from '@/components/MilestoneTimeline';
 import { EGG_FRAME, EGG_POLE_Y } from '@/components/EggContainer';
 import { CRADLE, CradleBack, CradleFront } from '@/components/NestCradle';
@@ -14,7 +15,7 @@ import { NestStatusBar } from '@/components/NestStatusBar';
 import { SpeciesPortrait } from '@/components/portraits/SpeciesPortrait';
 import { SettingsButton, SettingsCorner } from '@/components/SettingsMenu';
 import { SpeciesEggArt } from '@/components/SpeciesEggArt';
-import { hexToRgba, useNestPalette, type NestPaletteTokens } from '@/constants/nest';
+import { DARK_GLOW, useNestPalette, type NestPaletteTokens } from '@/constants/nest';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { BottomTabInset, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { buildFieldJournalExport, journalExportMilestone } from '@/domain/journalExport';
@@ -201,10 +202,8 @@ export default function JournalScreen() {
             accessibilityRole="button"
             accessibilityLabel={t('journal.export')}
             onPress={exportJournal}
-            style={({ pressed }) => [
-              styles.exportHit,
-              { backgroundColor: hexToRgba(palette.action, pressed ? 0.16 : 0.07) },
-            ]}>
+            style={({ pressed }) => [styles.exportHit, { opacity: pressed ? 0.6 : 1 }]}>
+            <Wash color={palette.action} seed={6} />
             <SymbolView
               name={{ ios: 'square.and.arrow.up', android: 'share', web: 'share' }}
               size={19}
@@ -216,13 +215,15 @@ export default function JournalScreen() {
         </View>
 
         {snapshot.isClockTampered ? (
-          <View style={[styles.banner, { backgroundColor: palette.banner, borderColor: palette.bannerBorder }]}>
+          <View style={styles.banner}>
+            <Wash color={palette.progressFill} seed={8} strength={1.6} />
             <Text style={[styles.bannerText, { color: palette.bannerText }]}>{t('clock.paused')}</Text>
           </View>
         ) : null}
 
         {snapshot.isUnviable ? (
-          <View style={[styles.banner, { backgroundColor: palette.banner, borderColor: palette.bannerBorder }]}>
+          <View style={styles.banner}>
+            <Wash color={palette.progressFill} seed={8} strength={1.6} />
             <Text style={[styles.bannerTitle, { color: palette.bannerText }]}>{t('nest.unviableTitle')}</Text>
             <Text style={[styles.bannerText, { color: palette.bannerText }]}>{t('nest.unviableBody')}</Text>
           </View>
@@ -262,6 +263,7 @@ export default function JournalScreen() {
 
 /** Nest-screen art box. Cradle and egg share this space and the same centre. */
 const NEST_ART = 332;
+const JOURNAL_NEST = 138;
 const CRADLE_X = (NEST_ART - CRADLE.width) / 2;
 const CRADLE_Y = (NEST_ART - EGG_FRAME.height) / 2 + EGG_POLE_Y - CRADLE.eggPoleY;
 /** SpeciesEggArt size inside EggContainer at fitScale 1 (120×160 × 1.6). */
@@ -273,7 +275,7 @@ const NEST_EGG_ART = { width: 120 * 1.6, height: 160 * 1.6 } as const;
  */
 function JournalEggInNest({ species }: { species: SpeciesConfig }) {
   const dark = useColorScheme() === 'dark';
-  const display = 108;
+  const display = JOURNAL_NEST;
   const depthId = `journal-nest-depth-${dark ? 'd' : 'l'}`;
   const shadowId = `journal-nest-shadow-${dark ? 'd' : 'l'}`;
 
@@ -284,8 +286,8 @@ function JournalEggInNest({ species }: { species: SpeciesConfig }) {
           <Defs>
             {/* Subtle sculptural rim so the egg reads with 3D depth instead of a yellow glow wash. */}
             <RadialGradient id={depthId} cx={154} cy={146} r={96} gradientUnits="userSpaceOnUse">
-              <Stop offset="0%" stopColor={dark ? '#FFF6DE' : '#FFFFFF'} stopOpacity={dark ? 0.12 : 0.22} />
-              <Stop offset="65%" stopColor={dark ? '#FFF6DE' : '#FFFFFF'} stopOpacity={dark ? 0.03 : 0.06} />
+              <Stop offset="0%" stopColor={dark ? '#FFF6DE' : '#FFFFFF'} stopOpacity={dark ? 0.12 * DARK_GLOW : 0.22} />
+              <Stop offset="65%" stopColor={dark ? '#FFF6DE' : '#FFFFFF'} stopOpacity={dark ? 0.03 * DARK_GLOW : 0.06} />
               <Stop offset="100%" stopColor={dark ? '#FFF6DE' : '#FFFFFF'} stopOpacity={0} />
             </RadialGradient>
             <RadialGradient id={shadowId} cx="50%" cy="50%" r="50%">
@@ -359,37 +361,27 @@ function SpecimenPlate({
   const stage = t(lifeStageLabelKey(snapshot.lifeStage));
 
   return (
-    <View style={[styles.plate, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-      <Svg width={20} height={30} style={styles.bookmark} viewBox="0 0 20 30">
-        <Path d="M0 0H20V29L10 23L0 29Z" fill={palette.progressFill} />
-        <Path d="M10 6L11.8 11L16 13L11.8 15L10 20L8.2 15L4 13L8.2 11Z" fill={palette.surface} />
-      </Svg>
-
+    <View style={styles.plate}>
       <View style={[styles.identity, stacked && styles.identityStacked]}>
         <View
           accessible
           accessibilityRole="image"
           accessibilityLabel={portraitLabel}
-          style={[
-            styles.well,
-            {
-              backgroundColor: hexToRgba(species.growth.glow, 0.08),
-              borderColor: palette.border,
-            },
-          ]}>
+          style={styles.well}>
+          <SpecimenGround />
           {!snapshot.isHatched ? (
             <JournalEggInNest species={species} />
           ) : (
             <SpeciesPortrait
               illustration={baby ? species.showcase.babyIllustration : species.showcase.adultIllustration}
-              width={96}
-              height={108}
+              width={118}
+              height={132}
             />
           )}
         </View>
 
         <View style={[styles.identityCopy, stacked && styles.stackedCopy]}>
-          <Text style={[styles.taxon, stacked && styles.centered, { color: palette.optimal, paddingRight: stacked ? 0 : 24 }]}>
+          <Text style={[styles.taxon, stacked && styles.centered, { color: palette.optimal }]}>
             {t(TAXON_KEY[species.tag])}
           </Text>
           <Text
@@ -408,7 +400,8 @@ function SpecimenPlate({
         </View>
       </View>
 
-      <View style={[styles.facts, { borderColor: palette.border }]}>
+      <InkRule seed={2} sprig />
+      <View style={styles.facts}>
         {active ? (
           <Pressable
             accessibilityRole="button"
@@ -455,14 +448,7 @@ function SpecimenPlate({
             <Text style={[styles.progressCaption, { color: palette.text }]}>{caption}</Text>
             <Text style={[styles.progressPercent, { color: palette.action }]}>{percent}</Text>
           </View>
-          <View style={[styles.track, { backgroundColor: palette.progressTrack }]}>
-            <View
-              style={[
-                styles.fill,
-                { width: `${progress * 100}%`, backgroundColor: palette.progressFill },
-              ]}
-            />
-          </View>
+          <GrowthTwig progress={progress} />
         </View>
       )}
 
@@ -470,11 +456,15 @@ function SpecimenPlate({
         <Pressable
           accessibilityRole="button"
           onPress={onHatch}
-          style={({ pressed }) => [styles.next, { backgroundColor: palette.action, opacity: pressed ? 0.85 : 1 }]}>
+          style={({ pressed }) => [styles.next, styles.hatch, { opacity: pressed ? 0.85 : 1 }]}>
+          <BrushFill color={palette.action} />
           <Text style={[styles.buttonLabel, { color: palette.actionText }]}>{t('hatch.help')}</Text>
         </Pressable>
       ) : next ? (
-        <View style={[styles.next, { backgroundColor: hexToRgba(palette.action, 0.07) }]}>
+        <View style={[styles.next, styles.nextNote]}>
+          <Wash color={palette.action} seed={11} />
+          <NextBud />
+          <View style={styles.nextCopy}>
           <View style={styles.nextHead}>
             <Text style={[styles.kicker, { color: palette.action }]}>{t('journal.upcoming')}</Text>
             <Text style={[styles.nextDate, { color: palette.textMuted }]}>
@@ -484,9 +474,48 @@ function SpecimenPlate({
           <Text style={[styles.nextTitle, { color: palette.text, fontFamily: Fonts?.serif }]}>
             {next.title}
           </Text>
+          </View>
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** Watercolour ground with a few blades of grass, so the specimen stands on the page itself. */
+function SpecimenGround() {
+  const { dark, leaf, honey } = useInk();
+  return (
+    <Svg width={150} height={146} viewBox="0 0 150 146" style={StyleSheet.absoluteFill}>
+      {[1, 0.95, 0.89].map((scale) => (
+        <Path
+          key={scale}
+          d="M22 74 C14 40 42 12 78 14 C116 10 142 42 134 76 C142 104 112 124 78 120 C46 128 18 108 22 74Z"
+          transform={`translate(${78 * (1 - scale)} ${68 * (1 - scale)}) scale(${scale})`}
+          fill={honey}
+          fillOpacity={dark ? 0.065 : 0.075}
+        />
+      ))}
+      <Path d="M4 122 C26 108 54 114 80 112 C108 110 132 108 146 120 C136 136 104 138 76 137 C44 140 14 136 4 122Z" fill={leaf} fillOpacity={dark ? 0.24 : 0.2} />
+      <Path
+        d="M12 126 C12 116 9 110 5 105 M15 127 C16 117 18 112 22 107 M19 128 C21 122 25 119 29 117 M131 127 C131 116 128 110 125 106 M135 126 C136 116 140 109 145 105 M139 127 C142 121 145 119 148 117"
+        stroke={leaf}
+        strokeWidth={1.7}
+        strokeLinecap="round"
+        fill="none"
+      />
+    </Svg>
+  );
+}
+
+/** A closed bud: the next chapter has not opened yet. */
+function NextBud() {
+  const { leaf, honey } = useInk();
+  return (
+    <Svg width={34} height={46} viewBox="0 0 34 46">
+      <Path d="M17 44 C16 36 18 30 17 23" stroke={leaf} strokeWidth={1.9} strokeLinecap="round" fill="none" />
+      <Path d="M17 37 C10 37 6 33 5 27 C12 27 16 31 17 37 M17.500 33 C23 32 27 29 29 23 C22 23 18 27 17.500 33" fill={leaf} fillOpacity={0.3} stroke={leaf} strokeWidth={1.5} strokeLinejoin="round" />
+      <Path d="M17 24 C10 21 10 11 17 3 C24 11 24 21 17 24Z M17 24 C15 17 15 11 17 3" fill={honey} fillOpacity={0.3} stroke={honey} strokeWidth={1.6} strokeLinejoin="round" />
+    </Svg>
   );
 }
 
@@ -520,8 +549,9 @@ function EmptyJournal({ hasCradle, onPress }: { hasCradle: boolean; onPress: () 
         onPress={onPress}
         style={({ pressed }) => [
           styles.button,
-          { backgroundColor: palette.action, opacity: pressed ? 0.85 : 1 },
+          { opacity: pressed ? 0.85 : 1 },
         ]}>
+        <BrushFill color={palette.action} />
         <Text style={[styles.buttonLabel, { color: palette.actionText }]}>
           {t(hasCradle ? 'candling.backToNest' : 'nest.adoptEgg')}
         </Text>
@@ -596,9 +626,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   banner: {
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: Spacing.three,
+    paddingHorizontal: 22,
+    paddingVertical: 18,
   },
   bannerTitle: {
     fontSize: 16,
@@ -612,39 +641,27 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   plate: {
-    borderWidth: 1,
-    borderRadius: 24,
-    overflow: 'hidden',
-  },
-  bookmark: {
-    position: 'absolute',
-    right: 20,
-    top: 0,
+    gap: Spacing.two,
   },
   identity: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 20,
   },
   identityStacked: {
     flexDirection: 'column',
     gap: Spacing.two,
   },
   well: {
-    width: 108,
-    height: 116,
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
+    width: 150,
+    height: 146,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
   journalNestWell: {
-    width: 108,
-    height: 108,
+    width: JOURNAL_NEST,
+    height: JOURNAL_NEST,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -654,8 +671,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   journalEggHero: {
-    width: EGG_FRAME.width * (108 / NEST_ART),
-    height: EGG_FRAME.height * (108 / NEST_ART),
+    width: EGG_FRAME.width * (JOURNAL_NEST / NEST_ART),
+    height: EGG_FRAME.height * (JOURNAL_NEST / NEST_ART),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -697,9 +714,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    marginHorizontal: Spacing.three,
-    paddingTop: Spacing.three,
   },
   fact: {
     flexGrow: 1,
@@ -723,8 +737,8 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   progressBlock: {
-    padding: Spacing.three,
-    gap: 8,
+    paddingVertical: Spacing.two,
+    gap: 4,
   },
   progressHead: {
     flexDirection: 'row',
@@ -746,18 +760,24 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  track: {
-    height: 8,
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: 4,
-  },
   next: {
     padding: Spacing.three,
     gap: 6,
+  },
+  hatch: {
+    minHeight: 54,
+    justifyContent: 'center',
+  },
+  nextNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 22,
+    paddingVertical: 18,
+  },
+  nextCopy: {
+    flex: 1,
+    gap: 4,
   },
   nextHead: {
     flexDirection: 'row',
@@ -785,7 +805,6 @@ const styles = StyleSheet.create({
   exportHit: {
     width: 44,
     height: 44,
-    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -816,7 +835,6 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     paddingHorizontal: 28,
     paddingVertical: Spacing.two,
-    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: Spacing.one,

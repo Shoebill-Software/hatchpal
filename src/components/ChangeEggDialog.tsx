@@ -1,5 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BrushFill, InkLoop, PaperSheet } from '@/components/ink/FieldInk';
 import { useNestPalette } from '@/constants/nest';
 import { Spacing } from '@/constants/theme';
 import { useTranslation } from '@/i18n';
@@ -27,7 +28,8 @@ export function ChangeEggDialog({ visible, onKeepCurrent, onConfirm }: ChangeEgg
       <View style={styles.backdrop}>
         <View
           accessibilityViewIsModal
-          style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          style={[styles.card]}>
+<PaperSheet />
           <Text style={[styles.title, { color: palette.text }]}>{t('changeEgg.title')}</Text>
           <Text style={[styles.body, { color: palette.textMuted }]}>
             {t(occupied > 1 ? 'changeEgg.bodyPro' : 'changeEgg.body')}
@@ -38,8 +40,9 @@ export function ChangeEggDialog({ visible, onKeepCurrent, onConfirm }: ChangeEgg
             onPress={onKeepCurrent}
             style={({ pressed }) => [
               styles.keepButton,
-              { backgroundColor: palette.action, opacity: pressed ? 0.88 : 1 },
+              { opacity: pressed ? 0.88 : 1 },
             ]}>
+<BrushFill color={palette.action} />
             <Text style={[styles.keepLabel, { color: palette.actionText }]}>{t('changeEgg.keep')}</Text>
           </Pressable>
 
@@ -48,8 +51,9 @@ export function ChangeEggDialog({ visible, onKeepCurrent, onConfirm }: ChangeEgg
             onPress={onConfirm}
             style={({ pressed }) => [
               styles.confirmButton,
-              { borderColor: palette.warning, opacity: pressed ? 0.82 : 1 },
+              { opacity: pressed ? 0.82 : 1 },
             ]}>
+<InkLoop color={palette.warning} />
             <Text style={[styles.confirmLabel, { color: palette.warning }]}>{t('changeEgg.confirm')}</Text>
           </Pressable>
         </View>
@@ -69,8 +73,6 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 420,
-    borderRadius: 20,
-    borderWidth: 1,
     padding: Spacing.four,
     gap: Spacing.three,
   },
@@ -85,7 +87,6 @@ const styles = StyleSheet.create({
   },
   keepButton: {
     minHeight: 48,
-    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.three,
@@ -98,8 +99,6 @@ const styles = StyleSheet.create({
   },
   confirmButton: {
     minHeight: 48,
-    borderRadius: 14,
-    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.three,

@@ -1,9 +1,13 @@
+import { Fragment } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Path } from 'react-native-svg';
 
+import { InkLayer, InkRule, Wash } from '@/components/ink/FieldInk';
+import { looseOutline } from '@/components/ink/inkShapes';
 import { MilestoneDiagram } from '@/components/MilestoneDiagram';
-import { hexToRgba, useNestPalette } from '@/constants/nest';
+import { useNestPalette } from '@/constants/nest';
 import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import type { JournalMilestone } from '@/domain/milestones';
 import type { CandlingFeatures, DevelopmentStage, SpeciesId } from '@/domain/types';
@@ -52,21 +56,26 @@ export function MilestoneDetailModal({ milestone, speciesId, visible, onClose }:
           style={[
             styles.sheet,
             {
-              backgroundColor: palette.surface,
               maxHeight: height - insets.top - Spacing.three,
               paddingBottom: insets.bottom + Spacing.three,
             },
           ]}>
-          <View style={[styles.headerRow, { borderBottomColor: palette.border }]}>
+          <InkLayer style={styles.sheetPaper}>
+            {(width, sheetHeight) => (
+              <Path
+                d={looseOutline(width, sheetHeight, { seed: 4, wobble: 3, corner: 30, bend: 32 })}
+                fill={palette.surface}
+              />
+            )}
+          </InkLayer>
+          <View style={styles.headerRow}>
             <Text style={[styles.kicker, { color: palette.action }]}>{dayText}</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('journal.close')}
               onPress={onClose}
-              style={({ pressed }) => [
-                styles.closeHit,
-                { backgroundColor: hexToRgba(palette.action, pressed ? 0.16 : 0.07) },
-              ]}>
+              style={({ pressed }) => [styles.closeHit, { opacity: pressed ? 0.6 : 1 }]}>
+              <Wash color={palette.action} seed={6} />
               <SymbolView
                 name={{ ios: 'xmark', android: 'close', web: 'close' }}
                 size={18}
@@ -75,6 +84,7 @@ export function MilestoneDetailModal({ milestone, speciesId, visible, onClose }:
               />
             </Pressable>
           </View>
+          <InkRule seed={2} sprig style={styles.headerRule} />
           {milestone ? (
             <ScrollView
               style={styles.scroll}
@@ -98,7 +108,8 @@ export function MilestoneDetailModal({ milestone, speciesId, visible, onClose }:
                 {milestone.scientificSummary}
               </Text>
 
-              <View style={[styles.figure, { backgroundColor: palette.background, borderColor: palette.border }]}>
+              <View style={[styles.figure]}>
+<Wash color={palette.progressFill} seed={12} />
                 <MilestoneDiagram
                   stage={milestone.stage}
                   candling={milestone.candling}
@@ -151,20 +162,21 @@ function CandlingReadout({ candling, compact }: { candling: CandlingFeatures; co
   return (
     <View style={styles.readout}>
       <Text accessibilityRole="header" style={[styles.sectionLabel, { color: palette.text }]}>{t('journal.candlingReadout')}</Text>
-      <View style={[styles.ledger, { backgroundColor: palette.background, borderColor: palette.border }]}>
+      <View>
         {rows.map((row, index) => (
+          <Fragment key={row.label}>
+          {index > 0 ? <InkRule seed={index} style={styles.rowRule} /> : null}
           <View
-            key={row.label}
             accessible
             accessibilityLabel={`${row.label}: ${row.value}`}
             style={[
               styles.readoutRow,
               compact && styles.stackedRow,
-              index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border } : null,
             ]}>
             <Text style={[styles.readoutLabel, { color: palette.textMuted }]}>{row.label}</Text>
             <Text style={[styles.readoutValue, { color: palette.text, fontFamily: Fonts?.serif }]}>{row.value}</Text>
           </View>
+          </Fragment>
         ))}
       </View>
     </View>
@@ -206,12 +218,18 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
   },
   sheet: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingTop: Spacing.two,
+    paddingTop: 14,
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
+  },
+  sheetPaper: {
+    bottom: -40,
+    left: -10,
+    right: -10,
+  },
+  headerRule: {
+    marginHorizontal: 20,
   },
   scroll: {
     flexGrow: 0,
@@ -232,7 +250,6 @@ const styles = StyleSheet.create({
     paddingLeft: 20,
     paddingRight: Spacing.three,
     paddingBottom: Spacing.two,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   kicker: {
     flexShrink: 1,
@@ -243,7 +260,6 @@ const styles = StyleSheet.create({
   closeHit: {
     width: 44,
     height: 44,
-    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -272,8 +288,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   figure: {
-    borderWidth: 1,
-    borderRadius: 20,
     alignItems: 'center',
     paddingTop: Spacing.two,
     paddingBottom: Spacing.three,
@@ -298,14 +312,11 @@ const styles = StyleSheet.create({
   readout: {
     gap: Spacing.two,
   },
-  ledger: {
-    borderWidth: 1,
-    borderRadius: 16,
-    overflow: 'hidden',
+  rowRule: {
+    height: 8,
   },
   readoutRow: {
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 12,
+    paddingVertical: 8,
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',

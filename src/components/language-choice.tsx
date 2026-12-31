@@ -2,6 +2,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 
+import { InkLoop, Wash } from '@/components/ink/FieldInk';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SpeciesEggArt } from '@/components/SpeciesEggArt';
 import { hexToRgba, useNestPalette } from '@/constants/nest';
@@ -42,10 +43,14 @@ export function LanguageOptions({ firstRun = false }: { firstRun?: boolean }) {
               styles.choice,
               {
                 minHeight: firstRun ? 76 : 48,
-                backgroundColor: pressed || selected ? hexToRgba(palette.action, 0.12) : palette.surface,
-                borderColor: selected || pressed ? palette.action : palette.border,
+                opacity: pressed ? 0.65 : 1,
               },
             ]}>
+            {selected ? (
+              <InkLoop color={palette.action} seed={code.charCodeAt(0)} fill={hexToRgba(palette.action, 0.1)} />
+            ) : (
+              <Wash color={palette.secondaryAction} seed={code.charCodeAt(0)} strength={firstRun ? 1 : 0.6} />
+            )}
             <View style={{ flex: 1, gap: 3 }}>
               <Text style={[styles.name, { fontSize: firstRun ? 20 : 16, color: palette.text }]}>
                 {LANGUAGES[code]}
@@ -110,6 +115,6 @@ const styles = StyleSheet.create({
   illustration: { width: 280, height: 180, alignSelf: 'center', flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end' },
   title: { fontFamily: Fonts.rounded, fontSize: 40, fontWeight: '900', textAlign: 'center' },
   caption: { marginTop: 8, marginBottom: 30, fontSize: 16, textAlign: 'center' },
-  choice: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 10, gap: 12, borderRadius: 20, borderCurve: 'continuous', borderWidth: 1 },
+  choice: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 10, gap: 12 },
   name: { fontFamily: Fonts.rounded, fontWeight: '700' },
 });

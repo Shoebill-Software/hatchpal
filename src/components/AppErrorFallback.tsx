@@ -1,6 +1,7 @@
 import { type ErrorBoundaryProps, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BrushFill } from '@/components/ink/FieldInk';
 import { useNestPalette } from '@/constants/nest';
 import { Fonts } from '@/constants/theme';
 import { useTranslation } from '@/i18n';
@@ -23,7 +24,8 @@ export function AppErrorFallback({ retry }: Pick<ErrorBoundaryProps, 'retry'>) {
         onPress={() => {
           void retry();
         }}
-        style={({ pressed }) => [styles.primary, { backgroundColor: palette.action, opacity: pressed ? 0.88 : 1 }]}>
+        style={({ pressed }) => [styles.primary, { opacity: pressed ? 0.88 : 1 }]}>
+<BrushFill color={palette.action} />
         <Text style={[styles.primaryLabel, { color: palette.actionText }]}>{t('recovery.retry')}</Text>
       </Pressable>
       <Pressable
@@ -67,7 +69,6 @@ const styles = StyleSheet.create({
     minHeight: 52,
     minWidth: 220,
     paddingHorizontal: 24,
-    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },

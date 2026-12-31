@@ -25,6 +25,7 @@ import Animated, {
 import Svg, { Ellipse } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrushFill, InkRule } from '@/components/ink/FieldInk';
 import { RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
 import { HATCH_EGG, HATCH_SCALE, HatchCracks, HatchGlow, hatchGlowOrigin, HatchShards } from '@/components/HatchShell';
 import { BURST_SECONDS } from '@/components/hatchShellGeometry';
@@ -401,16 +402,18 @@ export function HatchingCeremony({ nickname, speciesId, onLeave, onComplete, onG
                 accessibilityLabel={t('hatch.nameLabel')}
                 style={[
                   styles.nameInput,
-                  { color: palette.text, backgroundColor: palette.surface, borderColor: palette.border },
+                  { color: palette.text },
                 ]}
               />
+              <InkRule seed={3} sprig style={styles.nameRule} />
               <Pressable
                 accessibilityRole="button"
                 onPress={complete}
                 style={({ pressed }) => [
                   styles.complete,
-                  { backgroundColor: palette.action, opacity: pressed ? 0.88 : 1 },
+                  { opacity: pressed ? 0.88 : 1 },
                 ]}>
+<BrushFill color={palette.action} />
                 <Text style={[styles.completeLabel, { color: palette.actionText }]}>
                   {t('rearing.beginRearing')}
                 </Text>
@@ -533,13 +536,15 @@ const styles = StyleSheet.create({
   },
   nameInput: {
     alignSelf: 'stretch',
-    borderWidth: 1,
-    borderRadius: 12,
     minHeight: 48,
     paddingHorizontal: Spacing.three,
     fontSize: 16,
     fontWeight: '700',
     textAlign: 'center',
+  },
+  nameRule: {
+    alignSelf: 'stretch',
+    marginTop: -Spacing.two,
   },
   reveal: {
     marginTop: Spacing.two,
@@ -561,7 +566,6 @@ const styles = StyleSheet.create({
     minHeight: 52,
     minWidth: 240,
     paddingHorizontal: Spacing.four,
-    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },

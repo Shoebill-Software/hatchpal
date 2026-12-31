@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
 
+import { BrushFill } from '@/components/ink/FieldInk';
 import { CradleBack, CradleFront } from '@/components/NestCradle';
 import { useNestPalette } from '@/constants/nest';
 import { Fonts } from '@/constants/theme';
@@ -36,7 +37,8 @@ export function ClosedNest({ nickname, onClear }: { nickname: string; onClear: (
             setConfirming(false);
             router.navigate('/journal');
           }}
-          style={({ pressed }) => [styles.journal, { backgroundColor: palette.action, opacity: pressed ? 0.8 : 1 }]}>
+          style={({ pressed }) => [styles.journal, { opacity: pressed ? 0.8 : 1 }]}>
+<BrushFill color={palette.action} />
           <Svg width={24} height={24} viewBox="0 0 24 24" accessibilityElementsHidden>
             <Path
               d="M12 6 Q8 2 2 4 V19 Q8 17 12 21 Q16 17 22 19 V4 Q16 2 12 6 V21"
@@ -148,8 +150,7 @@ const styles = StyleSheet.create({
     minHeight: 54,
     paddingHorizontal: 18,
     paddingVertical: 12,
-    borderRadius: 18,
-  },
+    },
   label: { flexShrink: 1, fontSize: 16, fontWeight: '700', textAlign: 'center' },
   secondary: { minHeight: 48, justifyContent: 'center', paddingVertical: 8 },
   secondaryLabel: { fontSize: 15, fontWeight: '600', textAlign: 'center' },

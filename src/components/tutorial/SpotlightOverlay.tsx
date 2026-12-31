@@ -27,10 +27,14 @@ import {
   type NestTutorialStep,
   type PipMood,
 } from '@/constants/tutorial';
+import type { EggLesson } from '@/domain/eggTraits';
+import { resolveMoment } from '@/domain/rearing/moments';
 import { HEARTBEAT_START_PROGRESS } from '@/domain/timeEngine';
+import type { SpeciesConfig } from '@/domain/types';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n/en';
+import { momentCopy } from '@/i18n/moments';
 import { usePreferencesStore, type TutorialSignal } from '@/store/usePreferencesStore';
 
 import { spotlightChrome, spotlightHole, type SpotlightHole } from './spotlightGeometry';
@@ -60,13 +64,15 @@ const MIST_REACTIONS: Record<string, Reaction> = {
 };
 
 /** Picks Pip's reply when a signal finishes the step it was waiting on. */
-function reactionFor(step: NestTutorialStep, signal: TutorialSignal, taps: number): Reaction | null {
+function reactionFor(step: NestTutorialStep, signal: TutorialSignal, taps: number, canSing: boolean): Reaction | null {
   if (step.waitFor !== signal.action) {
     return null;
   }
   switch (signal.action) {
     case 'egg_taps':
-      return taps >= TUTORIAL_HELLO_TAPS ? { key: 'tutorial.hello.done', mood: 'happy' } : null;
+      return taps >= TUTORIAL_HELLO_TAPS ? { key: canSing ? 'tutorial.hello.done' : 'tutorial.hello.plainDone', mood: 'happy' } : null;
+    case 'egg_turn':
+      return { key: 'tutorial.species.turnDone', mood: 'happy' };
     case 'brood':
       return BROOD_REACTIONS[signal.detail ?? ''] ?? BROOD_REACTIONS.cozy ?? null;
     case 'mist':
@@ -79,17 +85,42 @@ function reactionFor(step: NestTutorialStep, signal: TutorialSignal, taps: numbe
  * hands-on steps can wait for the player to brood, mist, or tap the egg.
  * If an anchor never measures, the veil stays down and the nest keeps working.
  */
-export function SpotlightOverlay({ nickname, canMist = true }: { nickname: string; canMist?: boolean }) {
+export function SpotlightOverlay({
+  nickname,
+  canMist = true,
+  canSing = true,
+  species,
+  lesson = 'turn',
+}: {
+  nickname: string;
+  canMist?: boolean;
+  /** False for eggs that do not respond to a lullaby. */
+  canSing?: boolean;
+  species?: SpeciesConfig | null;
+  lesson?: EggLesson;
+}) {
   const active = usePreferencesStore((state) => state.isTutorialActive);
   const focused = useIsFocused();
   if (!active || !focused) {
     return null;
   }
-  return <ActiveSpotlight nickname={nickname} canMist={canMist} />;
+  return <ActiveSpotlight nickname={nickname} canMist={canMist} canSing={canSing} species={species ?? null} lesson={lesson} />;
 }
 
-function ActiveSpotlight({ nickname, canMist }: { nickname: string; canMist: boolean }) {
-  const { t } = useTranslation();
+function ActiveSpotlight({
+  nickname,
+  canMist,
+  canSing,
+  species,
+  lesson,
+}: {
+  nickname: string;
+  canMist: boolean;
+  canSing: boolean;
+  species: SpeciesConfig | null;
+  lesson: EggLesson;
+}) {
+  const { t, locale } = useTranslation();
   const router = useRouter();
   const stepIndex = usePreferencesStore((state) => state.currentTutorialStep);
   const signal = usePreferencesStore((state) => state.tutorialSignal);
@@ -114,14 +145,14 @@ function ActiveSpotlight({ nickname, canMist }: { nickname: string; canMist: boo
   const index = clampTutorialStep(stepIndex);
   const step = NEST_TUTORIAL_STEPS[index] ?? NEST_TUTORIAL_STEPS[0];
   const taps = signal?.action === 'egg_taps' ? Number(signal.detail ?? 0) : 0;
-  const reaction = signal ? reactionFor(step, signal, taps) : null;
+  const reaction = signal ? reactionFor(step, signal, taps, canSing) : null;
   const anchor = step.target ? anchors[step.target] : undefined;
   const hole: SpotlightHole | null =
     step.target && anchor && frame.width > 0 ? spotlightHole(anchor, frame.x, frame.y, step.target) : null;
   const holeReady = hole != null && hole.width >= 1 && hole.height >= 1 &&
     hole.y + hole.height / 2 > 0 && hole.y + hole.height / 2 < frame.height - TAB_BAR_CLEARANCE;
   const waitingOnAction =
-    step.waitFor != null && reaction == null && tutorialActionAvailable(step.waitFor, { canMist });
+    step.waitFor != null && reaction == null && tutorialActionAvailable(step.waitFor, { canMist, canTurn: lesson === 'turn' });
   const chrome = spotlightChrome({
     hasTarget: step.target != null,
     holeReady,
@@ -251,9 +282,13 @@ function ActiveSpotlight({ nickname, canMist }: { nickname: string; canMist: boo
   const title = t(step.titleKey, { name: nickname });
   const dryMist = step.waitFor === 'mist' && !canMist;
   const bodyKey = dryMist ? 'tutorial.mist.dryNest' :
-    step.id === 'stakes' && !canMist ? 'tutorial.stakes.dry' : step.bodyKey;
+    step.id === 'stakes' && !canMist ? 'tutorial.stakes.dry' :
+    step.id === 'hello' && !canSing ? 'tutorial.hello.plain' :
+    step.id === 'species' ? `tutorial.species.${lesson}` as const : step.bodyKey;
   const body = reaction ? t(reaction.key) : t(bodyKey, {
     name: nickname,
+    species: species?.commonName ?? '',
+    moment: species ? momentCopy(resolveMoment(species.id, 0).id, locale, nickname).label : '',
     percent: Math.round(HEARTBEAT_START_PROGRESS * 100),
   });
   const mood = reaction?.mood ?? step.mood;

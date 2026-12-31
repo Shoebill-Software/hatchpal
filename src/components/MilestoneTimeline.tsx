@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
-import { hexToRgba, useNestPalette, type NestPaletteTokens } from '@/constants/nest';
+import { leafPath } from '@/components/branchGeometry';
+import { InkLayer, InkRule, useInk, Wash } from '@/components/ink/FieldInk';
+import { hexToRgba, useNestPalette } from '@/constants/nest';
 import { Fonts, Spacing } from '@/constants/theme';
 import type { JournalMilestone, JournalMilestoneStatus } from '@/domain/milestones';
 import { useNativeLoop, type LoopStep } from '@/hooks/useNativeLoop';
@@ -52,7 +54,8 @@ export function MilestoneTimeline({ milestones, closed = false, onSelect }: Mile
               </Text>
             ) : null}
           </View>
-          <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <InkRule seed={chapter.id === 'shell' ? 4 : 5} sprig />
+          <View>
             {chapter.entries.map((entry, index) => (
               <TimelineEntry
                 key={entry.id}
@@ -105,9 +108,6 @@ function TimelineEntry({
   const dateText = openable ? t('journal.unlockedOn', { date: formatLocaleDate(entry.unlockEpoch) }) : '';
   const statusLabel = unreached ? t('journal.notReached') : t(statusKey(entry.status));
   const hint = openable ? null : tooltipFor(entry, t, closed);
-  const line = openable ? hexToRgba(palette.action, 0.42) : palette.border;
-  const lineTop = index === 0 ? DOT_CENTER : 0;
-  const lineHeight = last ? (index === 0 ? 0 : DOT_CENTER) : undefined;
 
   return (
     <Pressable
@@ -116,24 +116,11 @@ function TimelineEntry({
       accessibilityHint={!hinted && hint ? hint : undefined}
       accessibilityState={openable ? { selected: entry.status === 'active' } : { expanded: hinted }}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.hit,
-        entry.status === 'active' && { backgroundColor: hexToRgba(palette.action, 0.07) },
-        pressed && { backgroundColor: hexToRgba(palette.action, 0.13) },
-      ]}>
+      style={({ pressed }) => [styles.hit, { opacity: pressed ? 0.6 : 1 }]}>
+      {entry.status === 'active' ? <Wash color={palette.progressFill} seed={index + 2} /> : null}
       <View style={styles.rail}>
-        <View
-          style={[
-            styles.line,
-            { backgroundColor: line, top: lineTop, height: lineHeight, bottom: last ? undefined : 0 },
-          ]}
-        />
-        <View style={styles.dotWrap}>
-          {entry.status === 'active' ? (
-            <PulsingHalo color={palette.progressFill} reduceMotion={reduceMotion} />
-          ) : null}
-          <View style={[styles.dot, dotStyle(entry.status, palette)]} />
-        </View>
+        {entry.status === 'active' ? <PulsingHalo color={palette.progressFill} reduceMotion={reduceMotion} /> : null}
+        <Stem status={entry.status} index={index} last={last} />
       </View>
       <View style={styles.copy}>
         {entry.status === 'active' ? (
@@ -167,7 +154,8 @@ function TimelineEntry({
   );
 }
 
-const DOT_CENTER = 25;
+const NODE_Y = 25;
+const RAIL_WIDTH = 34;
 
 const HALO_REST = 0.35;
 const HALO_STEPS: readonly LoopStep[] = [
@@ -186,18 +174,59 @@ function PulsingHalo({ color, reduceMotion }: { color: string; reduceMotion: boo
   );
 }
 
-function dotStyle(status: JournalMilestoneStatus, palette: NestPaletteTokens) {
-  if (status === 'completed') {
-    return { backgroundColor: palette.optimal, borderWidth: 0 };
-  }
-  if (status === 'active') {
-    return { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.progressFill, borderWidth: 0 };
-  }
-  return {
-    backgroundColor: palette.surface,
-    borderWidth: 1.5,
-    borderColor: palette.textMuted,
-  };
+/** One stretch of the stem that climbs through the chapter. Reached phases have put out a leaf. */
+function Stem({ status, index, last }: { status: JournalMilestoneStatus; index: number; last: boolean }) {
+  const { bark, leaf, honey } = useInk();
+  const reached = status !== 'upcoming';
+  const left = index % 2 === 1;
+  const x = RAIL_WIDTH / 2;
+  return (
+    <InkLayer>
+      {(_, height) => {
+        const top = index === 0 ? NODE_Y : 0;
+        const bottom = last ? NODE_Y : height;
+        const sway = left ? -4 : 4;
+        return (
+          <>
+            {bottom > top ? (
+              <Path
+                d={
+                  index === 0 || last
+                    ? `M ${x} ${top} C ${x + sway * 0.6} ${top + (bottom - top) * 0.35} ${x} ${top + (bottom - top) * 0.7} ${x} ${bottom}`
+                    : `M ${x} 0 L ${x} ${NODE_Y} C ${x} ${NODE_Y + 14} ${x + sway} ${height * 0.62} ${x} ${height}`
+                }
+                stroke={reached ? bark : hexToRgba(bark, 0.45)}
+                strokeWidth={reached ? 2.2 : 1.5}
+                strokeDasharray={reached ? undefined : [2, 5]}
+                strokeLinecap="round"
+                fill="none"
+              />
+            ) : null}
+            {status === 'completed' ? (
+              <Path
+                d={leafPath({ x, y: NODE_Y + 2 }, left ? -142 : -38, 15)}
+                fill={leaf}
+                fillOpacity={0.55}
+                stroke={leaf}
+                strokeWidth={1.4}
+                strokeLinejoin="round"
+              />
+            ) : null}
+            {status === 'active' ? (
+              <Path
+                d={`M ${x} ${NODE_Y - 9} C ${x + 6.5} ${NODE_Y - 6} ${x + 7.5} ${NODE_Y + 7} ${x} ${NODE_Y + 7.500} C ${x - 7.5} ${NODE_Y + 7} ${x - 6.5} ${NODE_Y - 6} ${x} ${NODE_Y - 9}Z`}
+                fill={honey}
+              />
+            ) : null}
+            {status === 'completed' ? <Circle cx={x} cy={NODE_Y + 2} r={2.6} fill={bark} /> : null}
+            {status === 'upcoming' ? (
+              <Circle cx={x} cy={NODE_Y} r={4} fill="none" stroke={bark} strokeWidth={1.5} />
+            ) : null}
+          </>
+        );
+      }}
+    </InkLayer>
+  );
 }
 
 function statusKey(status: JournalMilestoneStatus): TranslationKey {
@@ -259,45 +288,22 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     fontWeight: '600',
   },
-  card: {
-    borderWidth: 1,
-    borderRadius: 22,
-    overflow: 'hidden',
-  },
   hit: {
     flexDirection: 'row',
     gap: 10,
-    paddingHorizontal: Spacing.three,
+    paddingRight: 12,
     minHeight: 68,
   },
   rail: {
-    width: 18,
-    alignItems: 'center',
-  },
-  line: {
-    position: 'absolute',
-    width: 1.5,
-    left: 8.25,
-  },
-  dotWrap: {
-    marginTop: DOT_CENTER - 9,
-    width: 18,
-    height: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: RAIL_WIDTH,
   },
   halo: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    top: NODE_Y - 14,
+    left: RAIL_WIDTH / 2 - 14,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
   },
   copy: {
     flex: 1,
@@ -333,6 +339,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing.one,
   },
   arrow: {
-    marginTop: DOT_CENTER - 8,
+    marginTop: NODE_Y - 8,
   },
 });

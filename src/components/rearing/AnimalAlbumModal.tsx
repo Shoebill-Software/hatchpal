@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrushFill, InkLoop, InkRule, Wash } from '@/components/ink/FieldInk';
 import { RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
-import { hexToRgba, useNestPalette } from '@/constants/nest';
+import { useNestPalette } from '@/constants/nest';
 import { Fonts, Spacing } from '@/constants/theme';
 import { priceStringFor, SANCTUARY_PASS_PRODUCT_ID } from '@/domain/entitlements';
 import type { RearingRecord, RearingSnapshot } from '@/domain/rearing/types';
@@ -80,11 +81,13 @@ export function AnimalAlbumModal({
             {t('rearing.thenAndNow')}
           </Text>
           <View style={styles.timeline}>
-            {record.album.map((entry) => {
+            {record.album.map((entry, index) => {
               return (
-                <View
-                  key={entry.stage}
-                  style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+                <View key={entry.stage}>
+                  {index > 0 ? <InkRule seed={index + 1} sprig /> : null}
+                  <View style={styles.card}>
+                  <View>
+                  <Wash color={palette.progressFill} seed={index + 4} strength={1.2} />
                   <RearingAnimalFigure
                     speciesId={record.speciesId}
                     stage={entry.stage}
@@ -94,6 +97,7 @@ export function AnimalAlbumModal({
                     size={108}
                     animated={false}
                   />
+                  </View>
                   <View style={styles.cardCopy}>
                     <Text style={[styles.cardStage, { color: palette.text }]}>{t(stageLabelKey(entry.stage, snapshot.completionKind))}</Text>
                     <Text style={[styles.cardMeta, { color: palette.textMuted }]}>
@@ -103,13 +107,15 @@ export function AnimalAlbumModal({
                       {massLabel(entry.weightGrams, t)}
                     </Text>
                   </View>
+                  </View>
                 </View>
               );
             })}
           </View>
 
           {/* Shareable Nature Film ("Naturfilm") — calm, optional Sanctuary Pro feature */}
-          <View style={[styles.filmCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <View style={[styles.filmCard]}>
+<Wash color={palette.action} seed={8} />
             <Text style={[styles.filmKicker, { color: palette.action }]}>{t('rearing.natureFilmKicker')}</Text>
             <Text style={[styles.filmTitle, { color: palette.text, fontFamily: Fonts?.serif }]}>
               {t('rearing.natureFilmTitle')}
@@ -121,7 +127,8 @@ export function AnimalAlbumModal({
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setFilmPlaying((prev) => !prev)}
-                style={[styles.filmBtn, { backgroundColor: palette.action }]}>
+                style={[styles.filmBtn]}>
+<BrushFill color={palette.action} />
                 <Text style={[styles.filmBtnLabel, { color: palette.actionText }]}>
                   {t(filmPlaying ? 'rearing.natureFilmReady' : 'rearing.natureFilmPlay')}
                 </Text>
@@ -133,8 +140,9 @@ export function AnimalAlbumModal({
                 onPress={unlockFilm}
                 style={[
                   styles.filmBtn,
-                  { backgroundColor: hexToRgba(palette.action, 0.14), opacity: buying ? 0.6 : 1 },
+                  { opacity: buying ? 0.6 : 1 },
                 ]}>
+                <InkLoop color={palette.action} />
                 <Text style={[styles.filmBtnLabel, { color: palette.action }]}>
                   {t('rearing.natureFilmUnlock', { price: passPrice })}
                 </Text>
@@ -171,8 +179,6 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 18,
-    borderWidth: 1,
     padding: Spacing.two,
     gap: Spacing.two,
   },
@@ -180,21 +186,20 @@ const styles = StyleSheet.create({
   cardStage: { fontSize: 17, fontWeight: '700' },
   cardMeta: { fontSize: 14 },
   filmCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: Spacing.three,
+    paddingHorizontal: 24,
+    paddingVertical: 22,
     gap: Spacing.two,
   },
   filmKicker: { fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase' },
   filmTitle: { fontSize: 20, fontWeight: '700' },
   filmBody: { fontSize: 14, lineHeight: 20 },
   filmBtn: {
-    minHeight: 48,
-    borderRadius: 24,
+    minHeight: 52,
+    paddingVertical: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: 22,
   },
-  filmBtnLabel: { fontSize: 15, fontWeight: '700' },
+  filmBtnLabel: { fontSize: 15, lineHeight: 20, fontWeight: '700', textAlign: 'center' },
   statsNote: { fontSize: 13, textAlign: 'center' },
 });

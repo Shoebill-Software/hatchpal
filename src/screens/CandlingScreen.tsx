@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InkLoop, InkRule, PaintingEdge, Wash } from '@/components/ink/FieldInk';
 import { CandlingVisualizer } from '@/components/candling/CandlingVisualizer';
 import { candlingStageLabelKey, resolveCandlingStageFromMilestones } from '@/components/candling/candlingStages';
 import { NestStatusBar } from '@/components/NestStatusBar';
@@ -134,6 +135,7 @@ export default function CandlingScreen() {
 
       {isClockTampered ? (
         <View accessibilityRole="alert" style={styles.banner}>
+          <Wash color={GOLD} seed={4} strength={1.6} />
           <Text style={styles.bannerTitle}>{t('clock.paused')}</Text>
         </View>
       ) : null}
@@ -166,6 +168,7 @@ export default function CandlingScreen() {
             bpm={candlingActive ? bpm : 0}
             onHold={setHolding}
           />
+          <PaintingEdge ground={CHAMBER} />
         </View>
 
         <Text style={styles.prompt}>
@@ -186,6 +189,7 @@ export default function CandlingScreen() {
           {rewardNote ? <Text style={styles.hint}>{rewardNote}</Text> : null}
         </View>
 
+        <InkRule seed={5} sprig />
         <View style={styles.footer}>
           <Text style={styles.labKicker}>{t(candlingStageLabelKey(stage.id))}</Text>
           <Text style={styles.stageCaption}>{milestoneTitle}</Text>
@@ -222,6 +226,7 @@ function HeartbeatBadge({ bpm, active, label }: { bpm: number; active: boolean; 
       accessibilityRole="text"
       accessibilityLabel={t('candling.heartA11y', { label })}
       style={styles.bpmBadge}>
+      <InkLoop color="#6B8F8C" seed={4} fill={CHAMBER_PANEL} />
       <Animated.View style={[styles.bpmDot, !active || bpm <= 0 ? styles.bpmDotIdle : null, dotStyle]} />
       <Text style={styles.bpmLabel}>{label}</Text>
     </View>
@@ -252,7 +257,7 @@ const styles = StyleSheet.create({
   },
   content: { flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, gap: 10 },
   identity: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 6 },
-  scene: { flex: 1, minHeight: 300, borderRadius: 32, overflow: 'hidden' },
+  scene: { flex: 1, minHeight: 300, overflow: 'hidden' },
   bond: { alignItems: 'center', gap: 2, paddingVertical: 6 },
   stars: { flexDirection: 'row', gap: 6 },
   prompt: { color: GOLD, fontWeight: '700', fontSize: 15, textAlign: 'center', flexShrink: 1 },
@@ -292,15 +297,11 @@ const styles = StyleSheet.create({
   bpmBadge: {
     minHeight: 44,
     minWidth: 86,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#39555B',
     paddingHorizontal: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: CHAMBER_PANEL,
   },
   bpmDot: {
     width: 8,
@@ -320,10 +321,6 @@ const styles = StyleSheet.create({
   banner: {
     marginHorizontal: Spacing.three,
     marginBottom: Spacing.two,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#6A4A22',
-    backgroundColor: '#2A1C10',
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     gap: 4,
@@ -335,11 +332,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   footer: {
-    backgroundColor: CHAMBER_PANEL,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: '#36524F',
-    padding: Spacing.three,
+    paddingHorizontal: 6,
+    paddingBottom: Spacing.three,
     gap: Spacing.two,
   },
   wish: {

@@ -972,7 +972,16 @@ Damit würde ich die Rangfolge umdrehen: Biologische Stützpunkte bestimmen das 
 
 Echtzeit-Wachstum mit ein bis zwei angenehmen Besuchen am Tag, fünf Kapitel plus echte Entwicklungsmomente, Belohnungen strikt einmal pro Art, persönliche Erinnerungen für jedes Tier, Naturfilm im bestehenden Hauptkauf und ein Start mit sechs herausragenden Arten. Das ist kleiner als der volle Plan, erfüllt aber den Qualitätsanspruch glaubwürdiger.
 
-## 17. Quellen und Unsicherheiten
+## 17. Besondere Momente und Vertrauen
+
+Der Knopf „Beobachten“ ist durch einen besonderen Moment pro Art ersetzt (`src/domain/rearing/moments.ts`, Texte in `src/i18n/moments.ts`). Manche Arten wechseln den Moment mit dem Alter. Jeder Moment bildet echtes Verhalten oder echte Haltung nach. Er kann nicht misslingen.
+
+- **Vertrauen** (`trust.ts`) wächst durch Momente (alle 8 Stunden) und Hinsehen (alle 6 Stunden) und fällt nie. Es verkürzt die nötige Geduld und bestimmt, wie nah das Tier kommt. Nur gesellige Arten kommen deutlich näher.
+- **Schlangen** brauchen 48 Stunden nach dem Fressen Ruhe.
+- **Eier** (`src/domain/eggTraits.ts`): Vögel werden bis zum inneren Anpicken gewendet und hören Schlaflieder. Reptilien, Schnabeltier und Kaiserpinguin werden nie gerollt. Das Krokodil ruft in den letzten Tagen aus dem Ei.
+- **Ausgeschlossen:** zurückwinkende Bartagame, Kuscheln mit Reptilien oder Greifvögeln.
+
+## 18. Quellen und Unsicherheiten
 
 Die Recherche nutzte Fachartikel, Tierarzt- und Haltungsleitfäden, Schutzorganisationen sowie einige allgemeine Artenportale. Mehrere Angaben wurden nur als Suchauszug gelesen. Bei abweichenden Werten wurde ein ruhiger App-Rhythmus gewählt. Umsetzende Agenten übernehmen Zahlen aus diesem Plan und prüfen **[A]** gesondert.
 

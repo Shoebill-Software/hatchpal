@@ -11,10 +11,11 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
+import { PaperSheet } from '@/components/ink/FieldInk';
 import { useTutorialAnchor } from '@/components/tutorial/TutorialAnchor';
 import { hexToRgba, useNestPalette } from '@/constants/nest';
 import { NEST_ANCHOR } from '@/constants/tutorial';
-import { bondFromHearts, LULLABY_TAPS, type ActiveWish } from '@/domain/nestCare';
+import { bondFromHearts, LULLABY_TAPS, prefersDryNest, type ActiveWish } from '@/domain/nestCare';
 import type { NestWeather } from '@/domain/nestWeather';
 import type { SpeciesConfig } from '@/domain/types';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -26,7 +27,7 @@ function useHeartColor() {
   return useColorScheme() === 'dark' ? '#FF9EAE' : '#B93659';
 }
 
-function HeartGlyph({ color, size, outline }: { color: string; size: number; outline?: string }) {
+export function HeartGlyph({ color, size, outline }: { color: string; size: number; outline?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden>
       <Path
@@ -283,14 +284,14 @@ export function WishBubble({
       </View>
     );
   }
-  const text = t(`wish.${wish.kind}`, {
+  const tapped = wish.kind === 'lullaby' || wish.kind === 'answer_call';
+  const text = t(wish.kind === 'sweet_spot' && prefersDryNest(species) ? 'wish.sweet_spot_dry' : `wish.${wish.kind}`, {
     temp: formatTemperature(species.temperatureTargetCelsius),
     humidity: Math.round(species.humidityTargetPct),
   });
   const remaining = formatDuration(getElapsedSpan(nowEpoch, wish.endsAt), t);
   const compact = compactWishTime(nowEpoch, wish.endsAt, t);
-  const bubbleColors = { backgroundColor: palette.surface, borderColor: hexToRgba(heartColor, 0.5) };
-  const progress = wish.kind === 'lullaby' ? t('metric.spanOf', { day: lullabyTaps, total: LULLABY_TAPS }) : '';
+  const progress = tapped ? t('metric.spanOf', { day: lullabyTaps, total: LULLABY_TAPS }) : '';
 
   return (
     <View style={styles.wishSlot}>
@@ -300,12 +301,13 @@ export function WishBubble({
         exiting={reduceMotion ? undefined : FadeOut.duration(220)}
         accessible
         accessibilityLabel={`${t('wish.a11y', { wish: text, time: remaining })} ${progress}`.trim()}
-        style={[styles.wish, bubbleColors, floatStyle]}>
+        style={[styles.wish, floatStyle]}>
+        <PaperSheet seed={wish.index % 7} edge={heartColor} corner={20} />
         <HeartGlyph color={heartColor} size={18} />
         <Text maxFontSizeMultiplier={1.4} style={[styles.wishText, { color: palette.text }]}>
           {text}
         </Text>
-        {wish.kind === 'lullaby' ? (
+        {tapped ? (
           <View style={styles.tapDots}>
             {Array.from({ length: LULLABY_TAPS }, (_, dot) => (
               <View
@@ -322,7 +324,10 @@ export function WishBubble({
             <Text maxFontSizeMultiplier={1.3} style={[styles.wishTime, { color: heartColor }]}>{compact}</Text>
           </View>
         )}
-        <View style={[styles.wishTail, bubbleColors]} />
+        <Svg width={20} height={11} viewBox="0 0 20 11" style={styles.wishTail}>
+          <Path d="M1 0 C6 2 8 6 9 10 C12 7 14 2 19 0Z" fill={palette.surface} />
+          <Path d="M3 1 C7 3 8 6 9 10 C12 7 13 3 17 1" stroke={heartColor} strokeOpacity={0.7} strokeWidth={1.3} strokeLinecap="round" fill="none" />
+        </Svg>
       </Animated.View>
     </View>
   );
@@ -441,10 +446,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderWidth: 1,
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
     maxWidth: '100%',
   },
   wishText: {
@@ -472,14 +475,9 @@ const styles = StyleSheet.create({
   },
   wishTail: {
     position: 'absolute',
-    bottom: -6,
+    bottom: -5,
     left: '50%',
-    marginLeft: -6,
-    width: 12,
-    height: 12,
-    borderRightWidth: 1,
-    borderBottomWidth: 1,
-    transform: [{ rotate: '45deg' }],
+    marginLeft: -10,
   },
   burst: {
     position: 'absolute',

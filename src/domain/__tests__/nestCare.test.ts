@@ -309,7 +309,9 @@ describe('affinity caps', () => {
     expect(second.pet.care?.affinity.curiosity).toBe(1);
     expect(second.pet).toBe(first.pet);
 
-    const nextWindow = BASE + WISH_WINDOW_MS + HOUR_MS;
+    // A window without a matching observation, which would add a point of its own.
+    const window = [1, 2, 3, 4, 5, 6].find((index) => wishForWindow(egg(), species, index) !== 'peek')!;
+    const nextWindow = BASE + window * WISH_WINDOW_MS + HOUR_MS;
     const third = applyCareEvent(first.pet, species, { kind: 'peek' }, nextWindow);
     expect(third.result.credited).toBe('curiosity');
     expect(third.pet.care?.affinity.curiosity).toBe(2);

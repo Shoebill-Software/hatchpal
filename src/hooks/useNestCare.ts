@@ -3,11 +3,13 @@ import { AppState } from 'react-native';
 
 import type { CareNotice, CareNoticeTone } from '@/components/ClimateControls';
 import { readClimate } from '@/domain/climateEngine';
+import { callsFromEggOnDay, hearsSong, turnsEgg } from '@/domain/eggTraits';
 import {
   LULLABY_SPAN_MS,
   LULLABY_TAPS,
   MIST_SETTLE_MS,
   careLogOf,
+  eggDay,
   prefersDryNest,
 } from '@/domain/nestCare';
 import type { CareEvent, CareResult, PetInstance, SpeciesConfig } from '@/domain/types';
@@ -44,7 +46,6 @@ export type NestCareApi = {
   brooding: boolean;
   /** Shell taps toward the current lullaby, 0 to `LULLABY_TAPS`. */
   lullabyTaps: number;
-  warmPulse: number;
   mistPulse: number;
   cheerPulse: number;
   heartPulse: number;
@@ -54,6 +55,7 @@ export type NestCareApi = {
   onSpritz: () => void;
   onDryNest: () => void;
   onEggTap: () => void;
+  onTurn: () => void;
 };
 
 function clearTimer(timer: { current: ReturnType<typeof setTimeout> | null }) {
@@ -86,7 +88,6 @@ export function useNestCare({
   const [soaking, setSoaking] = useState(false);
   const [brooding, setBrooding] = useState(false);
   const [lullabyTaps, setLullabyTaps] = useState(0);
-  const [warmPulse, setWarmPulse] = useState(0);
   const [mistPulse, setMistPulse] = useState(0);
   const [cheerPulse, setCheerPulse] = useState(0);
   const [heartPulse, setHeartPulse] = useState(0);
@@ -152,7 +153,6 @@ export function useNestCare({
     setBrooding(false);
     setLullabyTaps(0);
     setNotice(null);
-    setWarmPulse(0);
     setMistPulse(0);
     setCheerPulse(0);
     setHeartPulse(0);
@@ -243,7 +243,6 @@ export function useNestCare({
         return;
       }
       playCues(warmthReleaseCues(result.brood));
-      setWarmPulse((pulse) => pulse + 1);
       const perfect = result.brood === 'perfect';
       if (perfect) {
         setCheerPulse((pulse) => pulse + 1);
@@ -316,8 +315,8 @@ export function useNestCare({
       return;
     }
     void triggerSelection();
-    announce(t('care.dryNest'), 'info');
-  }, [announce, careOpen, t]);
+    announce(t(species.id === 'emperor_penguin' ? 'care.onFeetNote' : 'care.dryNest'), 'info');
+  }, [announce, careOpen, species.id, t]);
 
   const onEggTap = useCallback(() => {
     if (!careOpen()) {
@@ -343,8 +342,13 @@ export function useNestCare({
       tapTimer.current = null;
       setLullabyTaps(0);
     }, songResponseMs);
+    // Lizards, snakes and turtles do not respond to song. A crocodile about to hatch is answered instead.
+    const calling = callsFromEggOnDay(species, eggDay(petRef.current, Date.now()));
+    if (!calling && !hearsSong(species)) {
+      return;
+    }
     const heartsBefore = careLogOf(petRef.current).hearts;
-    const result = performCare({ kind: 'lullaby' });
+    const result = performCare({ kind: calling ? 'answer_call' : 'lullaby' });
     if (!result) {
       return;
     }
@@ -354,16 +358,42 @@ export function useNestCare({
     if (result.credited) {
       void triggerSelection();
       setCheerPulse((pulse) => pulse + 1);
-      announce(t('care.lullaby'), 'good');
+      announce(t(calling ? 'care.answered' : 'care.lullaby'), 'good');
     }
-  }, [announce, careOpen, celebrateWish, performCare, signalTutorial, songResponseMs, t]);
+  }, [announce, careOpen, celebrateWish, performCare, signalTutorial, songResponseMs, species, t]);
+
+  const onTurn = useCallback(() => {
+    if (!careOpen()) {
+      return;
+    }
+    if (!turnsEgg(species)) {
+      void triggerSelection();
+      announce(t(species.id === 'emperor_penguin' ? 'care.onFeetNote' : 'care.turn.never'), 'info');
+      return;
+    }
+    const heartsBefore = careLogOf(petRef.current).hearts;
+    const result = performCare({ kind: 'turn' });
+    if (!result?.turn) {
+      return;
+    }
+    signalTutorial('egg_turn', result.turn);
+    if (result.turn !== 'turned') {
+      void triggerSelection();
+      announce(t(`care.turn.${result.turn}`), 'info');
+      return;
+    }
+    if (celebrateWish(result, heartsBefore)) {
+      return;
+    }
+    void triggerImpact(ImpactFeedbackStyle.Light);
+    announce(t('care.turn.turned'), 'good');
+  }, [announce, careOpen, celebrateWish, performCare, signalTutorial, species, t]);
 
   return {
     notice,
     soaking,
     brooding,
     lullabyTaps,
-    warmPulse,
     mistPulse,
     cheerPulse,
     heartPulse,
@@ -373,5 +403,6 @@ export function useNestCare({
     onSpritz,
     onDryNest,
     onEggTap,
+    onTurn,
   };
 }

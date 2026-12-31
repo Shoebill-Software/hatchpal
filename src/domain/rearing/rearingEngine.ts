@@ -32,6 +32,8 @@ import {
   resolveRearingStage,
   resolveVisualScale,
 } from './phases';
+import { isDigesting } from './moments';
+import { isRested, MOMENT_REST_HOURS, MOMENT_TRUST, OBSERVE_REST_HOURS, trustLevel } from './trust';
 import type {
   CareActionOutcome,
   RearingActionKind,
@@ -409,6 +411,8 @@ export function resolveRearingSnapshot(
     approxDaysToNextStage: approxDaysToNextStage(settled.growthDays, profile),
     isClockTampered,
     stationTookOver,
+    trustLevel: trustLevel(settled.trust),
+    isDigesting: isDigesting(settled.speciesId, settled.lastCare.feed, settled.settledEpoch),
   };
 }
 
@@ -485,6 +489,22 @@ export function applyCareAction(
       };
       outcome = 'hygiene_done';
     }
+  } else if (action === 'moment') {
+    const rested = isRested(next.lastCare.moment, now, MOMENT_REST_HOURS);
+    if (rested) {
+      next = {
+        ...next,
+        trust: next.trust + MOMENT_TRUST,
+        lastCare: { ...next.lastCare, moment: now },
+        careLog: appendCareLog(next.careLog, { action: 'moment', epoch: now }),
+      };
+    }
+    outcome = rested ? 'moment_done' : 'moment_again';
+  } else if (isDigesting(next.speciesId, next.lastCare.feed, now)) {
+    // Tapping a snake that has just eaten disturbs it. Nothing is lost, but nothing is gained.
+    outcome = 'digesting';
+  } else if (!isRested(next.lastCare.observe, now, OBSERVE_REST_HOURS)) {
+    outcome = 'observed';
   } else {
     next = {
       ...next,

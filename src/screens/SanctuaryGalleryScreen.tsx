@@ -6,11 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
 import { CradleBack, CradleFront } from '@/components/NestCradle';
+import { BrushFill, GrowthTwig, InkLoop, InkRule, useInk, Wash } from '@/components/ink/FieldInk';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SpeciesPortrait } from '@/components/portraits/SpeciesPortrait';
 import { SettingsButton, SettingsCorner } from '@/components/SettingsMenu';
 import { SpeciesEggArt } from '@/components/SpeciesEggArt';
-import { hexToRgba, useNestPalette, type NestPaletteTokens } from '@/constants/nest';
+import { DARK_GLOW, hexToRgba, useNestPalette, type NestPaletteTokens } from '@/constants/nest';
 import { BottomTabInset, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { visibleArchiveCare } from '@/domain/archiveCare';
 import { cradleAllowance, SANCTUARY_CRADLE_LIMIT } from '@/domain/cradleCapacity';
@@ -157,7 +158,8 @@ export default function SanctuaryGalleryScreen() {
           <SettingsButton />
         </View>
         {showReward ? (
-          <View style={[styles.banner, { backgroundColor: palette.action }]}>
+          <View style={styles.banner}>
+            <BrushFill color={palette.action} seed={5} />
             <Text accessibilityLiveRegion="polite" style={[styles.bannerBody, { color: palette.actionText }]}>
               {t('sanctuary.rewardBanner', { rewards: formatProseList(rewardLabels, locale) })}
             </Text>
@@ -194,12 +196,13 @@ export default function SanctuaryGalleryScreen() {
           </View>
         </Pressable>
         {visibleGoals.length > 0 ? (
-          <View style={[styles.path, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <View>
             {visibleGoals.map((milestone, index) => (
               <PathCard
                 key={milestone.id}
                 milestone={milestone}
                 palette={palette}
+                seed={index + 1}
                 first={index === 0}
                 next={nextMilestone === milestone}
                 ownsReward={ownsReward}
@@ -235,15 +238,17 @@ export default function SanctuaryGalleryScreen() {
           ) : null}
         </View>
         {archive.length === 0 ? (
-          <View style={[styles.empty, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <View style={styles.empty}>
+            <Wash color={palette.optimal} seed={13} />
             <Text style={[styles.emptyBody, { color: palette.textMuted }]}>{t('sanctuary.emptyBody')}</Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => openNest(cradles[activePetIndex] ? activePetIndex : 0)}
               style={({ pressed }) => [
                 styles.adopt,
-                { backgroundColor: palette.action, opacity: pressed ? 0.88 : 1 },
+                { opacity: pressed ? 0.88 : 1 },
               ]}>
+              <BrushFill color={palette.action} />
               <Text style={[styles.adoptLabel, { color: palette.actionText }]}>
                 {t(cradles.length > 0 ? 'candling.backToNest' : 'sanctuary.emptyCta')}
               </Text>
@@ -251,9 +256,10 @@ export default function SanctuaryGalleryScreen() {
           </View>
         ) : (
           <View style={styles.stack}>
-            {archive.map((specimen) => (
+            {archive.map((specimen, index) => (
               <ResidentRow
                 key={specimen.id}
+                index={index}
                 specimen={specimen}
                 palette={palette}
                 onOpenRearing={() => router.push(`/rearing/${specimen.id}` as Href)}
@@ -279,8 +285,9 @@ export default function SanctuaryGalleryScreen() {
               onPress={buyPass}
               style={({ pressed }) => [
                 styles.passRow,
-                { backgroundColor: hexToRgba(palette.action, pressed ? 0.16 : 0.08), opacity: buying ? 0.6 : 1 },
+                { opacity: buying ? 0.6 : pressed ? 0.7 : 1 },
               ]}>
+              <InkLoop color={palette.action} fill={hexToRgba(palette.action, 0.08)} />
               <Text style={[styles.passRowLabel, { color: palette.action }]}>
                 {t('sanctuary.getPass', { price: passPrice })}
               </Text>
@@ -319,6 +326,12 @@ function SectionLabel({ label, color }: { label: string; color: string }) {
   );
 }
 
+const NEST_WASH = [
+  'M6 40 C4 20 22 6 44 8 C66 2 92 14 91 36 C94 58 74 70 50 69 C26 74 6 62 6 40Z',
+  'M8 34 C10 12 34 4 54 6 C78 6 94 24 90 44 C88 66 62 72 42 70 C20 70 4 56 8 34Z',
+  'M5 38 C8 16 26 8 48 5 C72 4 90 18 92 38 C90 60 70 68 46 71 C22 70 4 60 5 38Z',
+];
+
 function NestWell({
   index,
   palette,
@@ -337,6 +350,8 @@ function NestWell({
   onOpen: () => void;
 }) {
   const { t, locale } = useTranslation();
+  const ink = useInk();
+  const dim = ink.dark ? DARK_GLOW : 1;
   const glowId = `wellGlow${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const species = occupant ? localizedSpecies(occupant.speciesId, locale) : null;
   const unviable = occupant?.status === 'unviable';
@@ -356,14 +371,11 @@ function NestWell({
   const well = [
     styles.well,
     compact ? styles.compactWell : styles.columnWell,
-    {
-      backgroundColor: open ? palette.surface : hexToRgba(palette.surface, 0.48),
-      borderColor: focused ? palette.action : palette.border,
-    },
   ];
   const straw = open ? palette.progressFill : palette.textMuted;
   const bowl = (
     <>
+      {focused ? <Wash color={palette.progressFill} seed={index + 3} strength={1.5 * dim} /> : null}
       <Text style={[styles.wellIndex, { color: open ? palette.action : palette.textMuted }]}>
         {index + 1}
       </Text>
@@ -371,11 +383,14 @@ function NestWell({
         <Svg width={96} height={78} viewBox="0 0 96 78" style={StyleSheet.absoluteFill}>
           <Defs>
             <RadialGradient id={glowId} cx="50%" cy="50%" r="50%">
-              <Stop offset="0%" stopColor={straw} stopOpacity={open ? 0.07 : 0.045} />
-              <Stop offset="65%" stopColor={straw} stopOpacity={open ? 0.025 : 0.015} />
+              <Stop offset="0%" stopColor={straw} stopOpacity={(open ? 0.07 : 0.045) * dim} />
+              <Stop offset="65%" stopColor={straw} stopOpacity={(open ? 0.025 : 0.015) * dim} />
               <Stop offset="100%" stopColor={straw} stopOpacity={0} />
             </RadialGradient>
           </Defs>
+          {focused ? null : (
+            <Path d={NEST_WASH[index % NEST_WASH.length]} fill={open ? ink.leaf : ink.bark} fillOpacity={(open ? 0.16 : 0.1) * dim} />
+          )}
           <Circle cx={48} cy={38} r={28} fill={`url(#${glowId})`} />
           <Ellipse cx={48} cy={70} rx={34} ry={5} fill="#081211" opacity={0.22} />
           <G x={6} y={34} scale={0.35} opacity={open ? 1 : 0.4}>
@@ -451,7 +466,7 @@ function NestWell({
       accessibilityState={{ selected: focused }}
       accessibilityHint={!occupant ? t('sanctuary.nestChoose') : undefined}
       onPress={onOpen}
-      style={({ pressed }) => [well, pressed && { backgroundColor: hexToRgba(palette.action, 0.12) }]}>
+      style={({ pressed }) => [well, { opacity: pressed ? 0.65 : 1 }]}>
       {bowl}
     </Pressable>
   );
@@ -489,12 +504,14 @@ function FramedSilhouette({
 function PathCard({
   milestone,
   palette,
+  seed,
   first,
   next,
   ownsReward,
 }: {
   milestone: KeeperMilestone;
   palette: NestPaletteTokens;
+  seed: number;
   first: boolean;
   next: boolean;
   ownsReward: (reward: KeeperReward) => boolean;
@@ -505,11 +522,10 @@ function PathCard({
   const progress = t(KEEPER_PROGRESS_KEY[milestone.id], { current: milestone.progress, goal: milestone.goal });
 
   return (
-    <View style={[
-      styles.card,
-      !first && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.border },
-      next && { backgroundColor: hexToRgba(palette.progressFill, 0.09) },
-    ]}>
+    <>
+    {!first ? <InkRule seed={seed} /> : null}
+    <View style={[styles.card, next && styles.nextCard]}>
+      {next ? <Wash color={palette.progressFill} seed={seed + 6} strength={1.1} /> : null}
       <View style={styles.cardHead}>
         <Text style={[styles.cardTitle, { color: palette.text, fontFamily: Fonts?.serif }]}>{title}</Text>
         {milestone.unlocked ? (
@@ -528,12 +544,7 @@ function PathCard({
             accessibilityValue={{ min: 0, max: milestone.goal, now: milestone.progress, text: progress }}
             style={styles.progressRow}>
             <Text style={[styles.cardProgress, { color: palette.text }]}>{progress}</Text>
-            <View style={[styles.track, { backgroundColor: palette.progressTrack }]}>
-              <View style={[
-                styles.fill,
-                { width: `${ratio * 100}%`, backgroundColor: next ? palette.progressFill : palette.optimal },
-              ]} />
-            </View>
+            <GrowthTwig progress={ratio} seed={seed} />
           </View>
         </>
       ) : null}
@@ -549,6 +560,7 @@ function PathCard({
         ))}
       </View>
     </View>
+    </>
   );
 }
 
@@ -566,7 +578,8 @@ function RewardChip({
   const { t } = useTranslation();
   const label = keeperRewardLabel(reward, t);
   return (
-    <View style={[styles.chip, { backgroundColor: hexToRgba(palette.secondaryAction, 0.1) }]}>
+    <View style={styles.chip}>
+      <Wash color={palette.secondaryAction} seed={reward.kind === 'cradle' ? 3 : reward.speciesId.length} />
       {reward.kind === 'species' ? (
         <FramedSilhouette
           speciesId={reward.speciesId}
@@ -590,12 +603,36 @@ function RewardChip({
   );
 }
 
+/** A small painted clearing behind each resident. */
+function ResidentMeadow({ flipped }: { flipped: boolean }) {
+  const { dark, leaf, honey } = useInk();
+  return (
+    <Svg
+      width={108}
+      height={112}
+      viewBox="0 0 108 112"
+      style={[StyleSheet.absoluteFill, flipped && { transform: [{ scaleX: -1 }] }]}>
+      <Path d="M12 58 C6 28 30 8 56 10 C86 6 104 30 98 58 C102 84 78 96 54 92 C30 98 10 82 12 58Z" fill={honey} fillOpacity={dark ? 0.14 : 0.16} />
+      <Path d="M2 90 C16 74 38 80 58 78 C80 74 98 78 106 90 C98 106 76 107 54 106 C30 109 8 104 2 90Z" fill={leaf} fillOpacity={dark ? 0.3 : 0.26} />
+      <Path
+        d="M9 96 C9 86 6 80 3 76 M12 97 C13 87 16 82 20 78 M95 97 C95 87 92 82 89 78 M99 96 C100 87 103 81 107 77"
+        stroke={leaf}
+        strokeWidth={1.6}
+        strokeLinecap="round"
+        fill="none"
+      />
+    </Svg>
+  );
+}
+
 function ResidentRow({
   specimen,
+  index,
   palette,
   onOpenRearing,
 }: {
   specimen: HatchedSpecimen;
+  index: number;
   palette: NestPaletteTokens;
   onOpenRearing: () => void;
 }) {
@@ -609,12 +646,8 @@ function ResidentRow({
 
   const content = (
     <>
-      <View style={[styles.disc, { backgroundColor: hexToRgba(palette.secondaryAction, 0.14) }]}>
-        <Svg width={92} height={104} viewBox="0 0 92 104" style={StyleSheet.absoluteFill}>
-          <Circle cx={46} cy={42} r={30} fill={palette.progressFill} opacity={0.32} />
-          <Path d="M0 78Q35 61 92 87V104H0Z" fill={palette.secondaryAction} opacity={0.28} />
-          <Path d="M0 91Q49 95 92 74V104H0Z" fill={palette.secondaryAction} opacity={0.34} />
-        </Svg>
+      <View style={styles.disc}>
+        <ResidentMeadow flipped={index % 2 === 1} />
         <FramedSilhouette
           speciesId={specimen.adultSilhouette}
           width={80}
@@ -645,21 +678,18 @@ function ResidentRow({
         {temperamentLabel || care.hearts > 0 ? (
           <View style={styles.traits}>
             {temperamentLabel && care.temperament ? (
-              <Text
-                style={[
-                  styles.trait,
-                  {
-                    color: palette.text,
-                    backgroundColor: hexToRgba(TEMPERAMENT_TINT[care.temperament], 0.18),
-                  },
-                ]}>
-                {temperamentLabel}
-              </Text>
+              <View style={styles.trait}>
+                <Wash color={TEMPERAMENT_TINT[care.temperament]} seed={index + 2} strength={1.7} />
+                <Text style={[styles.traitLabel, { color: palette.text }]}>{temperamentLabel}</Text>
+              </View>
             ) : null}
             {care.hearts > 0 ? (
-              <Text style={[styles.trait, { color: palette.text, backgroundColor: hexToRgba('#E07A8D', 0.2) }]}>
-                {t('sanctuary.hearts', { count: care.hearts })}
-              </Text>
+              <View style={styles.trait}>
+                <Wash color="#E07A8D" seed={index + 7} strength={1.7} />
+                <Text style={[styles.traitLabel, { color: palette.text }]}>
+                  {t('sanctuary.hearts', { count: care.hearts })}
+                </Text>
+              </View>
             ) : null}
           </View>
         ) : null}
@@ -682,16 +712,16 @@ function ResidentRow({
     .join('. ');
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={a11yLabel}
-      onPress={onOpenRearing}
-      style={({ pressed }) => [
-        styles.resident,
-        { backgroundColor: palette.surface, borderColor: palette.border, opacity: pressed ? 0.86 : 1 },
-      ]}>
-      {content}
-    </Pressable>
+    <>
+      {index > 0 ? <InkRule seed={index + 2} sprig={index % 2 === 0} /> : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={a11yLabel}
+        onPress={onOpenRearing}
+        style={({ pressed }) => [styles.resident, { opacity: pressed ? 0.7 : 1 }]}>
+        {content}
+      </Pressable>
+    </>
   );
 }
 
@@ -708,6 +738,9 @@ function ReserveCard({
 }) {
   const { locale } = useTranslation();
   const species = localizedSpecies(speciesId, locale);
+  // iOS reserves two lines for a long name but paints only the first, so each line is its own text.
+  const nameLines =
+    species.commonName.length > 16 ? species.commonName.split(' ') : [species.commonName];
   return (
     <Pressable
       accessibilityRole="button"
@@ -715,18 +748,25 @@ function ReserveCard({
       onPress={onPress}
       style={({ pressed }) => [
         styles.reserveCard,
-        { backgroundColor: palette.surface, borderColor: palette.border, opacity: pressed ? 0.8 : 1 },
+        { opacity: pressed ? 0.7 : 1 },
       ]}>
-      <FramedSilhouette
-        speciesId={speciesId}
-        width={86}
-        height={52}
-        fill={palette.secondaryAction}
-        filterSuffix={`reserve-${speciesId}`}
-      />
-      <Text style={[styles.reserveName, { color: palette.text }]}>
-        {species.commonName}
-      </Text>
+      <View style={styles.reserveFigure}>
+        <Wash color={palette.secondaryAction} seed={speciesId.length + 1} strength={1.2} />
+        <FramedSilhouette
+          speciesId={speciesId}
+          width={86}
+          height={52}
+          fill={palette.secondaryAction}
+          filterSuffix={`reserve-${speciesId}`}
+        />
+      </View>
+      <View>
+        {nameLines.map((line) => (
+          <Text key={line} style={[styles.reserveName, { color: palette.text }]}>
+            {line}
+          </Text>
+        ))}
+      </View>
       <Text style={[styles.reservePrice, { color: palette.action }]}>{price}</Text>
     </Pressable>
   );
@@ -786,8 +826,7 @@ const styles = StyleSheet.create({
   },
   banner: {
     marginTop: Spacing.two,
-    borderRadius: 18,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: 22,
     paddingTop: Spacing.three,
   },
   bannerBody: {
@@ -822,8 +861,6 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
   },
   well: {
-    borderRadius: 20,
-    borderWidth: 1,
     alignItems: 'center',
     gap: Spacing.one,
   },
@@ -897,8 +934,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   passRow: {
-    minHeight: 48,
-    borderRadius: 24,
+    minHeight: 50,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.three,
@@ -911,7 +947,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   stack: {
-    gap: 12,
+    gap: Spacing.two,
   },
   pathHeading: {
     minHeight: 44,
@@ -933,14 +969,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
   },
-  path: {
-    borderRadius: 22,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
   card: {
-    padding: Spacing.three,
+    paddingVertical: Spacing.two,
     gap: 6,
+  },
+  nextCard: {
+    paddingHorizontal: 22,
+    paddingVertical: 20,
   },
   cardHead: {
     flexDirection: 'row',
@@ -966,10 +1001,7 @@ const styles = StyleSheet.create({
     lineHeight: 21,
   },
   progressRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: Spacing.two,
+    gap: 2,
   },
   cardProgress: {
     maxWidth: '100%',
@@ -977,17 +1009,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontVariant: ['tabular-nums'],
     fontWeight: '700',
-  },
-  track: {
-    flexGrow: 1,
-    flexBasis: 100,
-    height: 6,
-    borderRadius: 99,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: 6,
-    borderRadius: 99,
   },
   chips: {
     flexDirection: 'row',
@@ -999,9 +1020,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    borderRadius: 16,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
     maxWidth: '100%',
   },
   chipMark: {
@@ -1025,9 +1045,8 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   empty: {
-    borderRadius: 22,
-    borderWidth: 1,
-    padding: 20,
+    paddingHorizontal: 26,
+    paddingVertical: 24,
     gap: Spacing.two,
   },
   emptyBody: {
@@ -1038,8 +1057,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     maxWidth: '100%',
     marginTop: Spacing.two,
-    minHeight: 46,
-    borderRadius: 999,
+    minHeight: 48,
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.two,
     alignItems: 'center',
@@ -1054,21 +1072,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.three,
-    borderRadius: 22,
-    borderWidth: 1,
-    padding: Spacing.three,
+    paddingVertical: Spacing.two,
     alignItems: 'center',
   },
   disc: {
-    width: 92,
-    height: 104,
-    borderTopLeftRadius: 46,
-    borderTopRightRadius: 46,
-    borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
+    width: 108,
+    height: 112,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
   residentCopy: {
     flexGrow: 1,
@@ -1097,10 +1108,10 @@ const styles = StyleSheet.create({
   },
   trait: {
     maxWidth: '100%',
-    overflow: 'hidden',
-    borderRadius: 14,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 13,
+    paddingVertical: 6,
+  },
+  traitLabel: {
     fontSize: 13,
     fontWeight: '600',
   },
@@ -1112,16 +1123,18 @@ const styles = StyleSheet.create({
   reserveCard: {
     flexBasis: 158,
     flexGrow: 1,
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 12,
+    padding: 8,
     minHeight: 148,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
+  reserveFigure: {
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+  },
   reserveName: {
-    maxWidth: '100%',
+    alignSelf: 'stretch',
     fontSize: 17,
     lineHeight: 22,
     fontFamily: Fonts?.serif,

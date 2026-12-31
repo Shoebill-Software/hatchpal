@@ -178,6 +178,8 @@ const WISH_KEY: Record<WishKind, TranslationKey> = {
   lullaby: 'widget.wish.lullaby',
   peek: 'widget.wish.peek',
   sweet_spot: 'widget.wish.sweet_spot',
+  turn: 'widget.wish.turn',
+  answer_call: 'widget.wish.answer_call',
 };
 
 const WEATHER_KEY: Record<NestWeather, TranslationKey> = {

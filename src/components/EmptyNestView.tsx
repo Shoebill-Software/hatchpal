@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
+import { BrushFill } from '@/components/ink/FieldInk';
 import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
 import { WaitingCradle } from '@/components/WaitingCradle';
 import { useNestPalette } from '@/constants/nest';
@@ -96,12 +97,11 @@ export function EmptyNestView() {
           style={({ pressed }) => [
             styles.cta,
             {
-              backgroundColor: palette.action,
-              borderColor: palette.border,
               opacity: pressed ? 0.9 : 1,
               transform: [{ scale: pressed && !reduceMotion ? 0.98 : 1 }],
             },
           ]}>
+<BrushFill color={palette.action} />
           <Text style={[styles.ctaLabel, { color: palette.actionText }]}>
             {t('nest.adoptEgg')}
           </Text>
@@ -166,11 +166,9 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingHorizontal: 28,
     paddingVertical: 12,
-    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-  },
+    },
   ctaLabel: {
     fontSize: 16,
     fontWeight: '600',

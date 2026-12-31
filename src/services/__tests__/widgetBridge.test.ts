@@ -250,7 +250,7 @@ describe('Widget bridge', () => {
   it('labels a second nest when the clutch is passed in', () => {
     const payload = buildWidgetPayload(petAt(baseEpoch), baseEpoch, { index: 1, count: 2 });
     expect(payload?.clutchLabel).toBe('Nest 2 of 2');
-    expect(payload?.frames[0]?.footer).toContain('Sing to me');
+    expect(payload?.frames[0]?.footer).toContain('Quiet at the nest');
   });
 
   it('writes the shared JSON payload and asks WidgetKit to reload every timeline', () => {

@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { hexToRgba, useNestPalette } from '@/constants/nest';
+import { BrushFill, PaperSheet, Wash } from '@/components/ink/FieldInk';
+import { useNestPalette } from '@/constants/nest';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTranslation } from '@/i18n';
 import { ImpactFeedbackStyle, triggerImpact } from '@/services/hapticFeedback';
@@ -21,21 +22,26 @@ export function PipTip() {
   if (!shouldShowAdoptionTip({ hasSeenWelcome, hasSeenAdoptionTip: hasSeenTip, blocked: false })) {
     return null;
   }
-  return <PipTipCard />;
+  return <AdoptionTipCard />;
 }
 
-function PipTipCard() {
+function AdoptionTipCard() {
+  const { t } = useTranslation();
+  const markSeen = usePreferencesStore((state) => state.markAdoptionTipSeen);
+  return <PipTipCard body={t('adoptionTip.body')} onDismiss={markSeen} />;
+}
+
+/** A single note from Pip. The caller decides when it shows and remembers that it was read. */
+export function PipTipCard({ body, onDismiss }: { body: string; onDismiss: () => void }) {
   const palette = useNestPalette();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const reduceMotion = useReduceMotion();
-  const markSeen = usePreferencesStore((state) => state.markAdoptionTipSeen);
-  const body = t('adoptionTip.body');
   const typed = useTypewriter(body, { instant: reduceMotion });
 
   const dismiss = () => {
     void triggerImpact(ImpactFeedbackStyle.Light);
-    markSeen();
+    onDismiss();
   };
 
   return (
@@ -44,9 +50,11 @@ function PipTipCard() {
       exiting={reduceMotion ? undefined : FadeOut.duration(180)}
       style={[
         styles.card,
-        { top: Math.max(insets.top, 12) + 104, backgroundColor: palette.surface, borderColor: hexToRgba(RIM, 0.55) },
+        { top: Math.max(insets.top, 12) + 104,  },
       ]}>
-      <View style={[styles.avatar, { backgroundColor: hexToRgba(RIM, 0.16) }]}>
+<PaperSheet seed={5} edge={RIM} />
+      <View style={[styles.avatar]}>
+<Wash color={RIM} seed={3} strength={1.5} />
         <Pip size={50} mood="wink" talking={!typed.done} reduceMotion={reduceMotion} accessibilityLabel={t('welcome.pipA11y')} />
       </View>
       <Pressable accessible={false} onPress={typed.done ? undefined : typed.finish} style={styles.copy}>
@@ -66,7 +74,8 @@ function PipTipCard() {
           accessibilityLabel={t('adoptionTip.ok')}
           onPress={dismiss}
           hitSlop={8}
-          style={({ pressed }) => [styles.ok, { backgroundColor: palette.action, opacity: pressed ? 0.85 : 1 }]}>
+          style={({ pressed }) => [styles.ok, { opacity: pressed ? 0.85 : 1 }]}>
+<BrushFill color={palette.action} />
           <Text maxFontSizeMultiplier={1.15} style={[styles.okLabel, { color: palette.actionText }]}>
             {t('adoptionTip.ok')}
           </Text>
@@ -86,20 +95,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-    borderWidth: 1.5,
-    borderRadius: 22,
     padding: 14,
     zIndex: 50,
     shadowColor: '#000000',
     shadowOpacity: 0.22,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
   },
   avatar: {
     width: 58,
     height: 58,
-    borderRadius: 29,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -125,7 +130,6 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     minHeight: 38,
     paddingHorizontal: 18,
-    borderRadius: 999,
     justifyContent: 'center',
   },
   okLabel: {

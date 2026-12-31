@@ -164,8 +164,8 @@ export const REARING_PROFILES: Record<SpeciesId, RearingProfile> = {
       { upToDay: Infinity, intervalHours: 16, foodKey: 'duck_feed_acorns' },
     ],
     hygieneTiers: [
+      // Swimming is the duckling's signature moment, see domain/rearing/moments.ts.
       { fromDay: 0, kind: 'fresh_water', intervalHours: 24 },
-      { fromDay: 7, kind: 'swim', intervalHours: 24 },
     ],
     reserveDepletionDays: 7,
     reserveRecoveryPerDay: 12,
@@ -194,8 +194,8 @@ export const REARING_PROFILES: Record<SpeciesId, RearingProfile> = {
       { upToDay: Infinity, intervalHours: 16, foodKey: 'duck_feed_greens' },
     ],
     hygieneTiers: [
+      // Swimming is the duckling's signature moment, see domain/rearing/moments.ts.
       { fromDay: 0, kind: 'fresh_water', intervalHours: 24 },
-      { fromDay: 7, kind: 'swim', intervalHours: 24 },
     ],
     reserveDepletionDays: 9,
     reserveRecoveryPerDay: 12,
@@ -253,7 +253,9 @@ export const REARING_PROFILES: Record<SpeciesId, RearingProfile> = {
       { upToDay: Infinity, intervalHours: 3 * 24, foodKey: 'fish_krill' },
     ],
     hygieneTiers: [
-      { fromDay: 0, kind: 'clean_ice', intervalHours: 2 * 24 },
+      // Wild ice needs no cleaning. Warmth comes from the parent's feet first and the group later.
+      { fromDay: 0, kind: 'warm_feet', intervalHours: 24 },
+      { fromDay: 50, kind: 'huddle', intervalHours: 2 * 24 },
     ],
     reserveDepletionDays: 20,
     reserveRecoveryPerDay: 8,

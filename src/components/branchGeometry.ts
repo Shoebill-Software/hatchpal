@@ -58,15 +58,13 @@ export function leafPath({ x, y }: BranchPoint, degrees: number, length: number)
 export type BranchGeometry = {
   /** Left and right limb, each drawn from its dial towards the middle. */
   limbs: [string, string];
-  /** The same limbs drawn from the middle outwards. */
-  limbsOutward: [string, string];
   tips: [string, string];
   sprouts: Sprout[];
   /** Middle of the left dial, the eye, and the right dial. */
   buds: [BranchPoint, BranchPoint, BranchPoint];
 };
 
-/** The living branch for a care row of `width`. Shared by the nest screen and the launch screen. */
+/** The living branch for a care row of `width`. The launch screen writes the app name on the same line. */
 export function branchGeometry(width: number, dialSize: number): BranchGeometry {
   const center = width / 2;
   const sideX = (width * SIDE_FLEX) / 2 / (SIDE_FLEX * 2 + PEEK_FLEX);
@@ -87,11 +85,9 @@ export function branchGeometry(width: number, dialSize: number): BranchGeometry 
   const flipped = (points: BranchPoint[]) => points.map(({ x, y }) => ({ x: width - x, y }));
   const draw = ([start, ...rest]: BranchPoint[]) =>
     `M ${start.x} ${start.y} ${rest.length === 3 ? 'C' : 'Q'} ${rest.map(({ x, y }) => `${x} ${y}`).join(' ')}`;
-  const outward = [...limb].reverse();
 
   return {
     limbs: [draw(limb), draw(flipped(limb))],
-    limbsOutward: [draw(outward), draw(flipped(outward))],
     tips: [draw(tip), draw(flipped(tip))],
     sprouts: [
       sprout(limb, 0.34, -1, 14),

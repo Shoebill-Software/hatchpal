@@ -6,6 +6,7 @@ import Svg, { Defs, Ellipse, G, RadialGradient, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { BrushFill, PaperSheet } from '@/components/ink/FieldInk';
 import { ChangeEggDialog } from '@/components/ChangeEggDialog';
 import { ClosedNest } from '@/components/ClosedNest';
 import { CradlePager } from '@/components/CradlePager';
@@ -21,7 +22,7 @@ import { SpotlightOverlay } from '@/components/tutorial/SpotlightOverlay';
 import { TutorialAnchor, TutorialAnchorProvider, useTutorialRemeasure } from '@/components/tutorial/TutorialAnchor';
 import { useNestTutorialTrigger } from '@/components/tutorial/useNestTutorialTrigger';
 import { NEST_ANCHOR, NEST_TUTORIAL_STEPS } from '@/constants/tutorial';
-import { useNestPalette } from '@/constants/nest';
+import { DARK_GLOW, useNestPalette } from '@/constants/nest';
 import { adjacentCradle, chooseCradleSlot, cradleAllowance, cradleOffer } from '@/domain/cradleCapacity';
 import { priceStringFor, SANCTUARY_PASS_PRODUCT_ID } from '@/domain/entitlements';
 import { getSpeciesConfig } from '@/data/species';
@@ -31,10 +32,12 @@ import { caredHeartRate, displayedVitality, readClimate } from '@/domain/climate
 import {
   activeWish,
   careLogOf,
+  eggDay,
   prefersDryNest,
   wishWindowEndsAt,
   wishWindowIndex,
 } from '@/domain/nestCare';
+import { callsFromEggOnDay, canTurnOnDay, eggLesson, hearsSong } from '@/domain/eggTraits';
 import { weatherAt } from '@/domain/nestWeather';
 import { resolveHatchEpoch } from '@/domain/timeEngine';
 import type { PetInstance, PetSnapshot, SpeciesConfig, SpeciesId } from '@/domain/types';
@@ -270,7 +273,13 @@ export default function NestScreen() {
         ) : (
           <View style={styles.flex} />
         )}
-        <SpotlightOverlay nickname={pet?.nickname ?? ''} canMist={species != null && !prefersDryNest(species)} />
+        <SpotlightOverlay
+          nickname={pet?.nickname ?? ''}
+          canMist={species != null && !prefersDryNest(species)}
+          canSing={species == null || hearsSong(species)}
+          species={species}
+          lesson={pet && species ? eggLesson(species, eggDay(pet, nowEpoch)) : undefined}
+        />
         <ChangeEggDialog
           visible={changeEggVisible}
           onKeepCurrent={() => setChangeEggVisible(false)}
@@ -278,7 +287,8 @@ export default function NestScreen() {
         />
         <Modal visible={passInvite} transparent animationType="fade" onRequestClose={() => setPassInvite(false)}>
           <View style={styles.inviteBackdrop}>
-            <View style={[styles.inviteCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+            <View style={[styles.inviteCard]}>
+<PaperSheet seed={6} />
               <Text style={[styles.inviteTitle, { color: palette.text }]}>
                 {t(hatchCount > 0 ? 'nest.passTitleThird' : 'nest.passTitle')}
               </Text>
@@ -291,8 +301,9 @@ export default function NestScreen() {
                 onPress={buyPass}
                 style={({ pressed }) => [
                   styles.inviteBuy,
-                  { backgroundColor: palette.action, opacity: buyingPass ? 0.6 : pressed ? 0.88 : 1 },
+                  { opacity: buyingPass ? 0.6 : pressed ? 0.88 : 1 },
                 ]}>
+<BrushFill color={palette.action} />
                 <Text style={[styles.inviteBuyLabel, { color: palette.actionText }]}>
                   {t('showcase.getPass', { price: passPrice })}
                 </Text>
@@ -422,8 +433,9 @@ function OccupiedNest({
           onPress={() => placeInSanctuary(pet.id, pet.nickname)}
           style={({ pressed }) => [
             styles.somberButton,
-            { backgroundColor: palette.action, opacity: pressed ? 0.86 : 1 },
+            { opacity: pressed ? 0.86 : 1 },
           ]}>
+<BrushFill color={palette.action} />
           <Text style={[styles.somberButtonLabel, { color: palette.actionText }]}>{t('nest.placeHatched')}</Text>
         </Pressable>
       </ScrollView>
@@ -432,6 +444,15 @@ function OccupiedNest({
   const eggScale = fitToStage(stageBox);
   const holdHint = t('nest.holdToCandle');
   const wish = activeWish(pet, species, nowEpoch);
+  const day = eggDay(pet, nowEpoch);
+  const canRoll = canTurnOnDay(species, day);
+  const gestureHint: TranslationKey = canRoll
+    ? 'nest.eggHintTurn'
+    : callsFromEggOnDay(species, day)
+      ? 'nest.eggHintCalls'
+      : hearsSong(species)
+        ? 'nest.eggGestureHint'
+        : 'nest.eggHintPlain';
 
   return (
     <ScrollView
@@ -514,17 +535,20 @@ function OccupiedNest({
                   temperatureStatus={climate.temperatureStatus}
                   humidityStatus={climate.humidityStatus}
                   heartRate={heartRate}
-                  warmPulse={care.warmPulse}
                   mistPulse={care.mistPulse}
                   cheerPulse={care.cheerPulse}
                   brooding={care.brooding}
                   onTap={care.onEggTap}
+                  onTurn={care.onTurn}
+                  turnLabel={t('nest.turnEgg')}
+                  turns={careLogOf(pet).turns}
+                  canRoll={canRoll}
                   fitScale={eggScale}
                   accessibilityLabel={eggLabel(
                     t('egg.a11y', { name: species.commonName, status: holdHint }),
                     describeClimate(climate, species, t)
                   )}
-                  accessibilityHint={t('nest.eggGestureHint')}
+                  accessibilityHint={t(gestureHint)}
                   candleLabel={t('nest.candleEgg')}
                   onCandle={() => router.push('/candling')}
                 />
@@ -616,7 +640,7 @@ function nestArtSize(scale: number): number {
 function NestBackdrop({ color, sweet, scale }: { color: string; sweet: boolean; scale: number }) {
   const dark = useColorScheme() === 'dark';
   const size = nestArtSize(scale);
-  const peak = 0.76 * (sweet ? 1 : 0.86) * (dark ? 1 : 0.58);
+  const peak = 0.76 * (sweet ? 1 : 0.86) * (dark ? DARK_GLOW : 0.58);
   const id = `nest-halo-${color.replace('#', '')}-${dark ? 'd' : 'l'}-${sweet ? '1' : '0'}`;
   const shadowId = `nest-shadow-${dark ? 'd' : 'l'}`;
 
@@ -764,7 +788,6 @@ const styles = StyleSheet.create({
     minHeight: 50,
     minWidth: 240,
     paddingHorizontal: Spacing.four,
-    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: Spacing.two,
@@ -784,8 +807,6 @@ const styles = StyleSheet.create({
   inviteCard: {
     width: '100%',
     maxWidth: 420,
-    borderRadius: 20,
-    borderWidth: 1,
     padding: Spacing.four,
     gap: Spacing.three,
   },
@@ -801,7 +822,6 @@ const styles = StyleSheet.create({
   },
   inviteBuy: {
     minHeight: 56,
-    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.three,

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import Animated, {
   Easing,
   FadeIn,
@@ -17,13 +16,21 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView, initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { ClipPath, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 
+import { DropGlyph, PeekGlyph, SunGlyph } from '@/components/ClimateControls';
+import { EGG_BOX } from '@/components/eggLayout';
+import { BrushFill, PaperSheet, useInk, Wash } from '@/components/ink/FieldInk';
+import { HeartGlyph } from '@/components/NestCareHud';
 import { NestStatusBar } from '@/components/NestStatusBar';
+import { SPECIES_FIGURES } from '@/components/rearing/figures/speciesFigures';
+import { SpeciesEggArt } from '@/components/SpeciesEggArt';
 import { Fonts } from '@/constants/theme';
-import { hexToRgba, useNestPalette } from '@/constants/nest';
+import { DARK_GLOW, useNestPalette } from '@/constants/nest';
 import type { PipMood } from '@/constants/tutorial';
 import { getSpeciesConfig } from '@/data/species';
+import type { SpeciesId } from '@/domain/types';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { useTranslation } from '@/i18n';
@@ -42,30 +49,18 @@ import { useTypewriter } from './useTypewriter';
 export type WelcomeMode = 'adopt' | 'meet' | 'close';
 
 const CRACK_TAPS = 3;
-const SHELL = '#FFF6E6';
-const SHELL_EDGE = '#D9C6A5';
-const SPECKLE = '#E6CFA8';
-const CRACK = '#8A6F4E';
+/** Pip hatches from the same silkie egg that lies in the nest. */
+const PIP_EGG = getSpeciesConfig('silkie_chicken');
 const EGG_W = 150;
-const EGG_H = 188;
+const EGG_H = (EGG_W * EGG_BOX.height) / EGG_BOX.width;
 const PIP_SIZE = 156;
+const HATCHLING_ART = 92;
 
-const EGG_WHOLE = 'M60 8 C30 8 14 56 14 86 C14 120 34 142 60 142 C86 142 106 120 106 86 C106 56 90 8 60 8 Z';
-const EGG_TOP =
-  'M14 86 C14 56 30 8 60 8 C90 8 106 56 106 86 L98 78 L88 88 L78 77 L68 89 L58 77 L48 88 L38 77 L28 88 L20 79 Z';
-const EGG_BOTTOM =
-  'M14 86 L20 79 L28 88 L38 77 L48 88 L58 77 L68 89 L78 77 L88 88 L98 78 L106 86 C106 120 86 142 60 142 C34 142 14 120 14 86 Z';
-const CRACKS = ['M66 30 L60 40 L67 48', 'M66 30 L60 40 L67 48 L58 58 L64 66 M60 40 L52 44'];
-const HIGHLIGHT = 'M44 30 C36 50 34 70 42 92';
-/** The lid and the cup meet here. Texture below this line belongs to the cup. */
-const SPLIT_Y = 86;
-const SPECKLES = [
-  { cx: 78, cy: 56, rx: 4, ry: 2.8 },
-  { cx: 50, cy: 104, rx: 3.4, ry: 2.4 },
-  { cx: 82, cy: 112, rx: 3, ry: 2 },
-] as const;
-
-type EggPart = 'whole' | 'top' | 'bottom';
+/** The jagged line where lid and cup part, in `EGG_BOX` units. */
+const BREAK = '0 92 L14 92 L21 85 L29 94 L39 83 L49 94 L59 83 L69 95 L79 83 L89 94 L99 84 L106 92 L120 92';
+const EGG_LID = `M${BREAK} L120 0 L0 0 Z`;
+const EGG_CUP = `M${BREAK} L120 160 L0 160 Z`;
+const CRACKS = ['M66 40 L60 50 L67 58', 'M66 40 L60 50 L67 58 L58 68 L64 76 M60 50 L52 54'];
 
 const FEATHERS = Array.from({ length: 12 }, (_, index) => ({
   angle: -Math.PI / 2 + ((index - 5.5) / 6) * Math.PI * 0.9,
@@ -271,8 +266,8 @@ export function WelcomeStage({
               <Feather key={index} feather={feather} progress={burst} />
             ))}
             {hatched ? (
-              <Animated.View pointerEvents="none" style={[styles.shellBack, eggStyle]}>
-                <EggSvg path={EGG_BOTTOM} clipId="pip-egg-cup" part="bottom" />
+              <Animated.View pointerEvents="none" style={[styles.cup, eggStyle]}>
+                <SpeciesEggArt species={PIP_EGG} width={EGG_W} height={EGG_H} part={EGG_CUP} />
               </Animated.View>
             ) : null}
             {hatched ? (
@@ -298,15 +293,13 @@ export function WelcomeStage({
               <Animated.View style={[styles.egg, eggStyle]}>
                 {hatched ? (
                   <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, lidStyle]}>
-                    <EggSvg path={EGG_TOP} clipId="pip-egg-lid" part="top" />
+                    <SpeciesEggArt species={PIP_EGG} width={EGG_W} height={EGG_H} shadow={false} part={EGG_LID} />
                   </Animated.View>
                 ) : (
-                  <EggSvg
-                    path={EGG_WHOLE}
-                    clipId="pip-egg-whole"
-                    part="whole"
-                    crack={taps > 0 ? CRACKS[Math.min(taps, CRACKS.length) - 1] : undefined}
-                  />
+                  <>
+                    <SpeciesEggArt species={PIP_EGG} width={EGG_W} height={EGG_H} />
+                    {taps > 0 ? <EggCrack d={CRACKS[Math.min(taps, CRACKS.length) - 1]} /> : null}
+                  </>
                 )}
               </Animated.View>
             </Pressable>
@@ -375,8 +368,11 @@ function SpeechBubble({
   return (
     <Animated.View
       entering={reduceMotion ? undefined : FadeInDown.duration(280)}
-      style={[styles.bubble, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-      <View style={[styles.bubbleTail, { backgroundColor: palette.surface, borderColor: palette.border }]} />
+      style={[styles.bubble]}>
+<PaperSheet seed={8} />
+      <Svg width={22} height={12} viewBox="0 0 22 12" style={styles.bubbleTail}>
+        <Path d="M1 12 C6 10 9 6 11 1 C13 6 16 10 21 12Z" fill={palette.surface} />
+      </Svg>
       <Pressable accessible={false} onPress={typed.done ? undefined : typed.finish}>
         <View>
           <Text maxFontSizeMultiplier={1.3} style={[styles.line, styles.ghost]} accessibilityElementsHidden>
@@ -410,8 +406,9 @@ function SpeechBubble({
           style={({ pressed }) => [
             styles.pill,
             isFinal ? styles.pillFinal : null,
-            { backgroundColor: palette.action, opacity: pressed ? 0.86 : 1 },
+            { opacity: pressed ? 0.86 : 1 },
           ]}>
+<BrushFill color={palette.action} />
           <Text maxFontSizeMultiplier={1.2} style={[styles.pillLabel, { color: palette.actionText }]}>
             {isFinal ? cta : t('welcome.next')}
           </Text>
@@ -424,59 +421,83 @@ function SpeechBubble({
 function SpeciesChips({ reduceMotion }: { reduceMotion: boolean }) {
   const palette = useNestPalette();
   const { t } = useTranslation();
-  const chips: { name: TranslationKey; id: string }[] = [
+  const chips: { name: TranslationKey; id: SpeciesId }[] = [
     { name: 'welcome.chick', id: 'silkie_chicken' },
     { name: 'welcome.gecko', id: 'leopard_gecko' },
     { name: 'welcome.croc', id: 'saltwater_crocodile' },
   ];
   return (
     <View style={[styles.extraSlot, styles.chips]}>
-      {chips.map((chip, index) => (
-        <Animated.View
-          key={chip.id}
-          entering={reduceMotion ? undefined : FadeInDown.delay(index * 90).duration(240)}
-          style={[styles.chip, { borderColor: palette.border, backgroundColor: hexToRgba('#E2A72E', 0.1) }]}>
-          <Text maxFontSizeMultiplier={1.2} style={[styles.chipLabel, { color: palette.text }]}>
-            {t('welcome.chip', { name: t(chip.name), days: getSpeciesConfig(chip.id).incubationDays })}
-          </Text>
-        </Animated.View>
-      ))}
+      {chips.map((chip, index) => {
+        const Hatchling = SPECIES_FIGURES[chip.id];
+        return (
+          <Animated.View
+            key={chip.id}
+            entering={reduceMotion ? undefined : FadeInDown.delay(index * 90).duration(240)}
+            style={styles.chip}>
+            <View style={styles.hatchling}>
+              <Wash color="#E2A72E" seed={index + 2} strength={1.3} />
+              <View style={styles.hatchlingArt}>
+                <Hatchling stage="juvenile" sex="female" condition="thriving" width={HATCHLING_ART} height={HATCHLING_ART} />
+              </View>
+            </View>
+            <Text maxFontSizeMultiplier={1.2} style={[styles.chipLabel, { color: palette.text }]}>
+              {t('welcome.chip', { name: t(chip.name), days: getSpeciesConfig(chip.id).incubationDays })}
+            </Text>
+          </Animated.View>
+        );
+      })}
     </View>
   );
 }
 
-const JOBS: { label: TranslationKey; symbol: SymbolViewProps['name']; glyph: string; color: string }[] = [
-  { label: 'welcome.icon.warmth', symbol: { ios: 'sun.max.fill', android: 'sunny', web: 'sunny' }, glyph: '☀', color: '#F2A33A' },
-  { label: 'welcome.icon.mist', symbol: { ios: 'drop.fill', android: 'water_drop', web: 'water_drop' }, glyph: '💧', color: '#5FA8CC' },
-  { label: 'welcome.icon.wishes', symbol: { ios: 'heart.fill', android: 'favorite', web: 'favorite' }, glyph: '♥', color: '#E07A8D' },
-  {
-    label: 'welcome.icon.candling',
-    symbol: { ios: 'eye.fill', android: 'visibility', web: 'visibility' },
-    glyph: '◉',
-    color: '#C9962E',
-  },
+type Job = 'warmth' | 'mist' | 'wishes' | 'candling';
+
+const JOBS: { job: Job; label: TranslationKey }[] = [
+  { job: 'warmth', label: 'welcome.icon.warmth' },
+  { job: 'mist', label: 'welcome.icon.mist' },
+  { job: 'wishes', label: 'welcome.icon.wishes' },
+  { job: 'candling', label: 'welcome.icon.candling' },
 ];
+
+/** The same drawings and inks as on the nest screen, so the tiles are recognised there. */
+function JobGlyph({ job, color }: { job: Job; color: string }) {
+  const palette = useNestPalette();
+  switch (job) {
+    case 'warmth':
+      return <SunGlyph color={color} />;
+    case 'mist':
+      return <DropGlyph color={color} disabled={false} />;
+    case 'wishes':
+      return <HeartGlyph color={color} size={29} />;
+    case 'candling':
+      return <PeekGlyph color={color} accent={palette.background} />;
+  }
+}
 
 function JobTiles({ reduceMotion }: { reduceMotion: boolean }) {
   const palette = useNestPalette();
+  const { dark, rose } = useInk();
   const { t } = useTranslation();
+  const inks: Record<Job, string> = {
+    warmth: dark ? '#FFC365' : '#A9550A',
+    mist: dark ? '#8BD6F5' : '#146B91',
+    wishes: rose,
+    candling: palette.action,
+  };
   return (
     <View style={[styles.extraSlot, styles.jobs]}>
-      {JOBS.map((job, index) => (
+      {JOBS.map(({ job, label }, index) => (
         <Animated.View
-          key={job.label}
+          key={job}
           entering={reduceMotion ? undefined : FadeInDown.delay(index * 80).duration(240)}
           style={styles.job}>
-          <View style={[styles.jobIcon, { backgroundColor: hexToRgba(job.color, 0.16) }]}>
-            <SymbolView
-              name={job.symbol}
-              size={20}
-              tintColor={job.color}
-              fallback={<Text style={{ color: job.color, fontSize: 16 }}>{job.glyph}</Text>}
-            />
+          <View style={styles.jobIcon}>
+            <Wash color={inks[job]} seed={index + 4} strength={1.6} />
+            <JobGlyph job={job} color={inks[job]} />
           </View>
           <Text maxFontSizeMultiplier={1.15} style={[styles.jobLabel, { color: palette.textMuted }]}>
-            {t(job.label)}
+            {t(label)}
           </Text>
         </Animated.View>
       ))}
@@ -484,44 +505,10 @@ function JobTiles({ reduceMotion }: { reduceMotion: boolean }) {
   );
 }
 
-function EggSvg({
-  path,
-  clipId,
-  part,
-  crack,
-}: {
-  path: string;
-  clipId: string;
-  part: EggPart;
-  crack?: string;
-}) {
-  const speckles = SPECKLES.filter((speckle) => {
-    if (part === 'top') {
-      return speckle.cy < SPLIT_Y;
-    }
-    if (part === 'bottom') {
-      return speckle.cy >= SPLIT_Y;
-    }
-    return true;
-  });
-
+function EggCrack({ d }: { d: string }) {
   return (
-    <Svg width={EGG_W} height={EGG_H} viewBox="0 0 120 150" style={StyleSheet.absoluteFill}>
-      <Defs>
-        <ClipPath id={clipId}>
-          <Path d={path} />
-        </ClipPath>
-      </Defs>
-      <Path d={path} fill={SHELL} stroke={SHELL_EDGE} strokeWidth={1.6} strokeLinejoin="round" />
-      <G clipPath={`url(#${clipId})`}>
-        {part === 'bottom' ? null : (
-          <Path d={HIGHLIGHT} stroke="#FFFFFF" strokeWidth={6} strokeLinecap="round" opacity={0.6} fill="none" />
-        )}
-        {speckles.map((speckle) => (
-          <Ellipse key={`${speckle.cx}-${speckle.cy}`} cx={speckle.cx} cy={speckle.cy} rx={speckle.rx} ry={speckle.ry} fill={SPECKLE} />
-        ))}
-      </G>
-      {crack ? <Path d={crack} stroke={CRACK} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
+    <Svg width={EGG_W} height={EGG_H} viewBox={`0 0 ${EGG_BOX.width} ${EGG_BOX.height}`} style={StyleSheet.absoluteFill}>
+      <Path d={d} stroke={PIP_EGG.egg.nest.crack} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </Svg>
   );
 }
@@ -543,13 +530,14 @@ function Feather({ feather, progress }: { feather: (typeof FEATHERS)[number]; pr
 }
 
 function Glow({ color }: { color: string }) {
+  const strength = useColorScheme() === 'dark' ? DARK_GLOW : 1;
   return (
     <View pointerEvents="none" style={styles.glow}>
       <Svg width={340} height={340}>
         <Defs>
           <RadialGradient id="welcome-glow" cx="170" cy="170" r="170" gradientUnits="userSpaceOnUse">
-            <Stop offset="0%" stopColor={color} stopOpacity={0.42} />
-            <Stop offset="60%" stopColor={color} stopOpacity={0.1} />
+            <Stop offset="0%" stopColor={color} stopOpacity={0.42 * strength} />
+            <Stop offset="60%" stopColor={color} stopOpacity={0.1 * strength} />
             <Stop offset="100%" stopColor={color} stopOpacity={0} />
           </RadialGradient>
         </Defs>
@@ -598,16 +586,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
   },
-  shellBack: {
+  /** In front of Pip, so he sits in it. */
+  cup: {
     position: 'absolute',
     bottom: 0,
     width: EGG_W,
     height: EGG_H,
-    zIndex: 1,
+    zIndex: 3,
   },
   pip: {
     position: 'absolute',
-    bottom: EGG_H * 0.32,
+    bottom: EGG_H * 0.27,
     width: PIP_SIZE,
     height: PIP_SIZE,
     zIndex: 2,
@@ -642,8 +631,6 @@ const styles = StyleSheet.create({
     marginTop: 24,
   },
   bubble: {
-    borderWidth: 1,
-    borderRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 18,
     paddingBottom: 14,
@@ -655,14 +642,8 @@ const styles = StyleSheet.create({
   bubbleTail: {
     position: 'absolute',
     top: -8,
-    alignSelf: 'center',
     left: '50%',
-    marginLeft: -8,
-    width: 16,
-    height: 16,
-    borderTopWidth: 1,
-    borderLeftWidth: 1,
-    transform: [{ rotate: '45deg' }],
+    marginLeft: 9,
   },
   line: {
     fontSize: 17,
@@ -683,17 +664,25 @@ const styles = StyleSheet.create({
   },
   chips: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 8,
-    alignContent: 'center',
   },
   chip: {
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    flex: 1,
+    alignItems: 'center',
+    gap: 6,
+  },
+  hatchling: {
+    alignSelf: 'stretch',
+    height: 76,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  /** The figures stand at y 192 of 220, so the frame hangs a little past the wash. */
+  hatchlingArt: {
+    marginBottom: -6,
   },
   chipLabel: {
+    textAlign: 'center',
     fontSize: 13,
     fontWeight: '600',
   },
@@ -707,9 +696,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   jobIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 58,
+    height: 52,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -741,7 +729,6 @@ const styles = StyleSheet.create({
     minHeight: 48,
     flexShrink: 1,
     paddingHorizontal: 24,
-    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -26,6 +26,8 @@ export type PreferencesState = {
   hasCompletedNestTutorial: boolean;
   /** Persisted. False until Pip's hatchery tip is dismissed. */
   hasSeenAdoptionTip: boolean;
+  /** Pip's note on the first visit to a hatchling: every species is raised differently. */
+  hasSeenRearingTip: boolean;
   /** Persisted. False only until the full launch film has started once. */
   hasSeenIntro: boolean;
 };
@@ -66,6 +68,7 @@ export type PreferencesStore = PreferencesState &
     /** Clears every tutorial flag so Pip starts over from the welcome. */
     replayTutorial: () => void;
     markAdoptionTipSeen: () => void;
+    markRearingTipSeen: () => void;
     markIntroSeen: () => void;
     signalTutorial: (action: TutorialAction, detail?: string) => void;
   };
@@ -79,6 +82,7 @@ export const DEFAULT_PREFERENCES: PreferencesState = {
   hasSeenWelcome: false,
   hasCompletedNestTutorial: false,
   hasSeenAdoptionTip: false,
+  hasSeenRearingTip: false,
   hasSeenIntro: false,
 };
 
@@ -118,6 +122,7 @@ export function sanitizePreferences(value: unknown): PreferencesState {
     hasSeenWelcome: flag(record.hasSeenWelcome, false),
     hasCompletedNestTutorial: flag(record.hasCompletedNestTutorial, false),
     hasSeenAdoptionTip: flag(record.hasSeenAdoptionTip, false),
+    hasSeenRearingTip: flag(record.hasSeenRearingTip, false),
     // Saves from before this flag belong to keepers who are past their first launch.
     hasSeenIntro: flag(record.hasSeenIntro, value != null),
   };
@@ -261,6 +266,7 @@ function createPreferencesSlice(initial: PreferencesState = DEFAULT_PREFERENCES)
         hasSeenWelcome: false,
         hasCompletedNestTutorial: false,
         hasSeenAdoptionTip: false,
+        hasSeenRearingTip: false,
         ...DEFAULT_TUTORIAL_SESSION,
       });
     },
@@ -269,6 +275,9 @@ function createPreferencesSlice(initial: PreferencesState = DEFAULT_PREFERENCES)
     },
     markAdoptionTipSeen: () => {
       set({ hasSeenAdoptionTip: true });
+    },
+    markRearingTipSeen: () => {
+      set({ hasSeenRearingTip: true });
     },
     signalTutorial: (action, detail) => {
       set((state) => {
@@ -296,6 +305,7 @@ function persistPreferences(storage: StateStorage, initial: PreferencesState = D
       hasSeenWelcome: state.hasSeenWelcome,
       hasCompletedNestTutorial: state.hasCompletedNestTutorial,
       hasSeenAdoptionTip: state.hasSeenAdoptionTip,
+      hasSeenRearingTip: state.hasSeenRearingTip,
       hasSeenIntro: state.hasSeenIntro,
     }),
     merge: (persistedState, currentState) => mergePreferencesState(persistedState, currentState),

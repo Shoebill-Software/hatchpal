@@ -9,6 +9,7 @@ import {
   requiresMoistureCare,
   warmNest,
 } from './climateEngine';
+import { callsFromEggOnDay, canTurnOnDay, hearsSong } from './eggTraits';
 import { hashString, mixSeed } from './seed';
 import {
   AFFINITY_KINDS,
@@ -27,8 +28,8 @@ import {
 /**
  * Hands-on nest care. Brooding is a press-and-hold that heats the nest live;
  * misting is a run of spritzes that soak in. Landing close to the species target
- * is a perfect result. Every few hours the egg may make a wish; granting it earns
- * a heart. The habits behind those results shape the hatchling's temperament.
+ * is a perfect result. Every few hours the keeper notices something about
+ * the egg; acting on it earns a heart. The habits behind those results shape the hatchling's temperament.
  */
 
 /** A release this close to the target counts as a perfect brood. */
@@ -68,6 +69,8 @@ export const WISH_AFFINITY: Record<WishKind, AffinityKind | null> = {
   lullaby: 'song',
   peek: 'curiosity',
   sweet_spot: null,
+  turn: null,
+  answer_call: 'song',
 };
 
 export function emptyCareLog(): NestCareLog {
@@ -166,23 +169,46 @@ export function wishWindowIndex(pet: Pick<PetInstance, 'laidAtEpoch'>, nowEpoch:
   return Math.max(0, Math.floor((nowEpoch - pet.laidAtEpoch) / WISH_WINDOW_MS));
 }
 
+export function eggDay(pet: Pick<PetInstance, 'laidAtEpoch'>, nowEpoch: number): number {
+  return Math.max(0, (nowEpoch - pet.laidAtEpoch) / (24 * 60 * 60 * 1000));
+}
+
 export function wishWindowEndsAt(pet: Pick<PetInstance, 'laidAtEpoch'>, index: number): number {
   return pet.laidAtEpoch + (Math.max(0, index) + 1) * WISH_WINDOW_MS;
 }
 
-function wishPool(species: Pick<SpeciesConfig, 'humidityTargetPct'>): readonly WishKind[] {
-  return prefersDryNest(species)
-    ? ['perfect_brood', 'lullaby', 'peek', 'sweet_spot']
-    : ['perfect_brood', 'perfect_mist', 'lullaby', 'peek', 'sweet_spot'];
+type WishSpecies = Pick<SpeciesConfig, 'id' | 'taxon' | 'humidityTargetPct' | 'incubationDays' | 'milestones'>;
+
+const WINDOWS_PER_DAY = (24 * 60 * 60 * 1000) / WISH_WINDOW_MS;
+
+/** What can be noticed about this egg at this point. Only things that are true for the species. */
+function wishPool(species: WishSpecies, index: number): readonly WishKind[] {
+  const day = index / WINDOWS_PER_DAY;
+  const pool: WishKind[] = ['perfect_brood'];
+  if (!prefersDryNest(species)) pool.push('perfect_mist');
+  if (hearsSong(species)) pool.push('lullaby');
+  // The whole window has to fit before the chick moves into the air cell.
+  if (canTurnOnDay(species, day + 1 / WINDOWS_PER_DAY)) pool.push('turn');
+  pool.push('peek', 'sweet_spot');
+  return pool;
 }
 
-function rawWish(seed: number, pool: readonly WishKind[], index: number): WishKind | null {
+function firstWish(species: WishSpecies): WishKind {
+  return hearsSong(species) ? 'lullaby' : 'peek';
+}
+
+function rawWish(seed: number, species: WishSpecies, index: number): WishKind | null {
   if (index <= 0) {
-    return 'lullaby';
+    return firstWish(species);
+  }
+  // Calls from the shell are short-lived and special, so every other window has one.
+  if (index % 2 === 0 && callsFromEggOnDay(species, index / WINDOWS_PER_DAY)) {
+    return 'answer_call';
   }
   if (mixSeed(seed, index * 2) % 100 >= WISH_CHANCE_PCT) {
     return null;
   }
+  const pool = wishPool(species, index);
   return pool[mixSeed(seed, index * 2 + 1) % pool.length] ?? null;
 }
 
@@ -190,34 +216,34 @@ const MAX_CHAINED_WINDOW = 4000;
 const wishChains = new Map<string, (WishKind | null)[]>();
 
 /**
- * The wish for a window, or null for a quiet window. The very first window always
- * asks for a lullaby, and a wish never repeats the previous window's kind.
+ * The wish for a window, or null for a quiet window. The very first window is
+ * always a lullaby for birds and a look inside for the rest, and a wish never repeats the previous window's kind.
  */
 export function wishForWindow(
   pet: Pick<PetInstance, 'id' | 'weatherSeed'>,
-  species: Pick<SpeciesConfig, 'humidityTargetPct'>,
+  species: WishSpecies,
   index: number
 ): WishKind | null {
   const window = Math.floor(index);
   if (!Number.isFinite(window) || window <= 0) {
-    return 'lullaby';
+    return firstWish(species);
   }
   const seed = typeof pet.weatherSeed === 'number' ? pet.weatherSeed : hashString(pet.id);
-  const pool = wishPool(species);
   if (window > MAX_CHAINED_WINDOW) {
-    return rawWish(seed, pool, window);
+    return rawWish(seed, species, window);
   }
-  const key = `${seed}:${pool.length}`;
+  const key = `${seed}:${species.id}`;
   let chain = wishChains.get(key);
   if (!chain) {
     if (wishChains.size >= 16) {
       wishChains.clear();
     }
-    chain = ['lullaby'];
+    chain = [firstWish(species)];
     wishChains.set(key, chain);
   }
   for (let next = chain.length; next <= window; next += 1) {
-    const raw = rawWish(seed, pool, next);
+    const raw = rawWish(seed, species, next);
+    const pool = wishPool(species, next);
     const previous = chain[next - 1] ?? null;
     chain.push(raw != null && raw === previous ? (pool[(pool.indexOf(raw) + 1) % pool.length] ?? raw) : raw);
   }
@@ -266,7 +292,7 @@ function grant(log: NestCareLog, wish: ActiveWish): NestCareLog {
 function wishSatisfied(
   wish: ActiveWish,
   event: CareEvent,
-  outcome: { brood?: BroodOutcome; mist?: MistOutcome },
+  outcome: Pick<CareResult, 'brood' | 'mist' | 'turn'>,
   inSweetSpot: boolean
 ): boolean {
   switch (wish.kind) {
@@ -278,6 +304,10 @@ function wishSatisfied(
       return event.kind === 'lullaby';
     case 'peek':
       return event.kind === 'peek';
+    case 'turn':
+      return event.kind === 'turn' && outcome.turn === 'turned';
+    case 'answer_call':
+      return event.kind === 'answer_call';
     case 'sweet_spot':
       return (event.kind === 'brood' || event.kind === 'mist_settled') && inSweetSpot;
   }
@@ -332,7 +362,28 @@ export function applyCareEvent(
       }
       break;
     }
+    case 'turn': {
+      if (!canTurnOnDay(species, eggDay(pet, nowEpoch))) {
+        result.turn = 'still';
+      } else if (log.turnedWindow === window) {
+        result.turn = 'rested';
+      } else {
+        result.turn = 'turned';
+        log = { ...log, turns: (log.turns ?? 0) + 1, turnedWindow: window };
+      }
+      break;
+    }
+    case 'answer_call': {
+      if (!callsFromEggOnDay(species, eggDay(pet, nowEpoch))) {
+        return { pet, result };
+      }
+      log = credit(log, 'song');
+      break;
+    }
     case 'lullaby': {
+      if (!hearsSong(species)) {
+        return { pet, result };
+      }
       log = credit(log, 'song');
       break;
     }
@@ -422,5 +473,6 @@ export function sanitizeCareLog(value: unknown): NestCareLog | undefined {
       curiosity: windowIndex(credited.curiosity),
     },
     spritzes: count(raw.spritzes),
+    ...(count(raw.turns) > 0 ? { turns: count(raw.turns), turnedWindow: windowIndex(raw.turnedWindow) } : {}),
   };
 }

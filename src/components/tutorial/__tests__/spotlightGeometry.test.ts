@@ -11,8 +11,9 @@ import { placeTutorialCard, sameTutorialRect, spotlightChrome, spotlightHole } f
 
 describe('nest tutorial geometry', () => {
   it('starts with hands-on care and ends on the actual Peek button', () => {
-    expect(NEST_TUTORIAL_STEP_COUNT).toBe(7);
+    expect(NEST_TUTORIAL_STEP_COUNT).toBe(8);
     expect(NEST_TUTORIAL_STEPS.map((step) => step.target)).toEqual([
+      'egg',
       'egg',
       'warm_control',
       'mist_control',
@@ -37,6 +38,7 @@ describe('nest tutorial geometry', () => {
   it('makes the player try the egg, the brood dial, and the mister by hand', () => {
     expect(NEST_TUTORIAL_STEPS.filter((step) => step.waitFor).map((step) => [step.id, step.waitFor])).toEqual([
       ['hello', 'egg_taps'],
+      ['species', 'egg_turn'],
       ['warmth', 'brood'],
       ['moisture', 'mist'],
     ]);
@@ -178,9 +180,11 @@ describe('nest tutorial geometry', () => {
   });
 
   it('does not wait on mist for a dry nest', () => {
-    expect(tutorialActionAvailable('mist', { canMist: false })).toBe(false);
-    expect(tutorialActionAvailable('mist', { canMist: true })).toBe(true);
-    expect(tutorialActionAvailable('brood', { canMist: false })).toBe(true);
-    expect(tutorialActionAvailable('egg_taps', { canMist: false })).toBe(true);
+    expect(tutorialActionAvailable('mist', { canMist: false, canTurn: false })).toBe(false);
+    expect(tutorialActionAvailable('mist', { canMist: true, canTurn: true })).toBe(true);
+    expect(tutorialActionAvailable('brood', { canMist: false, canTurn: false })).toBe(true);
+    expect(tutorialActionAvailable('egg_turn', { canMist: true, canTurn: false })).toBe(false);
+    expect(tutorialActionAvailable('egg_turn', { canMist: true, canTurn: true })).toBe(true);
+    expect(tutorialActionAvailable('egg_taps', { canMist: false, canTurn: false })).toBe(true);
   });
 });

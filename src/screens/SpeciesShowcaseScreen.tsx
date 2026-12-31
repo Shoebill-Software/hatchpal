@@ -19,6 +19,7 @@ import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { BrushFill, InkLoop, InkRule, Wash } from '@/components/ink/FieldInk';
 import { ADOPTION_ATMOSPHERE, useHatcheryPalette, type HatcheryPalette } from '@/components/adoptionAtmosphere';
 import { HatcheryWash } from '@/components/HatcheryStage';
 import { NestStatusBar } from '@/components/NestStatusBar';
@@ -246,8 +247,9 @@ function ShowcaseBody({
             hitSlop={8}
             style={({ pressed }) => [
               styles.back,
-              { backgroundColor: `rgba(${palette.veil}, 0.08)`, opacity: pressed ? 0.6 : 1 },
+              { opacity: pressed ? 0.6 : 1 },
             ]}>
+<Wash color={`rgb(${palette.veil})`} seed={5} />
             <SymbolView
               name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
               size={16}
@@ -328,7 +330,8 @@ function ShowcaseBody({
               stageHeight={Math.round(Math.min(224, Math.max(140, height * 0.23), frameWidth * 0.52))}
             />
             <FormCaption species={species} mode={mode} palette={palette} />
-            <View style={[styles.ledger, { backgroundColor: `rgba(${palette.veil}, 0.06)` }]}>
+            <View style={styles.ledger}>
+              <Wash color={`rgb(${palette.veil})`} seed={9} strength={0.8} />
               <LedgerFigure
                 value={hatchDays}
                 caption={t('showcase.ledgerHatch')}
@@ -379,11 +382,11 @@ function ShowcaseBody({
               style={({ pressed }) => [
                 styles.begin,
                 {
-                  backgroundColor: palette.amber,
                   opacity: pressed ? 0.88 : 1,
                   transform: [{ scale: pressed && !reduceMotion ? 0.985 : 1 }],
                 },
               ]}>
+<BrushFill color={palette.amber} />
               <Text
                 maxFontSizeMultiplier={1.15}
                 style={[styles.beginLabel, { color: palette.amberInk }]}>
@@ -410,11 +413,11 @@ function ShowcaseBody({
                   style={({ pressed }) => [
                     styles.begin,
                     {
-                      backgroundColor: palette.amber,
                       opacity: purchasing ? 0.6 : pressed ? 0.88 : 1,
                       transform: [{ scale: pressed && !reduceMotion ? 0.985 : 1 }],
                     },
                   ]}>
+<BrushFill color={palette.amber} />
                   <Text
                     maxFontSizeMultiplier={1.15}
                     style={[styles.beginLabel, { color: palette.amberInk }]}>
@@ -428,11 +431,9 @@ function ShowcaseBody({
                 onPress={() => buy(SANCTUARY_PASS_PRODUCT_ID)}
                 style={({ pressed }) => [
                   styles.begin,
-                  passPrimary
-                    ? { backgroundColor: palette.amber }
-                    : { borderWidth: 1, borderColor: `rgba(${palette.veil}, 0.22)` },
                   { opacity: purchasing ? 0.6 : pressed ? 0.88 : 1 },
                 ]}>
+{passPrimary ? <BrushFill color={palette.amber} /> : <InkLoop color={palette.quiet} />}
                 <Text
                   maxFontSizeMultiplier={1.15}
                   style={[styles.beginLabel, { color: passPrimary ? palette.amberInk : palette.ink }]}>
@@ -526,7 +527,7 @@ function FormToggle({
   ];
 
   return (
-    <View style={[styles.toggle, { backgroundColor: `rgba(${palette.veil}, 0.07)` }]}>
+    <View style={styles.toggle}>
       {options.map((option) => {
         const selected = mode === option.id;
         return (
@@ -537,8 +538,8 @@ function FormToggle({
             onPress={() => onChange(option.id)}
             style={[
               styles.toggleItem,
-              { backgroundColor: selected ? hexToRgba(accent, palette.scheme === 'dark' ? 0.24 : 0.14) : 'transparent' },
             ]}>
+            {selected ? <Wash color={accent} seed={option.id.length} strength={1.8} /> : null}
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -1010,13 +1011,12 @@ function NamingSheet({
             style={[
               styles.input,
               {
-                borderColor: nameError ? alarm : `rgba(${palette.veil}, 0.16)`,
-                backgroundColor: `rgba(${palette.veil}, 0.06)`,
                 color: palette.ink,
                 fontFamily: Fonts?.serif,
               },
             ]}
           />
+          <InkRule seed={3} color={nameError ? alarm : undefined} style={{ marginTop: -12 }} />
           {nameError ? (
             <Text maxFontSizeMultiplier={1.2} style={[styles.nameError, { color: alarm }]}>
               {nameError}
@@ -1028,11 +1028,11 @@ function NamingSheet({
             style={({ pressed }) => [
               styles.begin,
               {
-                backgroundColor: palette.amber,
                 opacity: pressed ? 0.88 : 1,
                 transform: [{ scale: pressed && !reduceMotion ? 0.985 : 1 }],
               },
             ]}>
+<BrushFill color={palette.amber} />
             <Text maxFontSizeMultiplier={1.15} style={[styles.beginLabel, { color: palette.amberInk }]}>
               {confirmLabel}
             </Text>
@@ -1101,7 +1101,6 @@ const styles = StyleSheet.create({
   back: {
     width: 40,
     height: 40,
-    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1134,14 +1133,12 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     maxWidth: '94%',
     padding: 3,
-    borderRadius: 999,
     marginTop: 14,
   },
   toggleItem: {
     flexShrink: 1,
     minHeight: 40,
     paddingHorizontal: 10,
-    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1242,7 +1239,6 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginHorizontal: 18,
     paddingVertical: 12,
-    borderRadius: 22,
   },
   ledgerItem: {
     flex: 1,
@@ -1364,7 +1360,6 @@ const styles = StyleSheet.create({
   },
   begin: {
     minHeight: 54,
-    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 18,
@@ -1437,8 +1432,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   input: {
-    borderWidth: 1,
-    borderRadius: 16,
     minHeight: 56,
     paddingHorizontal: 16,
     fontSize: 22,

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { InkRule, Wash } from '@/components/ink/FieldInk';
 import { hexToRgba, useNestPalette } from '@/constants/nest';
 import { Fonts, Spacing } from '@/constants/theme';
 import type { WeightMark, WeightSample } from '@/domain/milestones';
@@ -38,8 +39,10 @@ export function GrowthLog({
       <Text accessibilityRole="header" style={[styles.heading, { color: palette.text }]}>
         {t('journal.growthTitle')}
       </Text>
-      <View style={[styles.panel, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-        <View style={[styles.recorded, { backgroundColor: hexToRgba(palette.action, 0.07) }]}>
+      <InkRule seed={7} sprig />
+      <View style={styles.panel}>
+        <View style={styles.recorded}>
+          <Wash color={palette.action} seed={9} />
           <Text style={[styles.metricLabel, { color: palette.action }]}>{t('journal.recordedNow')}</Text>
           <Text style={[styles.recordedValue, { color: palette.text }]}>{recorded}</Text>
         </View>
@@ -48,19 +51,16 @@ export function GrowthLog({
           <Metric label={t('journal.adultPlateau')} value={massLabel(species.adultWeightGrams, t)} />
         </View>
 
-        <View style={[styles.rule, { backgroundColor: palette.border }]} />
+        <InkRule seed={3} />
         {isHatched && samples.length > 0 ? (
           <>
             <Text accessibilityRole="header" style={[styles.panelTitle, { color: palette.text }]}>{t('journal.weightLog')}</Text>
             <WeightCurve samples={samples} />
-            <View style={styles.marks}>
+            <View>
               {marks.map((mark, index) => (
-                <View
-                  key={`${mark.id}-${mark.epoch}`}
-                  style={[
-                    styles.markRow,
-                    index > 0 ? { borderTopColor: palette.border, borderTopWidth: StyleSheet.hairlineWidth } : null,
-                  ]}>
+                <View key={`${mark.id}-${mark.epoch}`}>
+                  {index > 0 ? <InkRule seed={index + 1} style={styles.markRule} /> : null}
+                  <View style={styles.markRow}>
                   <View style={styles.markCopy}>
                     <Text style={[styles.markTitle, { color: palette.text, fontFamily: Fonts?.serif }]}>
                       {mark.title}
@@ -70,6 +70,7 @@ export function GrowthLog({
                   <Text style={[styles.markMass, { color: palette.text, fontFamily: Fonts?.serif }]}>
                     {massLabel(mark.grams, t)}
                   </Text>
+                  </View>
                 </View>
               ))}
             </View>
@@ -231,9 +232,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   panel: {
-    borderWidth: 1,
-    borderRadius: 22,
-    padding: Spacing.three,
     gap: Spacing.three,
   },
   recorded: {
@@ -243,8 +241,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     columnGap: Spacing.two,
     rowGap: Spacing.one,
-    padding: 12,
-    borderRadius: 14,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
   },
   recordedValue: {
     fontFamily: Fonts?.serif,
@@ -272,8 +270,8 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     fontWeight: '600',
   },
-  rule: {
-    height: StyleSheet.hairlineWidth,
+  markRule: {
+    height: 10,
   },
   panelTitle: {
     fontSize: 18,
@@ -281,17 +279,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontFamily: Fonts?.serif,
   },
-  marks: {
-    marginHorizontal: -Spacing.three,
-  },
   markRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 10,
+    paddingVertical: 8,
   },
   markCopy: {
     flexGrow: 1,

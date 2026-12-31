@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { BrushFill, InkLoop, Wash } from '@/components/ink/FieldInk';
 import { RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
 import { SpeciesEggArt } from '@/components/SpeciesEggArt';
 import { hexToRgba, useNestPalette } from '@/constants/nest';
@@ -83,13 +84,8 @@ export function SpeciesRewardCelebration({
           </Text>
 
           <View
-            style={[
-              styles.frame,
-              {
-                borderColor: '#D6A64A',
-                backgroundColor: hexToRgba('#D6A64A', 0.1),
-              },
-            ]}>
+            style={styles.frame}>
+            <InkLoop color="#D6A64A" seed={5} fill={hexToRgba('#D6A64A', 0.1)} />
             {kind === 'species_hatched' ? (
               <SpeciesEggArt species={baseSpecies} width={112} height={140} />
             ) : (
@@ -130,11 +126,14 @@ export function SpeciesRewardCelebration({
                       style={({ pressed }) => [
                         styles.tile,
                         {
-                          backgroundColor: active ? hexToRgba(palette.action, 0.14) : palette.surface,
-                          borderColor: active ? palette.action : palette.border,
                           opacity: pressed ? 0.8 : 1,
                         },
                       ]}>
+                      {active ? (
+                        <InkLoop color={palette.action} fill={hexToRgba(palette.action, 0.12)} />
+                      ) : (
+                        <Wash color={palette.secondaryAction} seed={item.id.length} />
+                      )}
                       <DecorationBadge decoration={item} />
                       <Text style={[styles.tileLabel, { color: palette.text }]}>{t(labelKey)}</Text>
                     </Pressable>
@@ -151,8 +150,9 @@ export function SpeciesRewardCelebration({
             onPress={handleConfirm}
             style={({ pressed }) => [
               styles.cta,
-              { backgroundColor: palette.action, opacity: disabled ? 0.45 : pressed ? 0.88 : 1 },
+              { opacity: disabled ? 0.45 : pressed ? 0.88 : 1 },
             ]}>
+<BrushFill color={palette.action} />
             <Text style={[styles.ctaLabel, { color: palette.actionText }]}>
               {t(kind === 'species_hatched' ? 'rearing.beginRearing' : 'speciesReward.claim')}
             </Text>
@@ -205,8 +205,6 @@ const styles = StyleSheet.create({
   frame: {
     width: 196,
     height: 196,
-    borderRadius: 98,
-    borderWidth: 3,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -232,8 +230,6 @@ const styles = StyleSheet.create({
   tile: {
     flexGrow: 1,
     flexBasis: '45%',
-    borderWidth: 1.5,
-    borderRadius: 16,
     padding: 12,
     alignItems: 'center',
     gap: 6,
@@ -246,7 +242,6 @@ const styles = StyleSheet.create({
   cta: {
     minHeight: 52,
     minWidth: 240,
-    borderRadius: 26,
     paddingHorizontal: Spacing.four,
     alignItems: 'center',
     justifyContent: 'center',

@@ -132,7 +132,7 @@ export function sanitizeRearingRecord(value: unknown): RearingRecord | null {
     for (const item of raw.careLog.slice(0, 60)) {
       if (!item || typeof item !== 'object') continue;
       const e = item as Record<string, unknown>;
-      if (e.action !== 'feed' && e.action !== 'hygiene' && e.action !== 'observe') continue;
+      if (e.action !== 'feed' && e.action !== 'hygiene' && e.action !== 'observe' && e.action !== 'moment') continue;
       careLog.push({
         action: e.action,
         epoch: finite(e.epoch, settledEpoch),
@@ -170,6 +170,9 @@ export function sanitizeRearingRecord(value: unknown): RearingRecord | null {
               : {}),
             ...(typeof (raw.lastCare as Record<string, unknown>).observe === 'number'
               ? { observe: (raw.lastCare as Record<string, number>).observe }
+              : {}),
+            ...(typeof (raw.lastCare as Record<string, unknown>).moment === 'number'
+              ? { moment: (raw.lastCare as Record<string, number>).moment }
               : {}),
           }
         : {},

@@ -32,7 +32,7 @@
         "UILaunchStoryboardName": "LaunchScreen",
         "UILaunchScreen": {
           "UIColorName": "LaunchBackground",
-          "UIImageName": "LaunchFilmStill",
+          "UIImageName": "LaunchMeadow",
           "UIImageRespectsSafeAreaInsets": false
         }
       },
@@ -59,6 +59,7 @@
       "expo-router",
       "@bacons/apple-targets",
       "./plugins/withRemovePushEntitlement",
+      "./plugins/withLaunchImage",
       "expo-video",
       [
         "expo-notifications",

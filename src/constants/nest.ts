@@ -60,3 +60,6 @@ export function hexToRgba(hex: string, alpha: number): string {
   const blue = Number.parseInt(normalized.slice(4, 6), 16);
   return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
 }
+
+/** Light behind an egg reads much stronger on the dark background, so every glow is held back by this much there. */
+export const DARK_GLOW = 0.72;

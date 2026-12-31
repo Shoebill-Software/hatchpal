@@ -105,8 +105,8 @@ describe('App dictionaries', () => {
     expect(translate('tutorial.candle.body', { percent: 10 })).toContain('10%');
     expect(translate('tutorial.candle.body')).not.toMatch(/switch|slide/i);
     expect(translate('tutorial.hello.title', { name: 'Pebble' })).toBe('Meet Pebble!');
-    expect(translate('tutorial.mist.dryNest')).toContain('dry nest');
-    expect(translate('care.wishGranted', { hearts: 3 })).toBe('Wish granted! ♥ 3');
+    expect(translate('tutorial.mist.dryNest')).toContain('stays dry');
+    expect(translate('care.wishGranted', { hearts: 3 })).toBe('Well noticed! ♥ 3');
     expect(translate('care.brood.perfect', { temp: '37.5' })).toBe('Perfect brood! Right on 37.5°.');
     expect(translate('care.brood.cozy')).toContain('perfect brood');
     expect(translate('care.brood.toasty')).toContain('cools off');
@@ -126,16 +126,16 @@ describe('App dictionaries', () => {
     expect(translate('weather.a11y', { weather: 'Cold snap', effect: 'Heat fades faster' })).toBe(
       "Today's nest weather: Cold snap. Heat fades faster."
     );
-    expect(translate('hearts.a11y', { count: 2 })).toBe('2 hearts from granted wishes');
-    expect(translate('wish.perfect_brood', { temp: '37.5' })).toBe('Brood me to exactly 37.5°?');
-    expect(translate('wish.perfect_mist', { humidity: 60 })).toBe('A perfect mist to 60%, please!');
-    expect(translate('wish.lullaby')).toBe('Sing to me! Tap my shell 3 times.');
+    expect(translate('hearts.a11y', { count: 2 })).toBe('2 hearts for things you noticed');
+    expect(translate('wish.perfect_brood', { temp: '37.5' })).toBe('The shell is slowly losing warmth. Warm it to exactly 37.5°.');
+    expect(translate('wish.perfect_mist', { humidity: 60 })).toBe('The nest is drying out. Mist it to 60%.');
+    expect(translate('wish.lullaby')).toBe('It is very quiet around the nest. Sing: tap the shell 3 times.');
     expect(translate('wish.peek')).toContain('peek inside');
     expect(translate('wish.sweet_spot')).toContain('green');
     expect(translate('wish.hoursCompact', { count: 6 })).toBe('6h');
     expect(translate('wish.minutesCompact', { count: 12 })).toBe('12m');
-    expect(translate('wish.a11y', { wish: 'Sing to me!', time: '6 hours' })).toBe(
-      'Your egg wishes: Sing to me! 6 hours left.'
+    expect(translate('wish.a11y', { wish: 'It is quiet.', time: '6 hours' })).toBe(
+      'You notice: It is quiet. 6 hours left.'
     );
     expect(translate('nest.eggGestureHint')).toContain('lullaby');
     expect(translate('nest.emptyEyebrow')).toBe('Open cradle');
@@ -151,8 +151,8 @@ describe('App dictionaries', () => {
     expect(translate('widget.clockPaused')).toBe('Biological clock paused');
     expect(translate('widget.temper.chilly')).toBe('A shiver');
     expect(translate('widget.temper.strike')).toBe('On strike');
-    expect(translate('widget.wish.lullaby')).toBe('Sing to me');
-    expect(translate('widget.wish.peek')).toBe('Peek inside');
+    expect(translate('widget.wish.lullaby')).toBe('Quiet at the nest');
+    expect(translate('widget.wish.peek')).toBe('A new shadow');
     expect(translate('widget.clutch', { index: 2, count: 3 })).toBe('Nest 2 of 3');
   });
 

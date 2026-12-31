@@ -13,8 +13,6 @@ export const REARING_TOP_BAR_FONT_SCALE = 1.3;
 export const rearingStage = StyleSheet.create({
   card: {
     height: REARING_STAGE_HEIGHT,
-    borderRadius: 28,
-    borderWidth: 1,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'flex-end',

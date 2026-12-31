@@ -4,6 +4,7 @@ import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'reac
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrushFill, InkLoop, Wash } from '@/components/ink/FieldInk';
 import { fitSilhouette, GrowthSilhouette } from '@/components/GrowthSilhouette';
 import { useSettings } from '@/components/SettingsMenu';
 import { Pip } from '@/components/tutorial/Pip';
@@ -160,11 +161,14 @@ function Celebration({ pet, onClose }: { pet: PetInstance; onClose: () => void }
                   style={({ pressed }) => [
                     styles.tile,
                     {
-                      backgroundColor: active ? hexToRgba(palette.action, 0.14) : palette.surface,
-                      borderColor: active ? palette.action : palette.border,
                       opacity: pressed ? 0.75 : 1,
                     },
                   ]}>
+                      {active ? (
+                        <InkLoop color={palette.action} fill={hexToRgba(palette.action, 0.12)} />
+                      ) : (
+                        <Wash color={palette.secondaryAction} seed={id.length} />
+                      )}
                   <View style={styles.figure}>
                     <GrowthSilhouette
                       speciesId={id}
@@ -193,8 +197,9 @@ function Celebration({ pet, onClose }: { pet: PetInstance; onClose: () => void }
           onPress={confirm}
           style={({ pressed }) => [
             styles.cta,
-            { backgroundColor: palette.action, opacity: disabled ? 0.45 : pressed ? 0.86 : 1 },
+            { opacity: disabled ? 0.45 : pressed ? 0.86 : 1 },
           ]}>
+<BrushFill color={palette.action} />
           <Text maxFontSizeMultiplier={1.3} style={[styles.ctaLabel, { color: palette.actionText }]}>
             {cta}
           </Text>
@@ -224,8 +229,6 @@ const styles = StyleSheet.create({
   tile: {
     flexGrow: 1,
     flexBasis: '45%',
-    borderWidth: 1.5,
-    borderRadius: 20,
     padding: 10,
     alignItems: 'center',
     gap: 6,
@@ -233,6 +236,6 @@ const styles = StyleSheet.create({
   figure: { height: 58, alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
   dock: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 10 },
-  cta: { minHeight: 54, borderRadius: 27, paddingHorizontal: 18, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  cta: { minHeight: 54, paddingHorizontal: 18, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
   ctaLabel: { fontSize: 16, fontWeight: '700', textAlign: 'center' },
 });

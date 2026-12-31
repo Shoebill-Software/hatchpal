@@ -235,6 +235,10 @@ export interface NestCareLog {
   creditedWindows: Record<AffinityKind, number>;
   /** Lifetime spritz count. Drives the deterministic spritz strength sequence. */
   spritzes: number;
+  /** How often the egg was rolled. An odd count means it rests on its other side. */
+  turns?: number;
+  /** Last wish window in which the egg was rolled. */
+  turnedWindow?: number;
 }
 
 export type Temperament = 'sunny' | 'dewy' | 'songful' | 'curious' | 'easygoing';
@@ -292,16 +296,21 @@ export type PetInteractionKind = 'warm_nest' | 'mist_nest';
 
 export type BroodOutcome = 'perfect' | 'cozy' | 'toasty' | 'chilly';
 
+/** `rested`: it was rolled a short while ago. `still`: this egg must not be rolled, or no longer. */
+export type TurnOutcome = 'turned' | 'rested' | 'still';
+
 export type MistOutcome = 'perfect' | 'dewy' | 'soggy' | 'dry';
 
-export type WishKind = 'perfect_brood' | 'perfect_mist' | 'lullaby' | 'peek' | 'sweet_spot';
+export type WishKind = 'perfect_brood' | 'perfect_mist' | 'lullaby' | 'peek' | 'sweet_spot' | 'turn' | 'answer_call';
 
 export type CareEvent =
   | { kind: 'brood'; startCelsius: number; celsius: number }
   | { kind: 'spritz' }
   | { kind: 'mist_settled'; startPct: number }
   | { kind: 'lullaby' }
-  | { kind: 'peek' };
+  | { kind: 'peek' }
+  | { kind: 'turn' }
+  | { kind: 'answer_call' };
 
 export interface CareResult {
   /** Wish granted by this event, if any. */
@@ -310,6 +319,7 @@ export interface CareResult {
   credited?: AffinityKind;
   brood?: BroodOutcome;
   mist?: MistOutcome;
+  turn?: TurnOutcome;
   /** Humidity added by a spritz, in percentage points. */
   addedPct?: number;
 }

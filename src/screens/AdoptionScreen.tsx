@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrushFill, Wash } from '@/components/ink/FieldInk';
 import { ADOPTION_ATMOSPHERE, useHatcheryPalette } from '@/components/adoptionAtmosphere';
 import { BrowseCompanionsSheet } from '@/components/BrowseCompanionsSheet';
 import { ClutchRail } from '@/components/ClutchRail';
@@ -149,8 +150,9 @@ export default function AdoptionScreen() {
                 hitSlop={8}
                 style={({ pressed }) => [
                   styles.close,
-                  { opacity: pressed ? 0.6 : 1, backgroundColor: `rgba(${palette.veil}, 0.08)` },
+                  { opacity: pressed ? 0.6 : 1,  },
                 ]}>
+<Wash color={`rgb(${palette.veil})`} seed={5} />
                 <Text style={[styles.closeGlyph, { color: palette.ink }]}>×</Text>
               </Pressable>
             </View>
@@ -243,11 +245,11 @@ export default function AdoptionScreen() {
             style={({ pressed }) => [
               styles.study,
               {
-                backgroundColor: palette.amber,
                 opacity: pressed ? 0.88 : 1,
                 transform: [{ scale: pressed && !reduceMotion ? 0.985 : 1 }],
               },
             ]}>
+            <BrushFill color={palette.amber} />
             <Text maxFontSizeMultiplier={1.15} style={[styles.studyLabel, { color: palette.amberInk }]}>
               {t('adoption.study')}
             </Text>
@@ -435,7 +437,6 @@ const styles = StyleSheet.create({
   close: {
     width: 40,
     height: 40,
-    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -529,7 +530,6 @@ const styles = StyleSheet.create({
     minHeight: 54,
     paddingHorizontal: 18,
     paddingVertical: 8,
-    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },

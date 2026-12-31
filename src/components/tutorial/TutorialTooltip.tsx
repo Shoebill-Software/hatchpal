@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrushFill, InkLoop, PaperSheet, Wash } from '@/components/ink/FieldInk';
 import { SPOTLIGHT_MOVE_MS, type NestTutorialStep, type PipMood } from '@/constants/tutorial';
 import { Fonts } from '@/constants/theme';
 import { hexToRgba, useNestPalette } from '@/constants/nest';
@@ -127,13 +128,15 @@ export function TutorialTooltip({
           setCardHeight((current) => (current == null || Math.abs(current - height) > 0.5 ? height : current));
         }
       }}
-      style={[styles.card, position, { maxHeight, backgroundColor: palette.surface, borderColor: hexToRgba(step.rim, 0.55) }]}>
+      style={[styles.card, position, { maxHeight,  }]}>
+<PaperSheet seed={7} edge={step.rim} />
       {placement.showCaret ? (
         <Caret placement={placement.placement} left={placement.caretLeft} fill={palette.surface} border={hexToRgba(step.rim, 0.55)} />
       ) : null}
       <ScrollView key={step.id} style={{ flexShrink: 1 }} contentContainerStyle={styles.content}>
         <View style={styles.speaker}>
-          {!compact && <View style={[styles.avatar, { backgroundColor: hexToRgba(step.rim, 0.16) }]}>
+          {!compact && <View style={[styles.avatar]}>
+<Wash color={step.rim} seed={3} strength={1.5} />
             <Pip
               size={62}
               mood={mood}
@@ -178,8 +181,9 @@ export function TutorialTooltip({
             onPress={advance}
             style={({ pressed }) => [
               styles.pill,
-              { backgroundColor: palette.action, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
+              { opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
             ]}>
+<BrushFill color={palette.action} />
             <Text maxFontSizeMultiplier={1.2} style={[styles.pillLabel, { color: palette.actionText }]}>
               {nextLabel}
             </Text>
@@ -222,7 +226,8 @@ function YourTurn({
       pointerEvents="none"
       accessible
       accessibilityLabel={t('tutorial.tryIt')}
-      style={[styles.turn, { borderColor: tint, backgroundColor: hexToRgba(tint, 0.14) }, style]}>
+      style={[styles.turn, style]}>
+<InkLoop color={tint} fill={hexToRgba(tint, 0.14)} />
       <Text maxFontSizeMultiplier={1.2} style={[styles.turnLabel, { color: palette.text }]}>
         {t('tutorial.tryIt')}
       </Text>
@@ -276,14 +281,11 @@ function Caret({
 const styles = StyleSheet.create({
   card: {
     position: 'absolute',
-    borderWidth: 1.5,
-    borderRadius: 24,
     overflow: 'visible',
     shadowColor: '#000000',
     shadowOpacity: 0.3,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 10 },
-    elevation: 12,
   },
   content: {
     paddingHorizontal: 16,
@@ -297,7 +299,6 @@ const styles = StyleSheet.create({
   avatar: {
     width: 70,
     height: 70,
-    borderRadius: 35,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -336,7 +337,6 @@ const styles = StyleSheet.create({
     minHeight: 48,
     flexShrink: 1,
     paddingHorizontal: 14,
-    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -349,8 +349,6 @@ const styles = StyleSheet.create({
   turn: {
     minHeight: 44,
     paddingHorizontal: 10,
-    borderRadius: 999,
-    borderWidth: 1.5,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,

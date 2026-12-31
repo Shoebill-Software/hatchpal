@@ -69,7 +69,7 @@ const LIGHT: CradlePalette = {
 
 const DARK: CradlePalette = {
   scheme: 'dark',
-  glow: ['rgba(231, 164, 86, 0.5)', 'rgba(196, 112, 48, 0)'],
+  glow: ['rgba(231, 164, 86, 0.36)', 'rgba(196, 112, 48, 0)'],
   shadow: '#000000',
   shadowStrength: 0.55,
   moteCore: '#FFF1D4',

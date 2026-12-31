@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BrushFill } from '@/components/ink/FieldInk';
 import { useNestPalette } from '@/constants/nest';
 import { Fonts } from '@/constants/theme';
 import { useTranslation } from '@/i18n';
@@ -23,7 +24,8 @@ export default function NotFoundScreen() {
         onPress={() => {
           router.replace('/');
         }}
-        style={({ pressed }) => [styles.primary, { backgroundColor: palette.action, opacity: pressed ? 0.88 : 1 }]}>
+        style={({ pressed }) => [styles.primary, { opacity: pressed ? 0.88 : 1 }]}>
+<BrushFill color={palette.action} />
         <Text style={[styles.primaryLabel, { color: palette.actionText }]}>{t('recovery.home')}</Text>
       </Pressable>
     </View>
@@ -54,7 +56,6 @@ const styles = StyleSheet.create({
     minHeight: 52,
     minWidth: 220,
     paddingHorizontal: 24,
-    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },

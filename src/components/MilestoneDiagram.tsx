@@ -1,4 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { Path } from 'react-native-svg';
+
+import { InkLayer, useInk, Wash } from '@/components/ink/FieldInk';
+import { leafPath } from '@/components/branchGeometry';
 
 import { hexToRgba, useNestPalette } from '@/constants/nest';
 import { Fonts } from '@/constants/theme';
@@ -41,6 +45,7 @@ const PHASE_LABEL: Record<DevelopmentStage, TranslationKey> = {
  */
 export function MilestoneDiagram({ stage, duringIncubation }: MilestoneDiagramProps) {
   const palette = useNestPalette();
+  const ink = useInk();
   const { t } = useTranslation();
   const phases = duringIncubation ? INCUBATION_PHASES : GROWTH_PHASES;
   const activeIndex = Math.max(0, phases.indexOf(stage));
@@ -70,38 +75,42 @@ export function MilestoneDiagram({ stage, duringIncubation }: MilestoneDiagramPr
         return (
           <View key={phase} style={styles.row}>
             <View style={styles.track}>
-              <View
-                style={[
-                  styles.node,
-                  current && styles.nodeCurrent,
-                  {
-                    backgroundColor: nodeFill,
-                    borderColor: current ? palette.action : 'transparent',
-                  },
-                ]}
-              />
-              {!isLast ? (
-                <View
-                  style={[
-                    styles.stem,
-                    {
-                      backgroundColor: past || current
-                        ? hexToRgba(palette.optimal, past ? 0.55 : 0.35)
-                        : hexToRgba(palette.textMuted, 0.18),
-                    },
-                  ]}
-                />
-              ) : null}
+              <InkLayer>
+                {(width, height) => {
+                  const x = width / 2;
+                  const y = 21;
+                  return (
+                    <>
+                      {!isLast ? (
+                        <Path
+                          d={`M ${x} ${y + 9} C ${x + (index % 2 ? -4 : 4)} ${y + 18} ${x} ${height - 6} ${x} ${height}`}
+                          stroke={past || current ? ink.bark : hexToRgba(palette.textMuted, 0.4)}
+                          strokeWidth={past ? 2 : 1.5}
+                          strokeDasharray={past ? undefined : [2, 5]}
+                          strokeLinecap="round"
+                          fill="none"
+                        />
+                      ) : null}
+                      {past ? (
+                        <Path d={leafPath({ x: x - 5, y: y + 5 }, -48, 15)} fill={nodeFill} fillOpacity={0.6} stroke={nodeFill} strokeWidth={1.3} />
+                      ) : (
+                        <Path
+                          d={`M ${x} ${y - 8} C ${x + 6} ${y - 5} ${x + 7} ${y + 6} ${x} ${y + 6.5} C ${x - 7} ${y + 6} ${x - 6} ${y - 5} ${x} ${y - 8}Z`}
+                          fill={current ? nodeFill : 'none'}
+                          stroke={current ? nodeFill : hexToRgba(palette.textMuted, 0.6)}
+                          strokeWidth={1.5}
+                        />
+                      )}
+                    </>
+                  );
+                }}
+              </InkLayer>
             </View>
             <View
               style={[
                 styles.copy,
-                current && {
-                  backgroundColor: hexToRgba(palette.action, 0.1),
-                  borderColor: hexToRgba(palette.action, 0.28),
-                },
-                !current && styles.copyQuiet,
               ]}>
+              {current ? <Wash color={palette.action} seed={index + 2} strength={1.2} /> : null}
               <Text
                 maxFontSizeMultiplier={1.15}
                 style={[
@@ -156,27 +165,6 @@ const styles = StyleSheet.create({
     width: 22,
     alignItems: 'center',
   },
-  node: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    marginTop: 14,
-    borderWidth: 0,
-  },
-  nodeCurrent: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    marginTop: 12,
-    borderWidth: 3,
-  },
-  stem: {
-    flex: 1,
-    width: 2,
-    marginTop: 4,
-    marginBottom: 2,
-    borderRadius: 1,
-  },
   copy: {
     flex: 1,
     flexDirection: 'row',
@@ -185,13 +173,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'transparent',
     marginBottom: 6,
-  },
-  copyQuiet: {
-    backgroundColor: 'transparent',
   },
   index: {
     fontSize: 12,

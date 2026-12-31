@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrushFill, InkLoop, InkRule, PaperSheet } from '@/components/ink/FieldInk';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { LanguageOptions } from '@/components/language-choice';
 import { useNestPalette, type NestPaletteTokens } from '@/constants/nest';
@@ -282,8 +283,9 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 onPress={replayTutorial}
                 style={({ pressed }) => [
                   styles.replayButton,
-                  { borderColor: palette.action, opacity: pressed ? 0.82 : 1 },
+                  { opacity: pressed ? 0.82 : 1 },
                 ]}>
+<InkLoop color={palette.action} />
                 <Text style={[styles.replayLabel, { color: palette.action }]}>{t('settings.replayTutorial')}</Text>
               </Pressable>
             </Section>
@@ -362,21 +364,18 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 style={({ pressed }) => [
                   styles.replayButton,
                   {
-                    borderColor: palette.action,
                     opacity: restoring ? 0.55 : pressed ? 0.82 : 1,
                   },
                 ]}>
+<InkLoop color={palette.action} seed={9} />
                 <Text style={[styles.replayLabel, { color: palette.action }]}>{t('settings.restorePurchases')}</Text>
               </Pressable>
             </Section>
 
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, { color: palette.warning }]}>{t('settings.dangerTitle')}</Text>
-              <View
-                style={[
-                  styles.card,
-                  { backgroundColor: palette.surface, borderColor: palette.warning },
-                ]}>
+              <InkRule seed={5} color={palette.warning} />
+              <View style={styles.card}>
                 <Text style={[styles.body, { color: palette.text }]}>{t('settings.reset')}</Text>
                 <Text style={[styles.hint, { color: palette.textMuted }]}>
                   {creatureName ? t('settings.resetHint') : t('settings.resetEmpty')}
@@ -389,10 +388,10 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                   style={({ pressed }) => [
                     styles.dangerButton,
                     {
-                      borderColor: palette.warning,
                       opacity: creatureName == null ? 0.45 : pressed ? 0.82 : 1,
                     },
                   ]}>
+<InkLoop color={palette.warning} seed={6} />
                   <Text style={[styles.dangerLabel, { color: palette.warning }]}>{t('settings.reset')}</Text>
                 </Pressable>
               </View>
@@ -416,7 +415,8 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
         <View style={styles.backdrop}>
           <View
             accessibilityViewIsModal
-            style={[styles.confirmCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+            style={[styles.confirmCard]}>
+<PaperSheet seed={9} />
             <Text style={[styles.confirmTitle, { color: palette.text }]}>
               {resetStep === 2 ? t('settings.resetStep2Title') : t('settings.resetStep1Title')}
             </Text>
@@ -431,8 +431,9 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 onPress={eraseCreature}
                 style={({ pressed }) => [
                   styles.eraseButton,
-                  { backgroundColor: palette.warning, opacity: pressed ? 0.86 : 1 },
+                  { opacity: pressed ? 0.86 : 1 },
                 ]}>
+<BrushFill color={palette.warning} />
                 <Text style={[styles.eraseLabel, { color: palette.actionText }]}>{t('settings.resetConfirm')}</Text>
               </Pressable>
             ) : (
@@ -441,8 +442,9 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 onPress={() => setResetStep(2)}
                 style={({ pressed }) => [
                   styles.eraseButton,
-                  { backgroundColor: palette.warning, opacity: pressed ? 0.86 : 1 },
+                  { opacity: pressed ? 0.86 : 1 },
                 ]}>
+<BrushFill color={palette.warning} />
                 <Text style={[styles.eraseLabel, { color: palette.actionText }]}>{t('settings.resetContinue')}</Text>
               </Pressable>
             )}
@@ -483,7 +485,8 @@ function AppearancePicker({
   ];
 
   return (
-    <View accessibilityRole="radiogroup" style={[styles.segment, { borderColor: palette.border, backgroundColor: palette.background }]}>
+    <View accessibilityRole="radiogroup" style={[styles.segment]}>
+<InkLoop color={palette.border} seed={4} />
       {options.map((option) => {
         const selected = value === option.id;
         return (
@@ -496,10 +499,10 @@ function AppearancePicker({
             style={({ pressed }) => [
               styles.segmentItem,
               {
-                backgroundColor: selected ? palette.action : 'transparent',
                 opacity: pressed ? 0.82 : 1,
               },
             ]}>
+            {selected ? <BrushFill color={palette.action} seed={option.id.length} /> : null}
             <Text style={[styles.segmentLabel, { color: selected ? palette.actionText : palette.text }]}>
               {option.label}
             </Text>
@@ -515,7 +518,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
       <Text style={[styles.sectionTitle, { color: palette.textMuted }]}>{title}</Text>
-      <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+      <InkRule seed={title.length} sprig={title.length % 2 === 0} />
+      <View style={styles.card}>
         {children}
       </View>
     </View>
@@ -604,22 +608,16 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   card: {
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: Spacing.three,
     gap: Spacing.three,
   },
   segment: {
     flexDirection: 'row',
-    borderWidth: 1,
-    borderRadius: 12,
     padding: 3,
     gap: 3,
   },
   segmentItem: {
     flex: 1,
     minHeight: 40,
-    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.two,
@@ -663,8 +661,6 @@ const styles = StyleSheet.create({
   },
   replayButton: {
     minHeight: 48,
-    borderRadius: 12,
-    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.three,
@@ -675,8 +671,6 @@ const styles = StyleSheet.create({
   },
   dangerButton: {
     minHeight: 48,
-    borderRadius: 12,
-    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.three,
@@ -695,8 +689,6 @@ const styles = StyleSheet.create({
   confirmCard: {
     width: '100%',
     maxWidth: 420,
-    borderRadius: 20,
-    borderWidth: 1,
     padding: Spacing.four,
     gap: Spacing.three,
   },
@@ -707,7 +699,6 @@ const styles = StyleSheet.create({
   },
   eraseButton: {
     minHeight: 48,
-    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },

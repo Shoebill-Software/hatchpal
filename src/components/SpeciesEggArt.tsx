@@ -112,7 +112,9 @@ export function SpeciesEggArt({ species, width, height, shadow = true, part }: S
       ) : null}
       </G>
       {part ? (
-        <Path d={part} stroke={nest.crack} strokeWidth={0.8} strokeLinejoin="round" fill="none" opacity={0.75} />
+        <G clipPath={`url(#${clipId})`}>
+          <Path d={part} stroke={nest.crack} strokeWidth={0.8} strokeLinejoin="round" fill="none" opacity={0.75} />
+        </G>
       ) : null}
     </Svg>
   );

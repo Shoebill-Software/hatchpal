@@ -42,6 +42,10 @@ const ART_SCALE = 1.6;
 /** Lower pole of the shell inside `EGG_FRAME`. */
 export const EGG_POLE_Y = 144 * ART_SCALE;
 const HOLD_MS = 450;
+/** Degrees the egg leans to one side after being turned. */
+const REST_TILT = 7;
+const MAX_DRAG_TILT = 26;
+const TURN_DISTANCE = 44;
 
 /** Bounds for the transient effects only; the journal component paints the actual shell. */
 function shellBounds({ widthMm, lengthMm, shape }: SpeciesConfig['egg']) {
@@ -64,7 +68,6 @@ export interface EggContainerProps {
   temperatureStatus: TemperatureStatus;
   humidityStatus: HumidityStatus;
   heartRate: number;
-  warmPulse: number;
   mistPulse: number;
   accessibilityLabel: string;
   accessibilityHint: string;
@@ -72,9 +75,16 @@ export interface EggContainerProps {
   onCandle: () => void;
   /** Fires after the shell-tap feedback, for lullabies and the tutorial. */
   onTap?: () => void;
+  /** A sideways stroke across the shell. The caller decides whether the egg may roll. */
+  onTurn?: () => void;
+  turnLabel?: string;
+  /** How often this egg has been rolled. It rests on the other side each time. */
+  turns?: number;
+  /** Whether the shell follows the finger. Reptile eggs stay put. */
+  canRoll?: boolean;
   /** Each increment makes the egg hop for joy. */
   cheerPulse?: number;
-  /** Warm glow under the egg while the player holds the brood button. */
+  /** Corner sun and its rays while the player holds the brood button. */
   brooding?: boolean;
   /** Shrinks the egg to the measured hero slot. 1 is the design size. */
   fitScale?: number;
@@ -98,15 +108,18 @@ export function EggContainer({
   temperatureStatus,
   humidityStatus,
   heartRate,
-  warmPulse,
   mistPulse,
   accessibilityLabel,
   accessibilityHint,
   candleLabel,
   onCandle,
   onTap,
+  onTurn,
+  turnLabel,
+  turns = 0,
   cheerPulse = 0,
   brooding = false,
+  canRoll = false,
   fitScale = 1,
 }: EggContainerProps) {
   const { play } = useSoundEffects();
@@ -120,6 +133,10 @@ export function EggContainer({
   const lean = useSharedValue(0);
   const hold = useSharedValue(1);
   const hop = useSharedValue(0);
+  const restSide = turns === 0 ? 0 : turns % 2 === 0 ? -REST_TILT : REST_TILT;
+  const rest = useSharedValue(restSide);
+  const drag = useSharedValue(0);
+  const rolls = canRoll && !reduceMotion;
   const vitality = clampUnit(vitalityScore);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const primed = useRef(false);
@@ -164,14 +181,27 @@ export function EggContainer({
       }
     }
     play(resolveShellTapEffect(snapshot));
-    if (snapshot.currentMilestone.stage === 'internal_pip') {
+    // Only birds cheep. A crocodile is answered by the keeper, see `useNestCare`.
+    if (snapshot.currentMilestone.stage === 'internal_pip' && species.taxon === 'aves') {
       play('internal_peep');
     }
     playTapMotion();
     if (shellAcceptsCare) {
       onTap?.();
     }
-  }, [clearHoldTimer, onTap, play, playTapMotion, shellAcceptsCare, snapshot]);
+  }, [clearHoldTimer, onTap, play, playTapMotion, shellAcceptsCare, snapshot, species.taxon]);
+
+  useEffect(() => {
+    rest.set(reduceMotion ? restSide : withSpring(restSide, { damping: 9, stiffness: 70 }));
+  }, [reduceMotion, rest, restSide]);
+
+  const handleTurn = useCallback(() => {
+    clearHoldTimer();
+    primed.current = false;
+    if (shellAcceptsCare) {
+      onTurn?.();
+    }
+  }, [clearHoldTimer, onTurn, shellAcceptsCare]);
 
   const lastCheer = useRef(0);
   useEffect(() => {
@@ -256,13 +286,30 @@ export function EggContainer({
   }, [lean, reduceMotion, shiver, shivering, temper]);
 
   const invokeTap = useGestureCallback(handleTap);
+  const invokeTurn = useGestureCallback(handleTurn);
   const invokeCandle = useGestureCallback(activateCandle);
   const invokeArm = useGestureCallback(armHold);
   const invokeDisarm = useGestureCallback(disarmHold);
 
   const gesture = useMemo(
     () =>
-      Gesture.Exclusive(
+      Gesture.Race(
+        Gesture.Pan()
+          .activeOffsetX([-10, 10])
+          .failOffsetY([-14, 14])
+          .onUpdate((event) => {
+            // An egg that must not be rolled barely gives, so the hand feels that it is meant to stay.
+            const give = rolls ? 0.3 : 0.03;
+            drag.set(Math.max(-MAX_DRAG_TILT, Math.min(MAX_DRAG_TILT, event.translationX * give)));
+          })
+          .onEnd((event) => {
+            if (Math.abs(event.translationX) >= TURN_DISTANCE) {
+              scheduleOnRN(invokeTurn);
+            }
+          })
+          .onFinalize(() => {
+            drag.set(withSpring(0, { damping: 11, stiffness: 90 }));
+          }),
         Gesture.LongPress()
           .minDuration(HOLD_MS)
           .maxDistance(28)
@@ -286,13 +333,14 @@ export function EggContainer({
             }
           })
       ),
-    [hold, invokeArm, invokeCandle, invokeDisarm, invokeTap, reduceMotion]
+    [drag, hold, invokeArm, invokeCandle, invokeDisarm, invokeTap, invokeTurn, reduceMotion, rolls]
   );
 
   const eggStyle = useAnimatedStyle(() => ({
     transform: [
       { translateY: hop.value },
-      { rotateZ: `${wiggle.value + shiver.value + lean.value}deg` },
+      { translateX: drag.value * 0.5 },
+      { rotateZ: `${wiggle.value + shiver.value + lean.value + rest.value + drag.value}deg` },
       { scale: scale.value * hold.value },
     ],
   }));
@@ -321,10 +369,15 @@ export function EggContainer({
             accessibilityActions={[
               { name: 'activate', label: accessibilityHint },
               { name: 'longpress', label: candleLabel },
+              ...(canRoll && turnLabel ? [{ name: 'turn', label: turnLabel }] : []),
             ]}
             onAccessibilityAction={(event) => {
               if (event.nativeEvent.actionName === 'longpress') {
                 activateCandle();
+                return;
+              }
+              if (event.nativeEvent.actionName === 'turn') {
+                handleTurn();
                 return;
               }
               handleTap();
@@ -369,7 +422,6 @@ export function EggContainer({
         ) : null}
 
         <BroodSunRays active={brooding} eggWidth={eggWidth} reduceMotion={reduceMotion} />
-        {warmPulse > 0 ? <SunBurst key={`sun-${warmPulse}`} eggWidth={eggWidth} reduceMotion={reduceMotion} /> : null}
 
         {mistPulse > 0 ? (
           <RainBurst key={`rain-${mistPulse}`} eggWidth={eggWidth} bounds={bounds} reduceMotion={reduceMotion} />
@@ -415,7 +467,7 @@ function EmbryoHeart({ bpm, reduceMotion, scale, top, vitality }: {
   );
 }
 
-const BROOD_SUN = { x: 240, y: 42 } as const;
+const BROOD_SUN = { x: 240, y: 34 } as const;
 const BROOD_SPOKES = Array.from({ length: 12 }, (_, i) => i * 30);
 /** Light needs room to fade out. A tighter canvas would cut the glow and the beams along a straight edge. */
 const BROOD_PAD = 90;
@@ -564,19 +616,9 @@ function BroodSunRays({
   );
 }
 
-/** Keep the sun and cloud within the egg stage, clear of the wish text. */
+/** Keep the light and cloud within the egg stage, clear of the wish text. */
 const FX = { left: -28, top: 0, width: 276, height: EGG_FRAME.height } as const;
-const SKY = { x: EGG_FRAME.width / 2 - FX.left, y: 24 } as const;
-const SUN_RAYS = Array.from({ length: 12 }, (_, index) => index * 30);
-const SUN_BEAMS = [
-  { spread: -78, width: 10 },
-  { spread: -48, width: 16 },
-  { spread: -20, width: 12 },
-  { spread: 6, width: 20 },
-  { spread: 32, width: 12 },
-  { spread: 58, width: 16 },
-  { spread: 84, width: 9 },
-] as const;
+const SKY = { x: EGG_FRAME.width / 2 - FX.left, y: 17 } as const;
 const RAIN_LANES = [56, 118, 84, 140, 70, 102, 48, 128, 92, 62, 146, 110, 78, 134, 96, 54, 124, 66, 150, 88, 106, 74, 138, 100];
 const RAIN_DROPS = RAIN_LANES.map((x, index) => ({
   x,
@@ -599,107 +641,6 @@ function fxFrame(eggWidth: number) {
   };
 }
 
-function SunBurst({ eggWidth, reduceMotion }: { eggWidth: number; reduceMotion: boolean }) {
-  const { unit, style: frame } = fxFrame(eggWidth);
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    progress.value = withTiming(1, { duration: reduceMotion ? 1100 : 2200, easing: Easing.linear });
-  }, [progress, reduceMotion]);
-
-  const beamsStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 0.16, 0.62, 1], [0, 1, 0.85, 0]),
-    transform: reduceMotion ? [] : [{ scaleY: interpolate(progress.value, [0, 0.22], [0.55, 1], 'clamp') }],
-  }));
-  const sunStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 0.12, 0.74, 1], [0, 1, 1, 0]),
-    transform: reduceMotion
-      ? []
-      : [
-          { translateY: interpolate(progress.value, [0, 0.24], [-18 * unit, 0], 'clamp') },
-          { scale: interpolate(progress.value, [0, 0.24, 0.5, 0.74], [0.6, 1.06, 1, 1.04], 'clamp') },
-        ],
-  }));
-  const raysStyle = useAnimatedStyle(() => ({
-    transform: reduceMotion
-      ? []
-      : [
-          { rotate: `${progress.value * 45}deg` },
-          { scale: interpolate(progress.value, [0.2, 0.42, 0.64], [0.9, 1.14, 1], 'clamp') },
-        ],
-  }));
-
-  const sunSize = 56 * unit;
-  const beamTop = SKY.y;
-  const beamBottom = EGG_POLE_Y - FX.top;
-
-  return (
-    <View pointerEvents="none" style={[styles.fx, styles.sun, frame]}>
-      <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: `50% ${(beamTop / FX.height) * 100}%` }, beamsStyle]}>
-        <Svg width="100%" height="100%" viewBox={`0 0 ${FX.width} ${FX.height}`}>
-          <Defs>
-            <LinearGradient id="sun-beam" x1="0" y1={beamTop} x2="0" y2={beamBottom} gradientUnits="userSpaceOnUse">
-              <Stop offset="0%" stopColor="#FFF1C2" stopOpacity={0.85} />
-              <Stop offset="45%" stopColor="#FFD27A" stopOpacity={0.42} />
-              <Stop offset="100%" stopColor="#F6B24A" stopOpacity={0} />
-            </LinearGradient>
-            <LinearGradient id="sun-cone" x1="0" y1={beamTop} x2="0" y2={beamBottom} gradientUnits="userSpaceOnUse">
-              <Stop offset="0%" stopColor="#FFE6A8" stopOpacity={0.5} />
-              <Stop offset="100%" stopColor="#F6C56A" stopOpacity={0} />
-            </LinearGradient>
-          </Defs>
-          <Path
-            d={`M${SKY.x - 6} ${beamTop} L${SKY.x + 6} ${beamTop} L${SKY.x + 104} ${beamBottom} L${SKY.x - 104} ${beamBottom} Z`}
-            fill="url(#sun-cone)"
-          />
-          {SUN_BEAMS.map((beam) => (
-            <Path
-              key={beam.spread}
-              d={`M${SKY.x - 1.5} ${beamTop} L${SKY.x + 1.5} ${beamTop} L${SKY.x + beam.spread + beam.width / 2} ${beamBottom} L${SKY.x + beam.spread - beam.width / 2} ${beamBottom} Z`}
-              fill="url(#sun-beam)"
-            />
-          ))}
-        </Svg>
-      </Animated.View>
-      <Animated.View
-        style={[
-          styles.sunBody,
-          { left: SKY.x * unit - sunSize / 2, top: SKY.y * unit - sunSize / 2, width: sunSize, height: sunSize },
-          sunStyle,
-        ]}>
-        <Animated.View style={[StyleSheet.absoluteFill, raysStyle]}>
-          <Svg width="100%" height="100%" viewBox="-38 -38 76 76">
-            {SUN_RAYS.map((angle, index) => (
-              <Path
-                key={angle}
-                d={index % 2 === 0 ? 'M-2.6 -20 L0 -35 L2.6 -20 Z' : 'M-2 -19 L0 -29 L2 -19 Z'}
-                fill="#FFC94D"
-                opacity={index % 2 === 0 ? 0.95 : 0.7}
-                transform={`rotate(${angle})`}
-              />
-            ))}
-          </Svg>
-        </Animated.View>
-        <Svg width="100%" height="100%" viewBox="-38 -38 76 76" style={StyleSheet.absoluteFill}>
-          <Defs>
-            <RadialGradient id="sun-corona" cx="0" cy="0" r="24" gradientUnits="userSpaceOnUse">
-              <Stop offset="0%" stopColor="#FFE9A6" stopOpacity={0.9} />
-              <Stop offset="100%" stopColor="#FFC94D" stopOpacity={0} />
-            </RadialGradient>
-            <RadialGradient id="sun-disc" cx="-4" cy="-4" r="17" gradientUnits="userSpaceOnUse">
-              <Stop offset="0%" stopColor="#FFF8DC" />
-              <Stop offset="55%" stopColor="#FFDA6A" />
-              <Stop offset="100%" stopColor="#F5A833" />
-            </RadialGradient>
-          </Defs>
-          <Circle cx="0" cy="0" r="24" fill="url(#sun-corona)" />
-          <Circle cx="0" cy="0" r="14" fill="url(#sun-disc)" />
-        </Svg>
-      </Animated.View>
-    </View>
-  );
-}
-
 function RainBurst({ eggWidth, bounds, reduceMotion }: {
   eggWidth: number;
   bounds: ReturnType<typeof shellBounds>;
@@ -717,13 +658,13 @@ function RainBurst({ eggWidth, bounds, reduceMotion }: {
     transform: reduceMotion
       ? []
       : [
-          { translateY: interpolate(progress.value, [0, 0.18], [-14 * unit, 0], 'clamp') },
+          { translateY: interpolate(progress.value, [0, 0.18], [-6 * unit, 0], 'clamp') },
           { translateX: interpolate(progress.value, [0, 1], [-5 * unit, 5 * unit]) },
         ],
   }));
 
   const cloudWidth = 106 * unit;
-  const cloudHeight = 48 * unit;
+  const cloudHeight = 42 * unit;
 
   return (
     <View pointerEvents="none" style={[styles.fx, styles.rain, frame]}>
@@ -746,7 +687,7 @@ function RainBurst({ eggWidth, bounds, reduceMotion }: {
           },
           cloudStyle,
         ]}>
-        <Svg width="100%" height="100%" viewBox="0 0 132 62">
+        <Svg width="100%" height="100%" viewBox="0 0 132 62" preserveAspectRatio="none">
           <Defs>
             <LinearGradient id="rain-cloud" x1="0" y1="6" x2="0" y2="56" gradientUnits="userSpaceOnUse">
               <Stop offset="0%" stopColor="#F4F8FB" />
@@ -875,18 +816,8 @@ const styles = StyleSheet.create({
   fx: {
     position: 'absolute',
   },
-  broodGlow: {
-    position: 'absolute',
-    zIndex: 1,
-  },
-  sun: {
-    zIndex: 3,
-  },
   rain: {
     zIndex: 5,
-  },
-  sunBody: {
-    position: 'absolute',
   },
   cloud: {
     position: 'absolute',

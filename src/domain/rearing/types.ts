@@ -1,5 +1,7 @@
 import type { SpeciesId } from '@/domain/types';
 
+import type { TrustLevel } from './trust';
+
 export const REARING_STAGES = ['juvenile', 'subadult', 'adult'] as const;
 export type RearingStage = (typeof REARING_STAGES)[number];
 
@@ -9,7 +11,7 @@ export type RearingCareMode = 'self' | 'station' | 'vacation';
 
 export type RearingSex = 'female' | 'male' | 'unknown';
 
-export type RearingActionKind = 'feed' | 'hygiene' | 'observe';
+export type RearingActionKind = 'feed' | 'hygiene' | 'observe' | 'moment';
 
 export type RearingHygieneKind =
   | 'clean_habitat'
@@ -17,12 +19,12 @@ export type RearingHygieneKind =
   | 'warm_soak'
   | 'humid_hide'
   | 'clean_nest'
-  | 'swim'
   | 'bird_bath'
   | 'water_bath'
   | 'misting'
   | 'fresh_water'
-  | 'clean_ice'
+  | 'warm_feet'
+  | 'huddle'
   | 'clean_pool';
 
 export type RearingFoodKey =
@@ -154,7 +156,7 @@ export interface RearingRecord {
   wellCaredHours: number;
   /** Extra meals given while satiety > 70 in the current feeding interval. */
   extraMealsInWindow: number;
-  /** Trust points earned through gentle care & observation (never decays). */
+  /** Trust points earned through gentle care and shared moments (never decays). See `trust.ts`. */
   trust: number;
   lastCare: Partial<Record<RearingActionKind, number>>;
   careLog: RearingCareEvent[];
@@ -193,6 +195,9 @@ export interface RearingSnapshot {
   approxDaysToNextStage: number;
   isClockTampered: boolean;
   stationTookOver: boolean;
+  trustLevel: TrustLevel;
+  /** A snake that has just eaten and wants to be left alone. */
+  isDigesting: boolean;
 }
 
 export type CareActionOutcome =
@@ -203,4 +208,7 @@ export type CareActionOutcome =
   | 'hygiene_done'
   | 'hygiene_fresh'
   | 'observed'
+  | 'moment_done'
+  | 'moment_again'
+  | 'digesting'
   | 'clock_paused';

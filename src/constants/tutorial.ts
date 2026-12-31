@@ -33,10 +33,11 @@ export type TutorialTargetId = (typeof TUTORIAL_TARGET_IDS)[number];
 export type PipMood = 'talk' | 'happy' | 'wow' | 'wink';
 
 /** Interactive steps wait for the player to actually do the thing. */
-export type TutorialAction = 'egg_taps' | 'brood' | 'mist';
+export type TutorialAction = 'egg_taps' | 'egg_turn' | 'brood' | 'mist';
 
 export type NestTutorialStepId =
   | 'hello'
+  | 'species'
   | 'warmth'
   | 'moisture'
   | 'hearts'
@@ -65,6 +66,16 @@ export const NEST_TUTORIAL_STEPS: readonly NestTutorialStep[] = [
     rim: '#E4C07A',
     mood: 'happy',
     waitFor: 'egg_taps',
+  },
+  // The text depends on the egg, see `eggLesson`. Only eggs that are rolled wait for a swipe.
+  {
+    id: 'species',
+    target: 'egg',
+    titleKey: 'tutorial.species.title',
+    bodyKey: 'tutorial.species.turn',
+    rim: '#9CC7A4',
+    mood: 'talk',
+    waitFor: 'egg_turn',
   },
   {
     id: 'warmth',
@@ -137,9 +148,10 @@ export const TUTORIAL_REDUCED_DELAY_MS = 280;
  */
 export const TUTORIAL_MEASURE_GRACE_MS = 480;
 
-/** A dry nest cannot mist, so that step must not wait on a control that does nothing. */
-export function tutorialActionAvailable(action: TutorialAction, nest: { canMist: boolean }): boolean {
-  return action !== 'mist' || nest.canMist;
+/** A step must not wait on care this egg does not take: misting a dry nest, or rolling a reptile egg. */
+export function tutorialActionAvailable(action: TutorialAction, nest: { canMist: boolean; canTurn: boolean }): boolean {
+  if (action === 'mist') return nest.canMist;
+  return action !== 'egg_turn' || nest.canTurn;
 }
 
 /** Glide between spotlight holes. */

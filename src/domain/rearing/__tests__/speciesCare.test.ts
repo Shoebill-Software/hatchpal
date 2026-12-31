@@ -161,7 +161,7 @@ describe('care that changes with age', () => {
 
   it.each([
     ['silkie_chicken', 20, 'clean_habitat', 21, 'dust_bath'],
-    ['mallard', 6, 'fresh_water', 7, 'swim'],
+    ['emperor_penguin', 49, 'warm_feet', 50, 'huddle'],
     ['american_robin', 19, 'clean_nest', 20, 'bird_bath'],
     ['peregrine_falcon', 44, 'clean_nest', 45, 'bird_bath'],
     ['emu', 89, 'clean_habitat', 90, 'water_bath'],
@@ -174,7 +174,7 @@ describe('care that changes with age', () => {
   });
 
   it('never bathes animals that must stay dry or untouched', () => {
-    const wet = ['swim', 'warm_soak', 'bird_bath', 'water_bath'];
+    const wet: RearingHygieneKind[] = ['warm_soak', 'bird_bath', 'water_bath'];
     for (const id of ['emperor_penguin', 'veiled_chameleon', 'leopard_gecko', 'saltwater_crocodile'] as const) {
       for (const { kind } of getRearingProfile(id).hygieneTiers) expect(wet).not.toContain(kind);
     }

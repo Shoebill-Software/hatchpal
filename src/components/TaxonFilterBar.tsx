@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BrushFill, Wash } from '@/components/ink/FieldInk';
 import { useHatcheryPalette } from '@/components/adoptionAtmosphere';
 import { ROSTER_FILTERS, type RosterFilter } from '@/data/species/roster';
 import { useTranslation } from '@/i18n';
@@ -41,11 +42,10 @@ export function TaxonFilterBar({ value, onChange }: TaxonFilterBarProps) {
             style={({ pressed }) => [
               styles.hit,
               {
-                backgroundColor: selected ? palette.amber : 'transparent',
-                borderColor: `rgba(${palette.veil}, ${selected ? 0.28 : 0.12})`,
                 opacity: pressed ? 0.7 : 1,
               },
             ]}>
+            {selected ? <BrushFill color={palette.amber} seed={filter.length} /> : <Wash color={`rgb(${palette.veil})`} seed={filter.length} strength={0.6} />}
             <Text
               maxFontSizeMultiplier={1.15}
               style={[styles.label, { color: selected ? palette.amberInk : palette.quiet }]}>
@@ -74,8 +74,6 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
   },
   label: {
     fontSize: 13,

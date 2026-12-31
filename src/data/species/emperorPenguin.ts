@@ -14,7 +14,8 @@ export const emperorPenguinConfig: SpeciesConfig = {
   adultWeightGrams: 30_000,
   baseHeartRateBpm: 140,
   temperatureTargetCelsius: 36.1,
-  humidityTargetPct: 60,
+  // No nest to dampen: the egg rests on the parent's feet in dry polar air, so it is never misted.
+  humidityTargetPct: 30,
   taxon: 'aves',
   tag: 'sphenisciform',
   egg: {

@@ -293,6 +293,7 @@ export function ClimateControls({
   const warmthSweet = Math.abs(shownCelsius - target) <= TEMPERATURE_TOLERANCE_CELSIUS;
   const mistSweet = climate.humidityStatus === 'optimal';
   const dryNest = prefersDryNest(species);
+  const dryLabel = t(species.id === 'emperor_penguin' ? 'care.onFeet' : 'care.prefersDry');
   const peekLabel = t('nest.candleEgg');
   const perfectMist = mistPerfectBand(species);
   const humidityTarget = species.humidityTargetPct;
@@ -381,7 +382,7 @@ export function ClimateControls({
               status: t(HUMIDITY_STATUS_KEY[climate.humidityStatus]),
               target: String(Math.round(humidityTarget)),
             })}
-            accessibilityHint={dryNest ? t('care.prefersDry') : t('care.tapToSpritz')}
+            accessibilityHint={dryNest ? dryLabel : t('care.tapToSpritz')}
             onPress={dryNest ? onDryNest : onSpritz}
             style={({ pressed }) => [
               styles.control,
@@ -401,7 +402,7 @@ export function ClimateControls({
             </CareDial>
             <Readout sweet={mistSweet} value={`${Math.round(shownHumidity)}%`} />
             <Caption
-              text={soaking ? t('care.soaking') : dryNest ? t('care.prefersDry') : t('care.tapToSpritz')}
+              text={soaking ? t('care.soaking') : dryNest ? dryLabel : t('care.tapToSpritz')}
               highlight={soaking}
             />
           </Pressable>

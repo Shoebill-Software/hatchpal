@@ -10,8 +10,9 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
+import { InkLoop, Wash } from '@/components/ink/FieldInk';
 import { ADOPTION_ATMOSPHERE, useHatcheryPalette, type HatcheryPalette } from '@/components/adoptionAtmosphere';
 import { EggLockBadge } from '@/components/EggCarousel';
 import { RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
@@ -131,9 +132,9 @@ export function BrowseCompanionsSheet({
                 styles.close,
                 {
                   opacity: pressed ? 0.6 : 1,
-                  backgroundColor: `rgba(${palette.veil}, 0.08)`,
-                },
+                  },
               ]}>
+<Wash color={`rgb(${palette.veil})`} seed={5} />
               <Text style={[styles.closeGlyph, { color: palette.ink }]}>×</Text>
             </Pressable>
           </View>
@@ -258,11 +259,11 @@ function ReadyShelf({
               style={({ pressed }) => [
                 styles.shelfCard,
                 {
-                  borderColor: selected ? palette.amber : `rgba(${palette.veil}, 0.1)`,
-                  backgroundColor: `rgba(${palette.veil}, 0.035)`,
+
                   opacity: pressed ? 0.82 : 1,
                 },
               ]}>
+{selected ? <InkLoop color={palette.amber} seed={item.id.length} /> : null}
               <View style={styles.shelfStage}>
                 <HabitatWash speciesId={item.id} />
                 <View style={styles.shelfFigure}>
@@ -329,11 +330,11 @@ function CompanionFieldCard({
       style={({ pressed }) => [
         styles.card,
         {
-          borderColor: selected ? palette.amber : `rgba(${palette.veil}, 0.1)`,
-          backgroundColor: `rgba(${palette.veil}, 0.035)`,
+
           opacity: pressed ? 0.84 : locked ? 0.72 : 1,
         },
       ]}>
+{selected ? <InkLoop color={palette.amber} seed={species.id.length} /> : null}
       <View style={styles.cardStage}>
         <HabitatWash speciesId={species.id} />
         <View style={styles.cardFigure}>
@@ -382,6 +383,13 @@ function CompanionFieldCard({
   );
 }
 
+/** Brushed patches instead of picture frames, stretched to the stage they sit in. */
+const PAINTED_PATCH = [
+  'M8 70 C2 34 20 8 52 7 C88 1 114 22 113 58 C118 98 110 128 74 133 C38 139 8 120 8 70Z',
+  'M5 64 C6 24 34 4 66 6 C100 6 118 34 114 74 C116 112 92 136 56 134 C22 136 2 106 5 64Z',
+  'M9 58 C10 22 40 8 70 5 C104 6 116 40 115 80 C112 120 84 135 50 134 C16 130 2 98 9 58Z',
+];
+
 function HabitatWash({ speciesId }: { speciesId: SpeciesId }) {
   const atmosphere = ADOPTION_ATMOSPHERE[speciesId];
   const gradientId = `browse-wash-${speciesId}`;
@@ -395,7 +403,7 @@ function HabitatWash({ speciesId }: { speciesId: SpeciesId }) {
             <Stop offset="100%" stopColor={atmosphere.low} stopOpacity={0.92} />
           </LinearGradient>
         </Defs>
-        <Rect x="0" y="0" width="120" height="140" fill={`url(#${gradientId})`} />
+        <Path d={PAINTED_PATCH[speciesId.length % PAINTED_PATCH.length]} fill={`url(#${gradientId})`} />
       </Svg>
     </View>
   );
@@ -435,7 +443,6 @@ const styles = StyleSheet.create({
   close: {
     width: 40,
     height: 40,
-    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -481,9 +488,6 @@ const styles = StyleSheet.create({
   },
   shelfCard: {
     width: 132,
-    borderRadius: 22,
-    borderWidth: 1.5,
-    overflow: 'hidden',
     paddingBottom: 12,
   },
   shelfStage: {
@@ -538,9 +542,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'stretch',
     minHeight: 124,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    overflow: 'hidden',
     marginBottom: 12,
   },
   cardStage: {

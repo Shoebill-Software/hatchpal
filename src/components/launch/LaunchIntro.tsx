@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { NestWake, WAKE_MS } from '@/components/launch/NestWake';
+import { LaunchName, NAME_MS } from '@/components/launch/LaunchName';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 
 /** Film field — matches the bottom grass of the splash video so the zoomed-out frame blends seamlessly. */
@@ -31,7 +31,7 @@ export interface LaunchIntroProps {
 
 /**
  * The film plays on the very first launch only. Later launches start on the same still
- * and let `NestWake` draw the living branch onto it.
+ * and let `LaunchName` write the app name under the egg.
  *
  * The still covers the screen first, video stays invisible until its first frame,
  * then rests on its last frame until RootLayout has faded the whole layer away.
@@ -94,8 +94,8 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
     if (!returning || reduceMotion || !stillReady) {
       return;
     }
-    const wake = setTimeout(() => onHoldRef.current(true), WAKE_MS);
-    return () => clearTimeout(wake);
+    const written = setTimeout(() => onHoldRef.current(true), NAME_MS);
+    return () => clearTimeout(written);
   }, [reduceMotion, returning, stillReady]);
 
   useEffect(() => {
@@ -162,7 +162,7 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
           <Rect width="100%" height="100%" fill="url(#launch-grass)" />
         </Svg>
       </View>
-      {returning ? <NestWake awake={stillReady} still={reduceMotion} /> : null}
+      {returning ? <LaunchName awake={stillReady} still={reduceMotion} /> : null}
     </View>
   );
 }
