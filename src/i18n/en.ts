@@ -55,7 +55,7 @@ export const en = {
   'nest.cradleHint': 'Choose an egg to begin incubation',
   'nest.candleEgg': 'Peek inside',
   'nest.bond': 'Bond · {{earned}} ★',
-  'nest.rest': 'Next look in {{time}}',
+  'nest.rest': 'Check in {{time}} that all is well',
   'nest.hatchOn': 'Hatch · {{date}}',
   'nest.candleHint': 'See today’s development inside the shell',
   'nest.mistNest': 'Mist Substrate',

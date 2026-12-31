@@ -57,7 +57,7 @@ export const de = {
   'nest.cradleHint': 'Wähle ein Ei zum Ausbrüten.',
   'nest.candleEgg': 'Reinschauen',
   'nest.bond': 'Bindung · {{earned}} ★',
-  'nest.rest': 'Nächster Blick in {{time}}',
+  'nest.rest': 'Sieh in {{time}} nach, ob alles in Ordnung ist',
   'nest.hatchOn': 'Schlupf · {{date}}',
   'nest.candleHint': 'Schau dir an, wie sich das Ei entwickelt.',
   'nest.mistNest': 'Nest besprühen',

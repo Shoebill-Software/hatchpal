@@ -57,7 +57,7 @@ export const es = {
   'nest.cradleHint': 'Elige un huevo para empezar a incubar',
   'nest.candleEgg': 'Ver dentro',
   'nest.bond': 'Vínculo · {{earned}} ★',
-  'nest.rest': 'Próxima mirada en {{time}}',
+  'nest.rest': 'Comprueba en {{time}} que todo siga bien',
   'nest.hatchOn': 'Eclosión · {{date}}',
   'nest.candleHint': 'Descubre cómo crece dentro del huevo',
   'nest.mistNest': 'Rociar el sustrato',
