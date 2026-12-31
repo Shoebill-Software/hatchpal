@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrushFill, InkLoop, InkRule, PaperSheet } from '@/components/ink/FieldInk';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { LanguageOptions } from '@/components/language-choice';
+import { StageDebugSection } from '@/components/StageDebugSection';
 import { useNestPalette, type NestPaletteTokens } from '@/constants/nest';
 import { FREE_STARTER_IDS } from '@/domain/entitlements';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -101,6 +102,8 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
   const [permission, setPermission] = useState<OsNotificationPermission>('undetermined');
   const [resetStep, setResetStep] = useState<0 | 1 | 2>(0);
   const [restoring, setRestoring] = useState(false);
+  const [versionTaps, setVersionTaps] = useState(0);
+  const [showStageDebug, setShowStageDebug] = useState(false);
   const restorePurchases = usePurchasesStore((state) => state.restorePurchases);
 
   const appearance = usePreferencesStore((state) => state.appearance);
@@ -291,9 +294,28 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
             </Section>
 
             <Section title={t('settings.aboutTitle')}>
-              <Text style={[styles.body, { color: palette.text }]}>
-                {t('settings.version', { version: readAppVersion() })}
-              </Text>
+              <Pressable
+                onPress={() => {
+                  const next = versionTaps + 1;
+                  if (next >= 7) {
+                    setShowStageDebug(true);
+                    setVersionTaps(0);
+                  } else {
+                    setVersionTaps(next);
+                  }
+                }}>
+                <Text style={[styles.body, { color: palette.text }]}>
+                  {t('settings.version', { version: readAppVersion() })}
+                </Text>
+              </Pressable>
+              {showStageDebug ? (
+                <StageDebugSection
+                  onHide={() => {
+                    setShowStageDebug(false);
+                    setVersionTaps(0);
+                  }}
+                />
+              ) : null}
               <Pressable
                 accessibilityRole="link"
                 onPress={() => {
