@@ -247,7 +247,7 @@ export default function RearingScreen() {
       }
     } else {
       void triggerImpact(ImpactFeedbackStyle.Medium);
-      if (outcome === 'already_clean') {
+      if (outcome === 'hygiene_fresh') {
         careTilt.value = withSequence(
           withTiming(-2.5, { duration: 110, easing: Easing.inOut(Easing.quad) }),
           withTiming(2.5, { duration: 120, easing: Easing.inOut(Easing.quad) }),
@@ -255,7 +255,7 @@ export default function RearingScreen() {
         );
         cleanMotes.value = 0;
         cleanMotes.value = withTiming(1, { duration: 680, easing: Easing.out(Easing.cubic) });
-      } else if (outcome === 'already_full') {
+      } else if (outcome === 'refused_full' || outcome === 'fed_reluctant') {
         careHopY.value = withSequence(
           withTiming(-5, { duration: 130, easing: Easing.out(Easing.quad) }),
           withTiming(0, { duration: 150, easing: Easing.inOut(Easing.quad) })
