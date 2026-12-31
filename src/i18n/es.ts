@@ -161,7 +161,7 @@ export const es = {
   'wish.perfect_brood': 'La cáscara pierde calor poco a poco. Caliéntala justo a {{temp}}°.',
   'wish.perfect_mist': 'El nido se está secando. Rocíalo hasta el {{humidity}} %.',
   'wish.lullaby': 'Todo está muy callado. Canta: da 3 toques en la cáscara.',
-  'wish.peek': 'Se ve una sombra distinta tras la cáscara. Echa un vistazo.',
+  'wish.peek': 'El animal dentro del huevo ha cambiado. Echa un vistazo.',
   'wish.sweet_spot': 'El calor y la humedad bajan. Llévalos a la zona verde.',
   'wish.timeNow': 'ahora',
   'wish.minutesCompact': '{{count}} min',
@@ -260,7 +260,7 @@ export const es = {
   'adoption.body': 'Crece en tiempo real, incluso sin conexión.',
   'adoption.replaceBody': 'Al colocar este huevo, terminará la incubación en la cuna que estabas cuidando.',
   'adoption.addBody': 'Este huevo ocupará la siguiente cuna. El otro seguirá incubándose.',
-  'adoption.earnHint': '{{progress}}. También se incluye en «Santuario para siempre».',
+  'adoption.earnHint': '{{progress}}. O desbloquéala ya desde su ficha o con «Santuario para siempre».',
   'adoption.reserveHint':
     'Esta especie está en la reserva. Desbloquéala desde su ficha o consigue tres nidos y todas las especies con «Santuario para siempre».',
   'adoption.openDossier': 'Abre la ficha de la especie',
@@ -424,7 +424,10 @@ export const es = {
   'sanctuary.passNote':
     '«Santuario para siempre» abre tres nidos al instante e incluye todas las especies de la reserva. Sin comprarlo, tu primera cría desbloquea el segundo nido.',
   'sanctuary.passNoteThird':
-    '«Santuario para siempre» abre tu tercer nido al instante e incluye todas las especies que quedan en la reserva.',
+    '«Santuario para siempre» abre tu tercer nido al instante e incluye todas las especies que te faltan.',
+  'sanctuary.passIncludesEarnable': 'El pato mandarín, la lechuza común, el halcón peregrino y el camaleón del Yemen también están incluidos.',
+  'sanctuary.earnableTitle': 'Consíguelas jugando o cómpralas ya',
+  'sanctuary.earnableBody': 'Puedes conseguir estas cuatro gratis con tus objetivos de cuidado. Si no quieres esperar, cómpralas por separado.',
   'sanctuary.nestA11y': 'Nido {{index}}. {{status}}',
 
   'keeper.first_hatch.title': 'Tu primera cría',

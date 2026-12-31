@@ -31,7 +31,7 @@ export interface SpeciesProduct {
 }
 
 /**
- * One-time unlocks for the four reserve species. The other locked species are earned by play.
+ * One-time unlocks. The four reserve species are only sold; the last four can also be earned by play.
  * StoreKit and Play Billing localize the displayed price; the euro fallback shows until they answer.
  */
 export const A_LA_CARTE_PRODUCTS: readonly SpeciesProduct[] = [
@@ -56,6 +56,30 @@ export const A_LA_CARTE_PRODUCTS: readonly SpeciesProduct[] = [
   {
     speciesId: 'common_ostrich',
     productId: 'species_common_ostrich',
+    fallbackPrice: '2,99 €',
+    fallbackAmount: 2.99,
+  },
+  {
+    speciesId: 'mandarin_duck',
+    productId: 'species_mandarin_duck',
+    fallbackPrice: '2,99 €',
+    fallbackAmount: 2.99,
+  },
+  {
+    speciesId: 'barn_owl',
+    productId: 'species_barn_owl',
+    fallbackPrice: '2,99 €',
+    fallbackAmount: 2.99,
+  },
+  {
+    speciesId: 'peregrine_falcon',
+    productId: 'species_peregrine_falcon',
+    fallbackPrice: '2,99 €',
+    fallbackAmount: 2.99,
+  },
+  {
+    speciesId: 'veiled_chameleon',
+    productId: 'species_veiled_chameleon',
     fallbackPrice: '2,99 €',
     fallbackAmount: 2.99,
   },

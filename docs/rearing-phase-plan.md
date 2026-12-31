@@ -722,7 +722,7 @@ Belohnungen sind nicht käuflich, laufen nicht ab und enthalten keine Reserve-Ti
 
 **Grundsatz:** Belohnungen erzählen, was der Nutzer geschafft hat. Käufe erweitern Auswahl, Platz und Gestaltung. Keines ersetzt das andere.
 
-**Aktuelle Preisstruktur in Code und Store-Entwurf:** „Refugium für immer“ **9,99 €**, Pinguin, Schnabeltier, Krokodil und Strauß je **2,99 €**, alles Einmalkäufe. Bastians Auftrag für diesen Abschnitt nennt 12,99 €. Dieser Betrag stammt aus dem Stand vor v1.0.14. Standard bleibt 9,99 €, bis Bastian eine Erhöhung ausdrücklich beschließt. Die App zeigt immer den Preis aus dem Store.
+**Aktuelle Preisstruktur in Code und Store-Entwurf:** „Refugium für immer“ **9,99 €**, Pinguin, Schnabeltier, Krokodil und Strauß je **2,99 €**, dazu die vier erspielbaren Arten (Mandarinente, Schleiereule, Wanderfalke, Jemenchamäleon) ebenfalls je **2,99 €**, alles Einmalkäufe. Bastians Auftrag für diesen Abschnitt nennt 12,99 €. Dieser Betrag stammt aus dem Stand vor v1.0.14. Standard bleibt 9,99 €, bis Bastian eine Erhöhung ausdrücklich beschließt. Die App zeigt immer den Preis aus dem Store.
 
 **Schutz des Bezahlmodells**
 

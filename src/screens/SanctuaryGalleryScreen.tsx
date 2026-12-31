@@ -18,6 +18,7 @@ import { cradleAllowance, SANCTUARY_CRADLE_LIMIT } from '@/domain/cradleCapacity
 import { priceStringFor, productIdForSpecies, SANCTUARY_PASS_PRODUCT_ID } from '@/domain/entitlements';
 import {
   isKeeperMilestoneId,
+  EARNABLE_SPECIES_IDS,
   RESERVE_SPECIES_IDS,
   rewardsForMilestone,
   type KeeperMilestone,
@@ -98,6 +99,7 @@ export default function SanctuaryGalleryScreen() {
   const speciesCount = countArchivedSpecies(archive);
   const passPrice = priceStringFor(packages, SANCTUARY_PASS_PRODUCT_ID);
   const reserve = RESERVE_SPECIES_IDS.filter((speciesId) => !isAvailable(speciesId));
+  const earnable = EARNABLE_SPECIES_IDS.filter((speciesId) => !isAvailable(speciesId));
   const rewardLabels = rewardLabelsFor(rewardKey, t);
   const showReward = rewardLabels.length > 0 && dismissedReward !== rewardKey;
 
@@ -129,6 +131,21 @@ export default function SanctuaryGalleryScreen() {
       router.push(cradles.length === 0 ? '/adopt' : { pathname: '/adopt', params: { adding: '1' } });
     }
   };
+
+  const renderForSale = (speciesId: SpeciesId) => (
+    <ReserveCard
+      key={speciesId}
+      speciesId={speciesId}
+      palette={palette}
+      price={priceStringFor(packages, productIdForSpecies(speciesId) ?? '')}
+      onPress={() =>
+        router.push({
+          pathname: '/showcase',
+          params: cradles.length > 0 ? { speciesId, adding: '1' } : { speciesId },
+        })
+      }
+    />
+  );
 
   if (!hasHydrated || !collectionReady) {
     return (
@@ -268,7 +285,7 @@ export default function SanctuaryGalleryScreen() {
           </View>
         )}
 
-        {reserve.length > 0 ? <SectionLabel label={t('sanctuary.reserveTitle')} color={palette.text} /> : null}
+        {reserve.length + earnable.length > 0 ? <SectionLabel label={t('sanctuary.reserveTitle')} color={palette.text} /> : null}
         {allowance < SANCTUARY_CRADLE_LIMIT ? (
           <View style={styles.passBlock}>
             <Text style={[styles.passTitle, { color: palette.text }]}>
@@ -276,6 +293,7 @@ export default function SanctuaryGalleryScreen() {
             </Text>
             <Text style={[styles.passNote, { color: palette.textMuted }]}>
               {t(allowance < 2 ? 'nest.passBody' : 'sanctuary.passNoteThird')}
+              {earnable.length > 0 ? ` ${t('sanctuary.passIncludesEarnable')}` : null}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -295,23 +313,15 @@ export default function SanctuaryGalleryScreen() {
           </View>
         ) : null}
 
-        {reserve.length > 0 ? (
-          <View style={styles.reserveGrid}>
-            {reserve.map((speciesId) => (
-              <ReserveCard
-                key={speciesId}
-                speciesId={speciesId}
-                palette={palette}
-                price={priceStringFor(packages, productIdForSpecies(speciesId) ?? '')}
-                onPress={() =>
-                  router.push({
-                    pathname: '/showcase',
-                    params: cradles.length > 0 ? { speciesId, adding: '1' } : { speciesId },
-                  })
-                }
-              />
-            ))}
-          </View>
+        {reserve.length > 0 ? <View style={styles.reserveGrid}>{reserve.map(renderForSale)}</View> : null}
+        {earnable.length > 0 ? (
+          <>
+            <View style={styles.passBlock}>
+              <Text style={[styles.passTitle, { color: palette.text }]}>{t('sanctuary.earnableTitle')}</Text>
+              <Text style={[styles.passNote, { color: palette.textMuted }]}>{t('sanctuary.earnableBody')}</Text>
+            </View>
+            <View style={styles.reserveGrid}>{earnable.map(renderForSale)}</View>
+          </>
         ) : null}
       </ScrollView>
     </View>

@@ -37,15 +37,23 @@ describe('Purchases and entitlements', () => {
     registerHatchReader(() => []);
   });
 
-  it('sells five products at the agreed euro prices', () => {
+  it('sells nine products at the agreed euro prices', () => {
     expect(CATALOG_PRODUCT_IDS).toEqual([
       'species_emperor_penguin',
       'species_platypus',
       'species_crocodile',
       'species_common_ostrich',
+      'species_mandarin_duck',
+      'species_barn_owl',
+      'species_peregrine_falcon',
+      'species_veiled_chameleon',
       'sanctuary_pass_lifetime',
     ]);
     expect(catalogPackages().map((item) => [item.priceString, item.price, item.currencyCode])).toEqual([
+      ['2,99 €', 2.99, 'EUR'],
+      ['2,99 €', 2.99, 'EUR'],
+      ['2,99 €', 2.99, 'EUR'],
+      ['2,99 €', 2.99, 'EUR'],
       ['2,99 €', 2.99, 'EUR'],
       ['2,99 €', 2.99, 'EUR'],
       ['2,99 €', 2.99, 'EUR'],
@@ -195,6 +203,18 @@ describe('Purchases and entitlements', () => {
     expect(reloaded.getState().getMaxCradleCount()).toBe(3);
     expect(reloaded.getState().isSpeciesAvailable('green_sea_turtle')).toBe(true);
     expect(reloaded.getState().isSpeciesAvailable('emu')).toBe(true);
+  });
+
+  it('sells an earnable species right away without touching the other goals', async () => {
+    const store = createPurchasesStoreApi({
+      storage: createMemoryStateStorage(),
+      client: memoryClient(),
+    });
+    expect(store.getState().isSpeciesAvailable('barn_owl')).toBe(false);
+    await store.getState().purchaseProduct('species_barn_owl');
+    expect(store.getState().isSpeciesAvailable('barn_owl')).toBe(true);
+    expect(store.getState().isSpeciesAvailable('peregrine_falcon')).toBe(false);
+    expect(store.getState().isProUnlocked).toBe(false);
   });
 
   it('opens a second cradle and the mandarin duck after one hatch, and keeps the reserve locked', () => {

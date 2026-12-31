@@ -161,7 +161,7 @@ export const de = {
   'wish.perfect_brood': 'Die Schale gibt langsam Wärme ab. Wärme sie auf genau {{temp}}°.',
   'wish.perfect_mist': 'Das Nest trocknet aus. Sprühe, bis es {{humidity}} % sind.',
   'wish.lullaby': 'Am Nest ist es ganz still. Sing etwas: Tipp 3-mal auf die Schale.',
-  'wish.peek': 'Hinter der Schale sieht ein Schatten anders aus. Schau mal hinein.',
+  'wish.peek': 'Das Tier im Ei hat sich verändert. Schau mal hinein.',
   'wish.sweet_spot': 'Wärme und Feuchte lassen nach. Bring beide ins Grüne.',
   'wish.timeNow': 'jetzt',
   'wish.minutesCompact': '{{count}} Min.',
@@ -260,7 +260,7 @@ export const de = {
   'adoption.body': 'Dein Tier wächst in Echtzeit, auch offline.',
   'adoption.replaceBody': 'Legst du dieses Ei ins Nest, endet dort die bisherige Brut.',
   'adoption.addBody': 'Dieses Ei bekommt den nächsten freien Brutplatz. Das andere Ei bleibt im Nest.',
-  'adoption.earnHint': '{{progress}}. Auch in „Refugium für immer“ enthalten.',
+  'adoption.earnHint': '{{progress}}. Oder schalte die Art sofort frei: einzeln im Steckbrief oder mit „Refugium für immer“.',
   'adoption.reserveHint':
     'Diese Art lebt im Reservat. Schalte sie im Steckbrief frei oder hol dir mit „Refugium für immer“ drei Nester und alle Arten.',
   'adoption.openDossier': 'Öffnet den Steckbrief der Art.',
@@ -424,7 +424,10 @@ export const de = {
   'sanctuary.passNote':
     'Mit „Refugium für immer“ hast du sofort drei Nester und alle Arten im Reservat. Ohne Kauf bekommst du das zweite Nest nach dem ersten Schlupf.',
   'sanctuary.passNoteThird':
-    'Mit „Refugium für immer“ bekommst du sofort dein drittes Nest und alle übrigen Arten im Reservat.',
+    'Mit „Refugium für immer“ bekommst du sofort dein drittes Nest und alle übrigen Arten.',
+  'sanctuary.passIncludesEarnable': 'Mandarinente, Schleiereule, Wanderfalke und Jemenchamäleon sind auch dabei.',
+  'sanctuary.earnableTitle': 'Erspielen oder sofort kaufen',
+  'sanctuary.earnableBody': 'Diese vier bekommst du gratis über deine Pflegeziele. Wenn du nicht warten möchtest, kannst du sie einzeln kaufen.',
   'sanctuary.nestA11y': 'Nest {{index}}. {{status}}',
 
   'keeper.first_hatch.title': 'Erster Schlupf',

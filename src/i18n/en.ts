@@ -159,7 +159,7 @@ export const en = {
   'wish.perfect_brood': 'The shell is slowly losing warmth. Warm it to exactly {{temp}}°.',
   'wish.perfect_mist': 'The nest is drying out. Mist it to {{humidity}}%.',
   'wish.lullaby': 'It is very quiet around the nest. Sing: tap the shell 3 times.',
-  'wish.peek': 'A shadow behind the shell looks different. Take a peek inside.',
+  'wish.peek': 'The animal inside the egg has changed. Take a peek inside.',
   'wish.sweet_spot': 'Warmth and moisture are drifting. Bring both into the green.',
   'wish.timeNow': 'now',
   'wish.minutesCompact': '{{count}}m',
@@ -258,7 +258,7 @@ export const en = {
   'adoption.body': 'Grows in real time, even when you’re offline.',
   'adoption.replaceBody': 'Placing this egg ends the incubation in the cradle you were just tending.',
   'adoption.addBody': 'This egg takes the next cradle. The one already incubating stays.',
-  'adoption.earnHint': '{{progress}}. It’s also included in Sanctuary Forever.',
+  'adoption.earnHint': '{{progress}}. Or unlock it now, from the dossier or with Sanctuary Forever.',
   'adoption.reserveHint':
     'This species stays in the reserve. Unlock it from the dossier, or open three nests and every species with Sanctuary Forever.',
   'adoption.openDossier': 'Opens the species dossier',
@@ -421,7 +421,10 @@ export const en = {
   'sanctuary.passNote':
     'Sanctuary Forever opens three nests right away and includes every species in the reserve. Without it, your first hatch opens the second nest.',
   'sanctuary.passNoteThird':
-    'Sanctuary Forever opens your third nest right away and includes every species still in the reserve.',
+    'Sanctuary Forever opens your third nest right away and includes every species you don’t have yet.',
+  'sanctuary.passIncludesEarnable': 'Mandarin duck, barn owl, peregrine falcon, and veiled chameleon are included too.',
+  'sanctuary.earnableTitle': 'Earn them or buy them now',
+  'sanctuary.earnableBody': 'You can earn these four for free on your keeper’s path. If you’d rather not wait, buy them one by one.',
   'sanctuary.nestA11y': 'Nest {{index}}. {{status}}',
 
   'keeper.first_hatch.title': 'First hatch',

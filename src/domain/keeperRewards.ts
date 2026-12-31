@@ -2,8 +2,8 @@ import type { SpeciesId, TaxonomicClass } from './types';
 
 /**
  * Play rewards derived from the hatch archive.
- * The second nest and four species are earned. Penguin, platypus, crocodile,
- * and ostrich stay in the paid reserve, alone or inside Sanctuary Forever.
+ * The second nest and four species are earned; those four can also be bought right away.
+ * Penguin, platypus, crocodile, and ostrich are only sold, alone or inside Sanctuary Forever.
  */
 
 export const RESERVE_SPECIES_IDS = [
