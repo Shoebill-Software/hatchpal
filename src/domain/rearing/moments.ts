@@ -2,7 +2,7 @@ import type { SpeciesId } from '@/domain/types';
 
 /** One signature moment per species and age. Every one copies something the animal or its keeper really does. */
 export type MomentId =
-  | 'warm_lamp'
+  | 'warm_hand'
   | 'low_perch'
   | 'ground_cover'
   | 'hidden_watch'
@@ -39,7 +39,6 @@ export type MomentId =
   | 'bill_sense';
 
 export type MomentGoal =
-  | 'lamp'
   | 'perch'
   | 'cover'
   | 'water'
@@ -54,7 +53,9 @@ export type MomentGoal =
 
 export type MomentPlay =
   /** The animal follows the finger at its own pace and settles at each goal in turn. */
-  | { kind: 'guide'; goals: readonly MomentGoal[]; pace: number; calls?: boolean }
+  | { kind: 'guide'; goals: readonly MomentGoal[]; pace: number }
+  /** Your hand warms the animal until it settles down. After a swim it is still wet and cold. */
+  | { kind: 'warm'; seconds: number; swim: boolean }
   /** Something is laid out along a line with the finger, and the animal takes it. */
   | { kind: 'trail'; marks: 'drops' | 'plants' }
   /** Hands off. Only time passes. */
@@ -72,13 +73,14 @@ interface MomentTier extends Moment {
   fromDay: number;
 }
 
-const guide = (goals: readonly MomentGoal[], pace: number, calls = false): MomentPlay => ({ kind: 'guide', goals, pace, calls });
+const guide = (goals: readonly MomentGoal[], pace: number): MomentPlay => ({ kind: 'guide', goals, pace });
+const warm = (swim = false): MomentPlay => ({ kind: 'warm', seconds: 4.5, swim });
 const quiet = (seconds: number): MomentPlay => ({ kind: 'quiet', seconds });
 const answer = (sign: 'call' | 'rustle' | 'pulse', signs = 3): MomentPlay => ({ kind: 'answer', sign, signs });
 
 export const MOMENTS: Record<SpeciesId, readonly MomentTier[]> = {
   silkie_chicken: [
-    { fromDay: 0, id: 'warm_lamp', play: guide(['lamp'], 0.5, true) },
+    { fromDay: 0, id: 'warm_hand', play: warm() },
     { fromDay: 42, id: 'low_perch', play: guide(['perch'], 0.6) },
   ],
   japanese_quail: [{ fromDay: 0, id: 'ground_cover', play: guide(['cover', 'cover'], 1.1) }],
@@ -99,13 +101,13 @@ export const MOMENTS: Record<SpeciesId, readonly MomentTier[]> = {
   ],
   // Without a mother the down is not waterproof, so the first week stays dry and every swim ends in the warmth.
   mandarin_duck: [
-    { fromDay: 0, id: 'duckling_warmth', play: guide(['lamp'], 0.6, true) },
-    { fromDay: 7, id: 'short_swim', play: guide(['water', 'lamp'], 0.8) },
+    { fromDay: 0, id: 'duckling_warmth', play: warm() },
+    { fromDay: 7, id: 'short_swim', play: warm(true) },
     { fromDay: 45, id: 'branch_rest', play: guide(['branch'], 0.8) },
   ],
   mallard: [
-    { fromDay: 0, id: 'duckling_warmth', play: guide(['lamp'], 0.6, true) },
-    { fromDay: 7, id: 'short_swim', play: guide(['water', 'lamp'], 0.8) },
+    { fromDay: 0, id: 'duckling_warmth', play: warm() },
+    { fromDay: 7, id: 'short_swim', play: warm(true) },
     { fromDay: 56, id: 'dabbling', play: { kind: 'trail', marks: 'plants' } },
   ],
   american_robin: [

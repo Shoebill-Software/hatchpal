@@ -1,6 +1,7 @@
 import { getRearingProfile } from '@/data/rearing';
 import { getSpeciesConfig } from '@/data/species';
 import { MS_PER_DAY } from '@/domain/timeEngine';
+import { resolveRearingStage } from '@/domain/rearing/phases';
 import type { RearingRecord } from '@/domain/rearing/types';
 import { syncWidget } from '@/services/widgetSync';
 import { useCollectionStore } from '@/store/useCollectionStore';
@@ -55,6 +56,10 @@ export function setRearingAgeDays(specimenId: string, growthDays: number, now = 
     hatchEpoch,
     growthDays: clamped,
     lastVerifiedEpoch: now,
+    settledEpoch: now,
+    lastVisitEpoch: now,
+    // Without this a younger age would still be drawn as the oldest stage seen so far.
+    seenStage: resolveRearingStage(clamped, profile),
     completedEpoch: clamped >= profile.rearingDays ? now : null,
   };
   useRearingStore.setState({
@@ -73,4 +78,11 @@ export function setRearingAgeDays(specimenId: string, growthDays: number, now = 
   }
   syncWidget();
   return true;
+}
+
+/** Makes an animal hungry or its place dirty right away, to look at the care animations. */
+export function setRearingNeed(specimenId: string, need: Partial<Pick<RearingRecord, 'satiety' | 'cleanliness'>>): void {
+  const { records } = useRearingStore.getState();
+  const record = records[specimenId];
+  if (record) useRearingStore.setState({ records: { ...records, [specimenId]: { ...record, ...need } } });
 }

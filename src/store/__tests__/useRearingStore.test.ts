@@ -38,6 +38,18 @@ describe('useRearingStore & speciesRewards persistence', () => {
     expect(store.getState().records['spec-1'].trust).toBe(1);
   });
 
+  it('sends every growing animal on the same trip and brings them all back', () => {
+    const store = createRearingStoreApi({ now: () => T0 });
+    for (const specimenId of ['a', 'b']) store.getState().startRearing({ specimenId, speciesId: 'mallard', hatchEpoch: T0 });
+    store.getState().startTrip(12, T0);
+    expect(Object.values(store.getState().records).map((entry) => entry.vacationUntilEpoch)).toEqual([T0 + 12 * 86_400_000, T0 + 12 * 86_400_000]);
+    store.getState().endTrip(T0 + 86_400_000);
+    expect(Object.values(store.getState().records).map((entry) => entry.careMode)).toEqual(['self', 'self']);
+    // Animals handed over with the former station button come back into your care.
+    const saved = { ...store.getState().records.a, careMode: 'station' };
+    expect(sanitizeRearingState({ records: { a: saved } }).records.a.careMode).toBe('self');
+  });
+
   it('drops corrupt records individually without wiping valid records', () => {
     const state = sanitizeRearingState({
       records: {

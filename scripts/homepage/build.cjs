@@ -31,7 +31,7 @@ const { SPECIES_FIGURES } = require('@/components/rearing/figures/speciesFigures
 
 const STAGE = { juvenile: 'Jungtier', subadult: 'Halbwüchsig', adult: 'Erwachsen', independent: 'Selbstständig' };
 const GROWN = [
-  { id: 'silkie_chicken', land: 'meadow', notes: [2, 3, 1], moments: 'Dein Seidenhuhn ruft, wenn ihm kalt ist. Dann führst du es unter die Lampe, und später abends auf seine Stange.', until: (days) => `Ein Seidenhuhn ist nach ${days} Tagen erwachsen.` },
+  { id: 'silkie_chicken', land: 'meadow', notes: [2, 3, 1], moments: 'Dein Seidenhuhn ruft, wenn ihm kalt ist. Dann wärmst du es mit deiner Hand, und später führst du es abends auf seine Stange.', until: (days) => `Ein Seidenhuhn ist nach ${days} Tagen erwachsen.` },
   { id: 'saltwater_crocodile', land: 'sand', low: true, notes: [2, 2, 2], moments: 'Dein Leistenkrokodil trägst du zum Wasser, wie es die Mutter tut. Danach hältst du Abstand und schaust still vom Ufer aus zu.', until: (days) => `Ein Leistenkrokodil braucht ${days} Tage, bis es allein zurechtkommt.` },
   { id: 'platypus', land: 'meadow', low: true, notes: [0, 1, 0], moments: 'Am Bau deines Schnabeltiers lauschst du erst nur. Später geht es mit geschlossenen Augen auf die Jagd, allein mit dem Schnabel.', until: (days) => `Ein Schnabeltier ist nach ${days} Tagen erwachsen.` },
 ];

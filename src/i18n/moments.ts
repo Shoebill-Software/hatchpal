@@ -14,10 +14,10 @@ export interface MomentCopy {
 type Row = readonly [label: string, prompt: string, done: string];
 
 const COPY: Record<MomentId, Record<AppLocale, Row>> = {
-  warm_lamp: {
-    en: ['Guide to Warmth', '{{name}} is calling because it is cold. Lead it under the lamp.', 'The calling stops. {{name}} is warm.'],
-    de: ['Ins Warme führen', '{{name}} ruft, weil es kalt ist. Führ das Küken unter die Lampe.', 'Das Rufen hört auf. {{name}} ist warm.'],
-    es: ['Llevar al calor', '{{name}} pía porque tiene frío. Guíalo bajo la lámpara.', 'Deja de piar. {{name}} ya está calentito.'],
+  warm_hand: {
+    en: ['Warm Up', '{{name}} is shivering. Rest your finger on the chick until it is warm.', '{{name}} fluffs up, closes its eyes and is cosy and warm.'],
+    de: ['Wärmen', '{{name}} friert. Leg deinen Finger auf das Küken, bis es warm ist.', '{{name}} plustert sich auf, macht die Augen zu und hat es schön warm.'],
+    es: ['Dar calor', '{{name}} tiembla de frío. Pon el dedo sobre el pollito hasta que entre en calor.', '{{name}} se ahueca, cierra los ojos y está calentito.'],
   },
   low_perch: {
     en: ['Evening Perch', 'Dusk is falling. Lead {{name}} to the low perch.', '{{name}} settles down on the perch for the night.'],
@@ -65,14 +65,14 @@ const COPY: Record<MomentId, Record<AppLocale, Row>> = {
     es: ['A la sombra', 'El sol calienta demasiado su denso plumaje. Lleva a {{name}} a la sombra.', '{{name}} se refresca a la sombra.'],
   },
   duckling_warmth: {
-    en: ['Guide to Warmth', '{{name}} is too young to swim. Lead it under the lamp.', '{{name}} tucks in its feet and warms up.'],
-    de: ['Ins Warme führen', '{{name}} ist fürs Schwimmen noch zu klein. Führ das Küken unter die Lampe.', '{{name}} zieht die Füße ein und wärmt sich auf.'],
-    es: ['Llevar al calor', '{{name}} es muy pequeño para nadar. Guíalo bajo la lámpara.', '{{name}} recoge las patas y entra en calor.'],
+    en: ['Warm Up', '{{name}} is still too young to swim and gets cold easily. Rest your finger on the duckling.', '{{name}} tucks in its feet, closes its eyes and is warm.'],
+    de: ['Wärmen', '{{name}} ist fürs Schwimmen noch zu klein und friert leicht. Leg deinen Finger auf das Küken.', '{{name}} zieht die Füße ein, macht die Augen zu und hat es warm.'],
+    es: ['Dar calor', '{{name}} es muy pequeño para nadar y se enfría pronto. Pon el dedo sobre el patito.', '{{name}} recoge las patas, cierra los ojos y está calentito.'],
   },
   short_swim: {
-    en: ['Short Swim', 'A quick dip first, then straight to the lamp before {{name}} gets cold.', '{{name}} has had a swim and is dry and warm again.'],
-    de: ['Kurz schwimmen', 'Erst kurz ins Wasser, dann gleich unter die Lampe, bevor {{name}} friert.', '{{name}} war schwimmen und ist wieder trocken und warm.'],
-    es: ['Baño corto', 'Primero un chapuzón y luego a la lámpara, antes de que {{name}} se enfríe.', '{{name}} ha nadado y ya está seco y calentito.'],
+    en: ['Short Swim', 'A quick dip first. Lead {{name}} to the water, then warm it up.', '{{name}} has had a swim and is dry and warm again.'],
+    de: ['Kurz schwimmen', 'Erst ein kurzes Bad. Führ {{name}} ins Wasser und wärm das Küken danach.', '{{name}} war schwimmen und ist wieder trocken und warm.'],
+    es: ['Baño corto', 'Primero un chapuzón. Lleva a {{name}} al agua y luego dale calor.', '{{name}} ha nadado y ya está seco y calentito.'],
   },
   branch_rest: {
     en: ['Up on a Branch', 'This duck climbs well. Lead {{name}} to a branch above the water.', '{{name}} rests on the branch, high above the water.'],

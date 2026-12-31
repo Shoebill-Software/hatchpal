@@ -167,6 +167,7 @@ export function advanceRearingRecord(
   let extraMealsInWindow = record.extraMealsInWindow;
   let careMode = record.careMode;
   let vacationUntilEpoch = record.vacationUntilEpoch;
+  let lastVisitEpoch = record.lastVisitEpoch;
   let completedEpoch = record.completedEpoch;
   const phaseStats: Record<RearingStage, RearingPhaseStats> = {
     juvenile: { ...record.phaseStats.juvenile },
@@ -200,18 +201,19 @@ export function advanceRearingRecord(
 
     // Check vacation expiration
     if (careMode === 'vacation' && vacationUntilEpoch != null && cursor >= vacationUntilEpoch) {
+      // The trip was announced, so the absence only starts to count now.
+      lastVisitEpoch = Math.max(lastVisitEpoch, vacationUntilEpoch);
       careMode = 'self';
       vacationUntilEpoch = null;
     }
 
     const inVacation =
       careMode === 'vacation' && vacationUntilEpoch != null && cursor < vacationUntilEpoch;
-    const hoursSinceVisit = (cursor - record.lastVisitEpoch) / MS_PER_HOUR;
+    const hoursSinceVisit = (cursor - lastVisitEpoch) / MS_PER_HOUR;
     const tierDay = growthDays;
     const tier = resolveFeedingTier(tierDay, profile);
     const stationActive =
-      careMode === 'station' ||
-      (!inVacation && hoursSinceVisit >= resolveStationTakeoverHours(tier.intervalHours));
+      !inVacation && hoursSinceVisit >= resolveStationTakeoverHours(tier.intervalHours);
 
     const stageBefore = maxStage(highestStage, resolveRearingStage(growthDays, profile));
 
@@ -228,8 +230,9 @@ export function advanceRearingRecord(
 
     if (inVacation) {
       // Vacation mode: needs rest in a good state, growth continues at 1.0
-      satiety = Math.max(satiety, 80);
-      cleanliness = Math.max(cleanliness, 85);
+      satiety = 100;
+      cleanliness = 100;
+      reserve = towardZero(reserve, (profile.reserveRecoveryPerDay / 24) * dtHours);
       emptyHours = 0;
       wellCaredHours += dtHours;
       const targetGrowth = Math.min(ageDaysAtEnd, growthDays + dtDays);
@@ -265,12 +268,7 @@ export function advanceRearingRecord(
         reserve = clamp(reserve - depletionPerHour * dtHours, -100, 100);
       } else if (satiety >= HUNGRY_SATIETY_THRESHOLD) {
         // Move reserve gently toward 0
-        const recoveryStep = (profile.reserveRecoveryPerDay / 24) * dtHours;
-        if (reserve < 0) {
-          reserve = Math.min(0, reserve + recoveryStep);
-        } else if (reserve > 0) {
-          reserve = Math.max(0, reserve - recoveryStep);
-        }
+        reserve = towardZero(reserve, (profile.reserveRecoveryPerDay / 24) * dtHours);
       }
 
       // Station protection floor
@@ -337,6 +335,7 @@ export function advanceRearingRecord(
       extraMealsInWindow,
       careMode,
       vacationUntilEpoch,
+      lastVisitEpoch,
       completedEpoch,
       phaseStats,
       album,
@@ -345,15 +344,22 @@ export function advanceRearingRecord(
   };
 }
 
+function towardZero(value: number, step: number): number {
+  return value < 0 ? Math.min(0, value + step) : Math.max(0, value - step);
+}
+
+/** An announced trip counts neither for nor against you. Only a life spent entirely on trips earns nothing. */
 export function computeSelfCareRatio(record: RearingRecord): number {
   let self = 0;
   let total = 0;
+  let away = 0;
   for (const stage of ['juvenile', 'subadult', 'adult'] as const) {
     const s = record.phaseStats[stage];
     self += s.selfCareDays;
-    total += s.selfCareDays + s.stationDays + s.vacationDays;
+    total += s.selfCareDays + s.stationDays;
+    away += s.vacationDays;
   }
-  if (total <= 1e-6) return 1;
+  if (total <= 1e-6) return away > 0 ? 0 : 1;
   return clamp(self / total, 0, 1);
 }
 
@@ -380,11 +386,14 @@ export function resolveRearingSnapshot(
   const isComplete = progress >= 1;
   const eligibleForRearedReward =
     isComplete && condition !== 'weakened' && selfCareRatio >= 0.5;
-  const hoursSinceVisit = (settled.settledEpoch - record.lastVisitEpoch) / MS_PER_HOUR;
+  const hoursSinceVisit = (settled.settledEpoch - settled.lastVisitEpoch) / MS_PER_HOUR;
   const stationTookOver =
-    settled.careMode === 'station' ||
-    (settled.careMode === 'self' &&
-      hoursSinceVisit >= resolveStationTakeoverHours(resolveFeedingTier(settled.growthDays, profile).intervalHours));
+    settled.careMode === 'self' &&
+    hoursSinceVisit >= resolveStationTakeoverHours(resolveFeedingTier(settled.growthDays, profile).intervalHours);
+  const awayUntilEpoch =
+    settled.careMode === 'vacation' && settled.vacationUntilEpoch != null && settled.vacationUntilEpoch > settled.settledEpoch
+      ? settled.vacationUntilEpoch
+      : null;
 
   return {
     ageDays,
@@ -411,6 +420,7 @@ export function resolveRearingSnapshot(
     approxDaysToNextStage: approxDaysToNextStage(settled.growthDays, profile),
     isClockTampered,
     stationTookOver,
+    awayUntilEpoch,
     trustLevel: trustLevel(settled.trust),
     isDigesting: isDigesting(settled.speciesId, settled.lastCare.feed, settled.settledEpoch),
   };
@@ -440,8 +450,6 @@ export function applyCareAction(
   let next = {
     ...settled,
     lastVisitEpoch: now,
-    careMode: settled.careMode === 'vacation' ? ('self' as const) : settled.careMode,
-    vacationUntilEpoch: settled.careMode === 'vacation' ? null : settled.vacationUntilEpoch,
   };
 
   let outcome: CareActionOutcome;
@@ -518,6 +526,7 @@ export function applyCareAction(
   return { record: next, outcome };
 }
 
+/** The keeper announces a trip. Also used to change the length of one, counted from now. */
 export function startVacation(
   record: RearingRecord,
   profile: RearingProfile,
@@ -528,10 +537,19 @@ export function startVacation(
   const clampedDays = clamp(Math.floor(days), 1, MAX_VACATION_DAYS);
   return {
     ...settled,
+    satiety: 100,
+    cleanliness: 100,
+    emptyHours: 0,
     careMode: 'vacation',
     vacationUntilEpoch: settled.settledEpoch + clampedDays * MS_PER_DAY,
     lastVisitEpoch: settled.settledEpoch,
   };
+}
+
+/** Back home: the animal is in your care again, from exactly the good state it is in. */
+export function endVacation(record: RearingRecord, profile: RearingProfile, currentEpoch: number): RearingRecord {
+  const { record: settled } = advanceRearingRecord(record, profile, currentEpoch);
+  return { ...settled, careMode: 'self', vacationUntilEpoch: null, lastVisitEpoch: settled.settledEpoch };
 }
 
 function appendCareLog(

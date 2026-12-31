@@ -38,8 +38,8 @@ describe('signature moments', () => {
 
   it('keeps a duckling dry in its first week and ends every swim in the warmth', () => {
     for (const id of ['mallard', 'mandarin_duck'] as const) {
-      expect(resolveMoment(id, 6).play).toMatchObject({ goals: ['lamp'] });
-      expect(resolveMoment(id, 7).play).toMatchObject({ goals: ['water', 'lamp'] });
+      expect(resolveMoment(id, 6).play).toMatchObject({ kind: 'warm', swim: false });
+      expect(resolveMoment(id, 7).play).toMatchObject({ kind: 'warm', swim: true });
     }
   });
 

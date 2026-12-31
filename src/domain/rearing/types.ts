@@ -7,7 +7,7 @@ export type RearingStage = (typeof REARING_STAGES)[number];
 
 export type RearingCompletionKind = 'adult' | 'independent';
 
-export type RearingCareMode = 'self' | 'station' | 'vacation';
+export type RearingCareMode = 'self' | 'vacation';
 
 export type RearingSex = 'female' | 'male' | 'unknown';
 
@@ -191,6 +191,8 @@ export interface RearingSnapshot {
   selfCareRatio: number;
   eligibleForRearedReward: boolean;
   hasUnseenStageUp: boolean;
+  /** Set while the keeper has announced a trip. All needs rest until then. */
+  awayUntilEpoch: number | null;
   nextStage: RearingStage | null;
   approxDaysToNextStage: number;
   isClockTampered: boolean;

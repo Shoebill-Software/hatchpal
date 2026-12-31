@@ -10,15 +10,6 @@ export function GoalGlyph({ goal }: { goal: MomentGoal }) {
   const { bark, leaf, honey, sky } = useInk();
   const pen = { strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } as const;
   switch (goal) {
-    case 'lamp':
-      return (
-        <G>
-          <Path d="M34 34 L8 94 C32 88 64 88 90 94 L62 34 Z" fill={honey} fillOpacity={0.26} />
-          <Path d="M48 2 C47 8 49 12 48 17" stroke={bark} {...pen} />
-          <Path d="M30 36 C32 22 40 16 48 16 C57 16 65 23 67 36 C56 39 41 39 30 36 Z" fill={bark} fillOpacity={0.85} />
-          <Ellipse cx={48} cy={38} rx={10} ry={5} fill={honey} />
-        </G>
-      );
     case 'perch':
       return (
         <G stroke={bark}>
@@ -87,7 +78,7 @@ export function GoalGlyph({ goal }: { goal: MomentGoal }) {
 
 export const HAND_BOX = 56;
 
-/** What the finger carries: an insect, a falconer's lure, or nothing but a soft mark. */
+/** What the finger carries: an insect, a falconer's lure, or nothing at all. */
 export function HandGlyph({ goal }: { goal: MomentGoal }) {
   const { bark, honey, rose } = useInk();
   if (goal === 'prey') {
@@ -107,5 +98,5 @@ export function HandGlyph({ goal }: { goal: MomentGoal }) {
       </G>
     );
   }
-  return <Circle cx={28} cy={28} r={19} stroke={honey} strokeWidth={2.4} strokeOpacity={0.9} fill={honey} fillOpacity={0.2} />;
+  return null;
 }

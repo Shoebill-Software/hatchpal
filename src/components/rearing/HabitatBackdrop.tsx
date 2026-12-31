@@ -4,6 +4,56 @@ import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 
 import type { RearingHabitatScene, RearingStage } from '@/domain/rearing/types';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
+/** Repeatable scatter in 0..1, so the nest looks woven by hand and is the same every time. */
+const scatter = (index: number, salt: number) => {
+  const value = Math.sin(index * 91.7 + salt * 47.3) * 9631.17;
+  return value - Math.floor(value);
+};
+const NEST = { x: 180, y: 312 };
+
+/** One straw that follows the rim of the nest for a short way and sticks out a little at its ends. */
+function rimStraw(index: number, from: number, to: number, count: number): string {
+  const angle = from + ((index + scatter(index, 1)) / count) * (to - from);
+  const span = 0.2 + scatter(index, 2) * 0.26;
+  const spread = (scatter(index, 3) - 0.5) * 15;
+  const point = (turn: number, out: number) =>
+    `${(NEST.x + Math.cos(turn) * (125 + spread + out)).toFixed(1)} ${(NEST.y + Math.sin(turn) * (34 + spread * 0.55 + out * 0.5)).toFixed(1)}`;
+  return `M${point(angle - span, 3)} Q${point(angle, -1)} ${point(angle + span, 4 + scatter(index, 4) * 7)}`;
+}
+
+/** Short loose straw on the floor of the nest. */
+function floorStraw(index: number): string {
+  const angle = scatter(index, 5) * Math.PI * 2;
+  const far = Math.sqrt(scatter(index, 6)) * 0.9;
+  const x = NEST.x + Math.cos(angle) * 106 * far;
+  const y = NEST.y + 2 + Math.sin(angle) * 23 * far;
+  const length = 9 + scatter(index, 7) * 13;
+  const tilt = (scatter(index, 8) - 0.5) * 9;
+  return `M${(x - length).toFixed(1)} ${(y - tilt).toFixed(1)} Q${x.toFixed(1)} ${(y - 2).toFixed(1)} ${(x + length).toFixed(1)} ${(y + tilt).toFixed(1)}`;
+}
+
+const RIM_BACK = Array.from({ length: 30 }, (_, index) => rimStraw(index, Math.PI, Math.PI * 2, 30));
+const RIM_FRONT = Array.from({ length: 54 }, (_, index) => rimStraw(index + 40, -0.12, Math.PI + 0.12, 54));
+const FLOOR = Array.from({ length: 46 }, (_, index) => floorStraw(index));
+
+/** A shallow nest on the ground. The animal stands inside it, so it lies completely behind the figure. */
+function GroundNest({ dark }: { dark: boolean }) {
+  const straw = dark ? ['#8E6F42', '#A98650', '#745832', '#BC9A62'] : ['#C99A52', '#E2BC74', '#A97B3B', '#F0D397'];
+  const strands = (paths: readonly string[], width: number) =>
+    paths.map((d, index) => <Path key={index} d={d} stroke={straw[index % straw.length]} strokeWidth={width + scatter(index, 9) * 1.4} strokeLinecap="round" fill="none" />);
+  return (
+    <G>
+      <Ellipse cx={NEST.x} cy={NEST.y + 9} rx={143} ry={40} fill={dark ? '#1C2A20' : '#5F7F55'} opacity={0.32} />
+      <Ellipse cx={NEST.x} cy={NEST.y} rx={132} ry={38} fill={dark ? '#6A5030' : '#B78A48'} />
+      {strands(RIM_BACK, 2.6)}
+      <Ellipse cx={NEST.x} cy={NEST.y + 2} rx={113} ry={27} fill={dark ? '#5A4429' : '#A27A41'} />
+      <Ellipse cx={NEST.x} cy={NEST.y + 4} rx={109} ry={24} fill={dark ? '#84683F' : '#E6C684'} />
+      {strands(FLOOR, 1.1)}
+      {strands(RIM_FRONT, 3)}
+    </G>
+  );
+}
+
 export interface HabitatBackdropProps {
   scene: RearingHabitatScene;
   stage: RearingStage;
@@ -167,6 +217,7 @@ export function HabitatBackdrop({ scene, stage }: HabitatBackdropProps) {
             <Circle cx={x} cy={y} r="1.6" fill="#F0B94A" />
           </G>
         ))}
+        {stage === 'juvenile' ? <GroundNest dark={dark} /> : null}
       </Svg>
     </View>
   );

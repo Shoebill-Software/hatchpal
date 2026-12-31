@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getRearingProfile } from '@/data/rearing';
 import { getSpeciesConfig } from '@/data/species';
 import { useNestPalette } from '@/constants/nest';
-import { setEggAgeDays, setRearingAgeDays } from '@/services/stageDebug';
+import { setEggAgeDays, setRearingAgeDays, setRearingNeed } from '@/services/stageDebug';
 import { useCollectionStore } from '@/store/useCollectionStore';
 import { usePetStore } from '@/store/usePetStore';
 import { useRearingStore } from '@/store/useRearingStore';
@@ -102,6 +102,20 @@ export function StageDebugSection({ onHide }: StageDebugSectionProps) {
               onPress={() => {
                 setRearingAgeDays(record.specimenId, profile.rearingDays);
                 setFeedback(`${name} auf Ausgewachsen gesetzt.`);
+              }}
+            />
+            <Chip
+              label="Hungrig"
+              onPress={() => {
+                setRearingNeed(record.specimenId, { satiety: 10 });
+                setFeedback(`${name} ist jetzt hungrig.`);
+              }}
+            />
+            <Chip
+              label="Schmutzig"
+              onPress={() => {
+                setRearingNeed(record.specimenId, { cleanliness: 15 });
+                setFeedback(`Bei ${name} ist es jetzt schmutzig.`);
               }}
             />
           </View>

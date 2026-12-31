@@ -8,6 +8,7 @@ import {
   applyCareAction,
   createRearingRecord,
   emptyPhaseStats,
+  endVacation,
   startVacation,
 } from '@/domain/rearing/rearingEngine';
 import {
@@ -15,6 +16,7 @@ import {
   type CareActionOutcome,
   type RearingActionKind,
   type RearingCareMode,
+  type RearingProfile,
   type RearingRecord,
   type RearingSex,
   type RearingStage,
@@ -45,8 +47,9 @@ export type RearingStore = RearingPersistedState & {
     action: RearingActionKind,
     nowEpoch?: number
   ) => CareActionOutcome | null;
-  setCareMode: (specimenId: string, mode: 'self' | 'station', nowEpoch?: number) => void;
-  beginVacation: (specimenId: string, days: number, nowEpoch?: number) => void;
+  /** You are the one who is away, so a trip covers every animal that still needs you. */
+  startTrip: (days: number, nowEpoch?: number) => void;
+  endTrip: (nowEpoch?: number) => void;
   markStageSeen: (specimenId: string, stage: RearingStage) => void;
   removeRecord: (specimenId: string) => void;
 };
@@ -76,7 +79,7 @@ function isStage(value: unknown): value is RearingStage {
 }
 
 function isCareMode(value: unknown): value is RearingCareMode {
-  return value === 'self' || value === 'station' || value === 'vacation';
+  return value === 'self' || value === 'vacation';
 }
 
 function isSex(value: unknown): value is RearingSex {
@@ -213,6 +216,18 @@ export function sanitizeRearingState(value: unknown): RearingPersistedState {
   return { records };
 }
 
+function changeGrowing(
+  records: Record<string, RearingRecord>,
+  change: (record: RearingRecord, profile: RearingProfile) => RearingRecord
+): Record<string, RearingRecord> {
+  return Object.fromEntries(
+    Object.entries(records).map(([id, record]) => [
+      id,
+      record.completedEpoch === null || record.careMode === 'vacation' ? change(record, getRearingProfile(record.speciesId)) : record,
+    ])
+  );
+}
+
 export function createRearingSlice(deps: RearingStoreDeps = defaultDeps): StateCreator<RearingStore> {
   return (set, get) => ({
     records: {},
@@ -249,29 +264,17 @@ export function createRearingSlice(deps: RearingStoreDeps = defaultDeps): StateC
       set({ records: { ...get().records, [specimenId]: record } });
       return outcome;
     },
-    setCareMode: (specimenId, mode, nowEpoch) => {
-      const current = get().records[specimenId];
-      if (!current) return;
-      const profile = getRearingProfile(current.speciesId);
-      const { record } = advanceRearingRecord(current, profile, nowEpoch ?? deps.now());
-      set({
-        records: {
-          ...get().records,
-          [specimenId]: {
-            ...record,
-            careMode: mode,
-            vacationUntilEpoch: null,
-            lastVisitEpoch: record.settledEpoch,
-          },
-        },
-      });
+    startTrip: (days, nowEpoch) => {
+      const now = nowEpoch ?? deps.now();
+      set({ records: changeGrowing(get().records, (record, profile) => startVacation(record, profile, days, now)) });
     },
-    beginVacation: (specimenId, days, nowEpoch) => {
-      const current = get().records[specimenId];
-      if (!current) return;
-      const profile = getRearingProfile(current.speciesId);
-      const updated = startVacation(current, profile, days, nowEpoch ?? deps.now());
-      set({ records: { ...get().records, [specimenId]: updated } });
+    endTrip: (nowEpoch) => {
+      const now = nowEpoch ?? deps.now();
+      set({
+        records: changeGrowing(get().records, (record, profile) =>
+          record.careMode === 'vacation' ? endVacation(record, profile, now) : record
+        ),
+      });
     },
     markStageSeen: (specimenId, stage) => {
       const current = get().records[specimenId];

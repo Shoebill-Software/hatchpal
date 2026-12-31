@@ -6,6 +6,7 @@ import {
   maxGrowthLagDays,
   MS_PER_HOUR,
   resolveRearingSnapshot,
+  endVacation,
   startVacation,
   STATION_RESERVE_FLOOR,
 } from '@/domain/rearing/rearingEngine';
@@ -125,6 +126,25 @@ describe('rearingEngine', () => {
     expect(snap.growthDays).toBeCloseTo(14, 3);
     expect(snap.condition).toBe('thriving');
     expect(snap.selfCareRatio).toBe(0);
+    expect(snap.awayUntilEpoch).toBeNull();
+  });
+
+  it('rests every need on a trip, survives being looked at, and ends only on return or in time', () => {
+    const profile = getRearingProfile('japanese_quail')!;
+    const start = createRearingRecord({ specimenId: 'trip', speciesId: 'japanese_quail', hatchEpoch: T0, nowEpoch: T0, profile });
+    const hungry = advanceRearingRecord(start, profile, T0 + 2 * MS_PER_DAY).record;
+    const away = startVacation(hungry, profile, 10, T0 + 2 * MS_PER_DAY);
+    expect(resolveRearingSnapshot(away, profile, T0 + 2 * MS_PER_DAY)).toMatchObject({ satiety: 100, cleanliness: 100, isHungry: false, nextAction: null });
+    const seen = applyCareAction(away, profile, 'observe', T0 + 5 * MS_PER_DAY).record;
+    const late = resolveRearingSnapshot(seen, profile, T0 + 11 * MS_PER_DAY);
+    expect(late).toMatchObject({ satiety: 100, cleanliness: 100, awayUntilEpoch: T0 + 12 * MS_PER_DAY });
+    expect(late.selfCareRatio).toBe(1);
+
+    const home = endVacation(seen, profile, T0 + 6 * MS_PER_DAY);
+    expect(resolveRearingSnapshot(home, profile, T0 + 6 * MS_PER_DAY)).toMatchObject({ awayUntilEpoch: null, satiety: 100, stationTookOver: false });
+    expect(resolveRearingSnapshot(home, profile, T0 + 7 * MS_PER_DAY).satiety).toBeLessThan(100);
+    // A day late is still your own care, not an absence of ten days.
+    expect(resolveRearingSnapshot(seen, profile, T0 + 13 * MS_PER_DAY)).toMatchObject({ awayUntilEpoch: null, stationTookOver: false });
   });
 
   it('starts every animal as a hatchling, however long its egg waited', () => {
