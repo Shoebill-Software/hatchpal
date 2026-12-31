@@ -3,6 +3,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, Stop } f
 import type { RearingCondition, RearingStage } from '@/domain/rearing/types';
 
 import { FigureEye } from './FigureEye';
+import { useAsleep } from './RestingContext';
 import { paleColor, sampleCurve, smoothPath, type Point } from './figureShapes';
 import type { SpeciesFigureProps } from './SilkieChickenFigure';
 
@@ -287,6 +288,7 @@ const COLORS: Record<RearingStage, Record<'light' | 'base' | 'belly' | 'far' | '
  */
 export function LeopardGeckoFigure({ stage, condition, width, height }: SpeciesFigureProps) {
   const resting = condition === 'weakened';
+  const eyesClosed = useAsleep() || resting;
   const build = buildOf(condition);
   const art = DRAWINGS[stage][build];
   const tone = (key: keyof (typeof COLORS)['adult']) => (resting ? paleColor(COLORS[stage][key]) : COLORS[stage][key]);
@@ -339,7 +341,7 @@ export function LeopardGeckoFigure({ stage, condition, width, height }: SpeciesF
           <Ellipse cx={young ? 16 : 17} cy="3" rx="1.5" ry="2.8" fill={line} opacity={0.8} />
           {/* Movable eyelids set this gecko apart from its climbing cousins. */}
           <Ellipse cx={eyeX} cy={eyeY} rx={art.eye + 2.6} ry={art.eye + 1.9} fill={tone('lid')} stroke={line} strokeWidth="1" />
-          {resting ? (
+          {eyesClosed ? (
             <FigureEye x={eyeX} y={eyeY} r={art.eye} resting />
           ) : (
             <G>

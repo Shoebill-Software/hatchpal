@@ -10,7 +10,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Ellipse, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { GrowthTwig, PaperSheet, useInk } from '@/components/ink/FieldInk';
@@ -22,7 +22,8 @@ import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { useTranslation } from '@/i18n';
 import { ImpactFeedbackStyle, triggerImpact, triggerSelection } from '@/services/hapticFeedback';
 
-import { GOAL_BOX, GoalGlyph, HAND_BOX, HandGlyph } from './MomentGlyphs';
+import { HAND_BOX, HandGlyph } from './MomentGlyphs';
+import { BroadLeaf, GoalForeground, GoalScenery, HiddenPrey, pictureY, PlantTuft, SCENERY_BOX, SCENERY_GROUND, TallGrass, WaterDrop } from './MomentScenery';
 import { WarmPlay } from './WarmPlay';
 import { REARING_FIGURE_SIZE, REARING_STAGE_HEIGHT } from './rearingStage';
 
@@ -38,6 +39,14 @@ const GOAL_REACH = 0.29;
 const SWIM: Play<'guide'> = { kind: 'guide', goals: ['water'], pace: 0.8 };
 
 const GOAL_LIFT: Partial<Record<MomentGoal, number>> = { branch: 96, perch: 34, air: 104 };
+/** The far water line in the picture, where an animal on its way to the horizon ends up. */
+const FAR_SHORE = 266;
+/** How much smaller it has become out there. */
+const FAR_SCALE = 0.74;
+/** A tap this close to a goal sends the animal there by itself. */
+const TAP_REACH = 84;
+const liftOf = (goal: MomentGoal, width: number) =>
+  goal === 'horizon' ? GROUND - pictureY(FAR_SHORE, width) : (GOAL_LIFT[goal] ?? 0);
 const PASSING: readonly MomentGoal[] = ['run', 'air', 'prey'];
 const DARKNESS: Partial<Record<MomentId, number>> = {
   dark_rest: 0.42,
@@ -58,11 +67,13 @@ export interface SignatureMomentProps {
   figure: ReactNode;
   /** What the animal did. Set once the moment is over; the scene then stays as it is until you leave. */
   doneText: string | null;
+  /** Where the mouth is inside the figure's square. */
+  mouth: { left: number; top: number };
   onDone: () => void;
 }
 
 /** Plays the one thing this animal is known for. It cannot be failed, only left. */
-export function SignatureMoment({ moment, name, prompt, trust, figure, doneText, onDone }: SignatureMomentProps) {
+export function SignatureMoment({ moment, name, prompt, trust, figure, doneText, mouth, onDone }: SignatureMomentProps) {
   const palette = useNestPalette();
   const { t } = useTranslation();
   const [width, setWidth] = useState(0);
@@ -114,7 +125,7 @@ export function SignatureMoment({ moment, name, prompt, trust, figure, doneText,
       ) : play.kind === 'quiet' ? (
         <QuietPlay play={play} approach={moment.id === 'curious_visit'} onNote={setNote} onCalm={setCalm} {...shared} />
       ) : (
-        <AnswerPlay play={play} beak={moment.id === 'open_beaks'} onNote={setNote} {...shared} />
+        <AnswerPlay play={play} beak={moment.id === 'open_beaks'} mouth={mouth} onNote={setNote} {...shared} />
       )}
       <View pointerEvents="none" style={styles.prompt}>
         <PaperSheet seed={8} corner={18} />
@@ -139,7 +150,12 @@ function GuidePlay({ play, width, figure, patience, finish }: PlayProps & { play
   const [step, setStep] = useState(0);
   const reach = width * GOAL_REACH;
   const goals = play.goals;
-  const goal = goals[Math.min(step, goals.length - 1)];
+  const at = Math.min(step, goals.length - 1);
+  const goal = goals[at];
+  const placeOf = (index: number) => width / 2 + (index % 2 === 0 ? reach : -reach);
+  // One place on each side: where it is going now, and what comes next or was there before.
+  const beside = at + 1 < goals.length ? at + 1 : at - 1;
+  const shown = beside >= 0 ? [beside, at] : [at];
   const x = useSharedValue(-reach);
   const lift = useSharedValue(0);
   const facing = useSharedValue(0);
@@ -153,7 +169,12 @@ function GuidePlay({ play, width, figure, patience, finish }: PlayProps & { play
   const walked = useSharedValue(0);
   const current = useSharedValue(0);
 
-  const lifts = goals.map((entry) => GOAL_LIFT[entry] ?? 0);
+  /** Walking to a tapped goal without a finger leading it. */
+  const alone = useSharedValue(false);
+  const far = goals.includes('horizon');
+
+  const lifts = goals.map((entry) => liftOf(entry, width));
+  const highest = Math.max(1, ...lifts);
   const dwells = goals.map((entry) => (PASSING.includes(entry) ? 0 : DWELL_MS * patience));
   const speed = SPEED * play.pace;
 
@@ -175,11 +196,11 @@ function GuidePlay({ play, width, figure, patience, finish }: PlayProps & { play
     const dt = Math.min(48, timeSincePreviousFrame ?? 16);
     const goalX = index % 2 === 0 ? reach : -reach;
     const goalLift = lifts[index];
-    if (holding.get()) {
+    if (holding.get() || alone.get()) {
       const travel = (speed * dt) / 1000;
-      const dx = handX.get() - x.get();
+      const dx = (alone.get() ? goalX : handX.get()) - x.get();
       // Only climbs and flies where there is something to climb or fly to.
-      const targetLift = goalLift > 0 ? Math.max(0, Math.min(goalLift + 20, GROUND - 50 - handY.get())) : 0;
+      const targetLift = alone.get() ? goalLift : goalLift > 0 ? Math.max(0, Math.min(goalLift + 20, GROUND - 50 - handY.get())) : 0;
       const dy = targetLift - lift.get();
       const distance = Math.hypot(dx, dy);
       if (distance > 3) {
@@ -200,6 +221,8 @@ function GuidePlay({ play, width, figure, patience, finish }: PlayProps & { play
     settled.set(near ? settled.get() + dt : 0);
     if (near && settled.get() >= dwells[index]) {
       settled.set(0);
+      alone.set(false);
+      facing.set(withTiming(0, { duration: 200 }));
       current.set(index + 1);
       scheduleOnRN(arrive, index + 1);
     }
@@ -211,14 +234,17 @@ function GuidePlay({ play, width, figure, patience, finish }: PlayProps & { play
       handX.set(event.x - width / 2);
       handY.set(event.y);
       holding.set(true);
+      alone.set(Math.abs(handX.get() - (current.get() % 2 === 0 ? reach : -reach)) < TAP_REACH);
     })
     .onUpdate((event) => {
       handX.set(event.x - width / 2);
       handY.set(event.y);
+      // Dragging it somewhere else takes over again.
+      if (Math.abs(handX.get() - (current.get() % 2 === 0 ? reach : -reach)) > TAP_REACH) alone.set(false);
     })
     .onFinalize(() => {
       holding.set(false);
-      facing.set(withTiming(0, { duration: 200 }));
+      if (!alone.get()) facing.set(withTiming(0, { duration: 200 }));
     });
 
   const figureStyle = useAnimatedStyle(() => ({
@@ -227,7 +253,7 @@ function GuidePlay({ play, width, figure, patience, finish }: PlayProps & { play
       { translateY: -lift.get() - Math.abs(Math.sin(walked.get() / 9)) * 3.5 },
       { scaleX: turn.get() },
       { rotateZ: `${facing.get() * 4 * turn.get() + Math.sin(walked.get() / 9) * 2}deg` },
-      { scale: FIGURE_SCALE },
+      { scale: FIGURE_SCALE * (far ? 1 - (1 - FAR_SCALE) * Math.min(1, lift.get() / highest) : 1) },
     ],
   }));
   const handStyle = useAnimatedStyle(() => ({
@@ -238,28 +264,15 @@ function GuidePlay({ play, width, figure, patience, finish }: PlayProps & { play
   return (
     <GestureDetector gesture={pan}>
       <View style={StyleSheet.absoluteFill}>
-        {goals.map((entry, index) =>
-          index < step || index > step + 1 ? null : (
-            <View
-              key={index}
-              pointerEvents="none"
-              style={[
-                styles.goal,
-                {
-                  left: width / 2 + (index % 2 === 0 ? reach : -reach) - GOAL_BOX / 2,
-                  top: GROUND - (GOAL_LIFT[entry] ?? 0) - GOAL_BOX + 6,
-                  opacity: index === step ? 1 : 0.35,
-                },
-              ]}>
-              <Svg width={GOAL_BOX} height={GOAL_BOX} viewBox={`0 0 ${GOAL_BOX} ${GOAL_BOX}`}>
-                <GoalGlyph goal={entry} />
-              </Svg>
-            </View>
-          )
-        )}
+        {shown.map((index) => (
+          <Animated.View key={index} entering={FadeIn.duration(350)} exiting={FadeOut.duration(350)} pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <GoalScenery goal={goals[index]} x={placeOf(index)} ground={GROUND - (GOAL_LIFT[goals[index]] ?? 0)} width={width} faded={index !== at} />
+          </Animated.View>
+        ))}
         <Animated.View pointerEvents="none" style={[styles.figure, figureStyle]}>
           {figure}
         </Animated.View>
+        <GoalForeground goal={goal} x={placeOf(at)} ground={GROUND} width={width} />
         <Animated.View pointerEvents="none" style={[styles.hand, handStyle]}>
           <Svg width={HAND_BOX} height={HAND_BOX}>
             <HandGlyph goal={goal} />
@@ -271,7 +284,6 @@ function GuidePlay({ play, width, figure, patience, finish }: PlayProps & { play
 }
 
 function TrailPlay({ play, width, figure, finish }: PlayProps & { play: Play<'trail'> }) {
-  const { leaf, bark, sky } = useInk();
   const [marks, setMarks] = useState<readonly { x: number; y: number }[]>([]);
   const [taken, setTaken] = useState(0);
   const x = useSharedValue(-width * 0.26);
@@ -330,37 +342,9 @@ function TrailPlay({ play, width, figure, finish }: PlayProps & { play: Play<'tr
           {figure}
         </Animated.View>
         <Svg pointerEvents="none" width={width} height={REARING_STAGE_HEIGHT} style={StyleSheet.absoluteFill}>
-          {onLeaf ? (
-            <>
-              <Path
-                d={`M 8 ${middle + 4} C ${width * 0.25} ${middle - 46} ${width * 0.75} ${middle - 40} ${width - 8} ${middle} C ${width * 0.75} ${middle + 40} ${width * 0.25} ${middle + 40} 8 ${middle + 4} Z`}
-                fill={leaf}
-                fillOpacity={0.78}
-              />
-              <Path d={`M 8 ${middle + 4} C ${width * 0.3} ${middle - 5} ${width * 0.7} ${middle + 5} ${width - 8} ${middle}`} stroke={bark} strokeOpacity={0.6} strokeWidth={2} fill="none" />
-            </>
-          ) : (
-            <Path d={`M 14 ${middle + 12} C ${width * 0.3} ${middle + 4} ${width * 0.7} ${middle + 20} ${width - 14} ${middle + 11}`} stroke={leaf} strokeOpacity={0.6} strokeWidth={2} strokeDasharray={[2, 8]} strokeLinecap="round" fill="none" />
-          )}
+          {onLeaf ? <BroadLeaf width={width} middle={middle} /> : null}
           {marks.map((mark, index) =>
-            index < taken ? null : onLeaf ? (
-              <Path
-                key={index}
-                d={`M ${mark.x} ${mark.y - 13} C ${mark.x + 12} ${mark.y + 2} ${mark.x + 8} ${mark.y + 11} ${mark.x} ${mark.y + 11} C ${mark.x - 8} ${mark.y + 11} ${mark.x - 12} ${mark.y + 2} ${mark.x} ${mark.y - 13} Z`}
-                fill="#D5EDF8"
-                stroke={sky}
-                strokeWidth={1.6}
-              />
-            ) : (
-              <Path
-                key={index}
-                d={`M ${mark.x - 6} ${mark.y + 14} C ${mark.x - 10} ${mark.y} ${mark.x - 5} ${mark.y - 8} ${mark.x - 9} ${mark.y - 18} M ${mark.x} ${mark.y + 14} C ${mark.x + 4} ${mark.y} ${mark.x - 3} ${mark.y - 10} ${mark.x + 2} ${mark.y - 24} M ${mark.x + 6} ${mark.y + 14} C ${mark.x + 7} ${mark.y + 2} ${mark.x + 13} ${mark.y - 6} ${mark.x + 10} ${mark.y - 17}`}
-                stroke={leaf}
-                strokeWidth={3.4}
-                strokeLinecap="round"
-                fill="none"
-              />
-            )
+            index < taken ? null : onLeaf ? <WaterDrop key={index} x={mark.x} y={mark.y} /> : <PlantTuft key={index} x={mark.x} y={mark.y + 14} />
           )}
         </Svg>
       </View>
@@ -439,15 +423,16 @@ function QuietPlay({
 function AnswerPlay({
   play,
   beak,
+  mouth,
   onNote,
   width,
   figure,
   patience,
   finish,
-}: PlayProps & { play: Play<'answer'>; beak: boolean; onNote: (note: string | null) => void }) {
+}: PlayProps & { play: Play<'answer'>; beak: boolean; mouth: { left: number; top: number }; onNote: (note: string | null) => void }) {
   const { t } = useTranslation();
   const { play: playSound } = useSoundEffects();
-  const { leaf, honey, rose } = useInk();
+  const { honey } = useInk();
   const palette = useNestPalette();
   const [round, setRound] = useState(0);
   const [showing, setShowing] = useState(false);
@@ -478,6 +463,15 @@ function AnswerPlay({
     return () => clearTimeout(timer);
   }, [onNote, over, patience, play.sign, playSound, round, showing, t]);
 
+  /** It reaches up while it is calling. */
+  const stretch = useSharedValue(0);
+  useEffect(() => {
+    stretch.set(withTiming(showing && play.sign === 'call' ? 1 : 0, { duration: 160 }));
+  }, [play.sign, showing, stretch]);
+  const stretchStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: FIGURE_SCALE + 0.12 }, { scaleY: 1 + stretch.get() * 0.07 }, { rotateZ: `${stretch.get() * 4}deg` }],
+  }));
+
   const respond = () => {
     if (!showing) return;
     void triggerImpact(ImpactFeedbackStyle.Light);
@@ -496,30 +490,23 @@ function AnswerPlay({
   return (
     <GestureDetector gesture={tap}>
       <View style={StyleSheet.absoluteFill}>
-        <View pointerEvents="none" style={[styles.figure, { transform: [{ scale: FIGURE_SCALE + 0.12 }] }]}>
+        <Animated.View pointerEvents="none" style={[styles.figure, stretchStyle]}>
           {figure}
-          {showing && play.sign === 'call' && !beak ? <CallMarks /> : null}
-        </View>
-        {showing && beak ? (
-          <Animated.View entering={FadeIn.duration(90)} exiting={FadeOut.duration(120)} pointerEvents="none" style={styles.beak}>
-            <PaperSheet seed={2} corner={30} />
-            <Svg width={72} height={66} viewBox="0 0 72 66">
-              <Path d="M10 30 C22 16 40 6 62 4 C54 18 46 26 34 32 Z" fill={honey} />
-              <Path d="M10 36 C22 50 40 60 62 62 C54 48 46 40 34 34 Z" fill={honey} />
-              <Path d="M34 32 C46 26 54 18 62 4 C66 24 66 44 62 62 C54 48 46 40 34 34 Z" fill={rose} fillOpacity={0.75} />
-            </Svg>
-          </Animated.View>
-        ) : null}
+          {showing && beak ? <OpenBeak {...mouth} /> : null}
+          {showing && play.sign === 'call' ? <CallMarks {...mouth} raised={beak} /> : null}
+        </Animated.View>
         {showing && play.sign !== 'call' ? (
           <Animated.View
             entering={FadeIn.duration(120)}
             exiting={FadeOut.duration(160)}
             pointerEvents="none"
-            style={[styles.goal, { left: width / 2 + side * width * 0.32 - GOAL_BOX / 2, top: GROUND - GOAL_BOX }]}>
+            style={[styles.sign, { left: width / 2 + side * width * 0.32 - SCENERY_BOX / 2, top: GROUND - SCENERY_GROUND }]}>
             {play.sign === 'rustle' ? (
-              <Rustle color={leaf} />
+              <Rustle />
             ) : (
-              <PulseRings />
+              <Svg width={SCENERY_BOX} height={SCENERY_BOX}>
+                <HiddenPrey />
+              </Svg>
             )}
           </Animated.View>
         ) : null}
@@ -543,53 +530,43 @@ function AnswerPlay({
 }
 
 /** Grass that shakes a few times. */
-function Rustle({ color }: { color: string }) {
+function Rustle() {
   const reduceMotion = useReduceMotion();
   const phase = useSharedValue(0);
   useEffect(() => {
     if (!reduceMotion) phase.set(withTiming(1, { duration: 1500, easing: Easing.linear }));
   }, [phase, reduceMotion]);
-  const style = useAnimatedStyle(() => ({ transform: [{ skewX: `${Math.sin(phase.get() * 38) * 9}deg` }] }));
+  const style = useAnimatedStyle(() => ({ transform: [{ skewX: `${Math.sin(phase.get() * 38) * 5}deg` }] }));
   return (
-    <Animated.View style={style}>
-      <Svg width={GOAL_BOX} height={GOAL_BOX}>
-        <GoalGlyph goal="cover" />
-        <Path d="M6 26 L-2 18 M48 14 V2 M88 34 L96 26" stroke={color} strokeWidth={3} strokeLinecap="round" />
+    <Animated.View style={[styles.rooted, style]}>
+      <Svg width={SCENERY_BOX} height={SCENERY_BOX}>
+        <TallGrass />
       </Svg>
     </Animated.View>
+  );
+}
+
+/** A begging nestling: the beak wide open, with the bright lining parents aim for. */
+function OpenBeak({ left, top }: { left: number; top: number }) {
+  return (
+    <View pointerEvents="none" style={[styles.sign, { left: left - 12, top: top - 27 }]}>
+      <Svg width={46} height={46} viewBox="0 0 46 46">
+        <Path d="M40 25 Q22 18 8 2 Q0 22 14 40 Q28 38 40 25 Z" fill="#E4684A" />
+        <Path d="M34 25 Q22 20 14 12 Q10 24 18 33 Q26 32 34 25 Z" fill="#F29A78" />
+        <Path d="M42 26 Q34 8 8 2 Q14 14 38 26 Z" fill="#F2B632" stroke="#A86A17" strokeWidth={1.2} strokeLinejoin="round" />
+        <Path d="M42 24 Q34 42 14 41 Q20 33 38 24 Z" fill="#F2B632" stroke="#A86A17" strokeWidth={1.2} strokeLinejoin="round" />
+      </Svg>
+    </View>
   );
 }
 
 /** A call made visible next to the beak, so the moment also works with the sound off. */
-function CallMarks() {
+function CallMarks({ left, top, raised }: { left: number; top: number; raised: boolean }) {
   const { honey } = useInk();
   return (
-    <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(160)} pointerEvents="none" style={styles.call}>
+    <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(160)} pointerEvents="none" style={[styles.sign, { left: left - (raised ? 72 : 60), top: top - 42 }]}>
       <Svg width={54} height={70} viewBox="0 0 54 70">
         <Path d="M44 24 Q36 35 44 46 M30 15 Q17 35 30 55 M16 6 Q-2 35 16 64" stroke={honey} strokeWidth={4.2} strokeLinecap="round" fill="none" />
-      </Svg>
-    </Animated.View>
-  );
-}
-
-/** A pulse spreading through the water. */
-function PulseRings() {
-  const { honey } = useInk();
-  const reduceMotion = useReduceMotion();
-  const spread = useSharedValue(0);
-  useEffect(() => {
-    spread.set(withTiming(1, { duration: 1500, easing: Easing.out(Easing.quad) }));
-  }, [spread]);
-  const style = useAnimatedStyle(() => ({
-    opacity: 1 - spread.get(),
-    transform: [{ scale: reduceMotion ? 1 : 0.5 + spread.get() * 0.8 }],
-  }));
-  return (
-    <Animated.View pointerEvents="none" style={[styles.rings, style]}>
-      <Svg width={150} height={150} viewBox="0 0 150 150">
-        {[34, 52, 70].map((radius) => (
-          <Ellipse key={radius} cx={75} cy={75} rx={radius} ry={radius * 0.94} stroke={honey} strokeWidth={4} fill="none" />
-        ))}
       </Svg>
     </Animated.View>
   );
@@ -608,11 +585,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     transformOrigin: '50% 100%',
   },
-  goal: { position: 'absolute', width: GOAL_BOX, height: GOAL_BOX },
+  sign: { position: 'absolute' },
+  rooted: { transformOrigin: '50% 94%' },
   hand: { position: 'absolute', left: 0, top: 0, width: HAND_BOX, height: HAND_BOX },
-  rings: { position: 'absolute', left: '50%', top: '50%', marginLeft: -75, marginTop: -75 },
-  call: { position: 'absolute', left: -14, top: REARING_FIGURE_SIZE * 0.36 },
-  beak: { position: 'absolute', right: 34, top: 110, padding: 12 },
   dots: { position: 'absolute', bottom: 14, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 8 },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2 },
   now: { position: 'absolute', left: 34, top: 116, paddingHorizontal: 16, paddingVertical: 9 },

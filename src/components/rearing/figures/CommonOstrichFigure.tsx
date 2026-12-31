@@ -1,6 +1,7 @@
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { FigureEye } from './FigureEye';
+import { useAsleep } from './RestingContext';
 import { ellipseContour, fluffPath, paleColor, smoothPath, type Point } from './figureShapes';
 import { bristlePath, Fringe, fringePath, fringeRow, legShape, limbContour, limbPath, plumeTips, quillPath, RatiteLeg } from './ratiteShapes';
 import type { SpeciesFigureProps } from './SilkieChickenFigure';
@@ -104,6 +105,7 @@ function Lashes({ x, y }: { x: number; y: number }) {
  */
 export function CommonOstrichFigure({ stage, sex, condition, width, height }: SpeciesFigureProps) {
   const resting = condition === 'weakened';
+  const eyesClosed = useAsleep() || resting;
   const plump = condition === 'plump' || condition === 'overweight';
   const thin = condition === 'thin' || resting;
   const bodyScaleX = plump ? 1.09 : thin ? 0.91 : 1;
@@ -162,7 +164,7 @@ export function CommonOstrichFigure({ stage, sex, condition, width, height }: Sp
             <Path d={SHAPES.chickCap} fill={c('#94683F')} />
             <Path d="M70 70.8 C63 71 55 73 50 75.4 C46.6 77 46.6 80 50 81 C57 83.4 64 83.6 71 82 Q75 76.6 70 70.8 Z" fill={c('#A98A72')} stroke={c('#7C604B')} strokeWidth="0.9" />
             <Path d="M48.6 78.8 Q60 79.4 70.4 77.6" stroke={c('#5F4736')} strokeWidth="1.1" fill="none" />
-            {resting ? null : <Lashes x={82} y={72.4} />}
+            {eyesClosed ? null : <Lashes x={82} y={72.4} />}
             <FigureEye x={82} y={73.6} r={6.2} resting={resting} />
           </G>
           {dirt}
@@ -195,7 +197,7 @@ export function CommonOstrichFigure({ stage, sex, condition, width, height }: Sp
             <Path d={SHAPES.crownHair} fill={c('#8A6846')} />
             <Path d="M69 17 C60 17 52 20 49 25 C53 30 63 30 70 28 Q74 22 69 17 Z" fill={c('#A08A78')} stroke={c('#79665A')} strokeWidth="0.9" />
             <Path d="M51 25.4 L69 24" stroke={c('#5E4F44')} strokeWidth="1.1" />
-            {resting ? null : <Lashes x={78} y={20} />}
+            {eyesClosed ? null : <Lashes x={78} y={20} />}
             <FigureEye x={78} y={20.6} r={5.6} resting={resting} iris={c('#6B4A30')} />
           </G>
           {dirt}
@@ -228,7 +230,7 @@ export function CommonOstrichFigure({ stage, sex, condition, width, height }: Sp
         <Path d={SHAPES.crownHair} fill={c(male ? '#8A6C61' : '#85715F')} />
         <Path d="M69 17 C60 17 51 20 48 25 C52 30 63 31 70 28 Q74 22 69 17 Z" fill={c(male ? '#D98F7C' : '#A8917E')} stroke={skinLine} strokeWidth="0.9" />
         <Path d="M50 25.4 L69 24" stroke={c('#75544A')} strokeWidth="1.1" />
-        {resting ? null : <Lashes x={78} y={19} />}
+        {eyesClosed ? null : <Lashes x={78} y={19} />}
         <FigureEye x={78} y={20} r={5} resting={resting} iris={c('#6B4A30')} />
         {dirt}
       </G>

@@ -54,16 +54,32 @@ function GroundNest({ dark }: { dark: boolean }) {
   );
 }
 
+/** A morning sun in three washes, so the sky never shows a flat disc. */
+function SkySun({ cx, cy, r, dark, warm = false }: { cx: number; cy: number; r: number; dark: boolean; warm?: boolean }) {
+  const wash = warm ? '#FFB85C' : '#FCE29B';
+  const core = warm ? '#FFD27A' : '#FFE7A6';
+  return (
+    <G opacity={dark ? 0.55 : 1}>
+      <Circle cx={cx} cy={cy} r={r * 1.85} fill={wash} opacity={0.22} />
+      <Circle cx={cx} cy={cy} r={r * 1.32} fill={wash} opacity={0.34} />
+      <Circle cx={cx} cy={cy} r={r} fill={core} opacity={0.92} />
+      <Circle cx={cx - r * 0.28} cy={cy - r * 0.3} r={r * 0.38} fill="#FFF8DD" opacity={0.8} />
+    </G>
+  );
+}
+
 export interface HabitatBackdropProps {
   scene: RearingHabitatScene;
   stage: RearingStage;
+  /** Left out while a moment paints a sun of its own. */
+  sun?: boolean;
 }
 
 /**
  * Warm, stylized natural-history habitat backdrop that subtly expands as the animal grows
  * and adapts to light/dark mode.
  */
-export function HabitatBackdrop({ scene, stage }: HabitatBackdropProps) {
+export function HabitatBackdrop({ scene, stage, sun = true }: HabitatBackdropProps) {
   const dark = useColorScheme() === 'dark';
 
   if (scene === 'terrarium') {
@@ -87,8 +103,7 @@ export function HabitatBackdrop({ scene, stage }: HabitatBackdropProps) {
             </LinearGradient>
           </Defs>
           <Rect x="0" y="0" width="360" height="360" fill="url(#terraSky)" />
-          {/* Warm basking lamp glow */}
-          <Circle cx="282" cy="64" r="68" fill="#FFB85C" opacity={dark ? 0.14 : 0.24} />
+          {sun ? <SkySun cx={282} cy={64} r={34} dark={dark} warm /> : null}
           {/* Background sandstone */}
           <Path d="M-10 250 C40 208 92 212 140 230 C190 248 260 196 370 242 L370 360 L-10 360 Z" fill={rock} opacity={0.45} />
           {/* Terrarium floor */}
@@ -145,7 +160,7 @@ export function HabitatBackdrop({ scene, stage }: HabitatBackdropProps) {
             </LinearGradient>
           </Defs>
           <Rect x="0" y="0" width="360" height="360" fill="url(#shoreSky)" />
-          <Circle cx="278" cy="74" r="44" fill="#FCE29B" opacity={dark ? 0.12 : 0.45} />
+          {sun ? <SkySun cx={278} cy={74} r={36} dark={dark} /> : null}
           <Path d="M-10 196 C50 170 112 178 170 192 C240 208 300 176 370 190 L370 230 L-10 230 Z" fill={dark ? '#2C443B' : '#BFD6B4'} />
           <Rect x="0" y="208" width="360" height="70" fill={dark ? '#2F5159' : '#9CC7CC'} />
           <Path d="M40 226 H96 M150 220 H188 M232 232 H300 M112 240 H140" stroke={dark ? '#4B737A' : '#C9E3E3'} strokeWidth="2.6" strokeLinecap="round" />
@@ -171,7 +186,7 @@ export function HabitatBackdrop({ scene, stage }: HabitatBackdropProps) {
             </LinearGradient>
           </Defs>
           <Rect x="0" y="0" width="360" height="360" fill="url(#iceSky)" />
-          <Circle cx="80" cy="150" r="40" fill="#FCE29B" opacity={dark ? 0.12 : 0.5} />
+          {sun ? <SkySun cx={80} cy={150} r={32} dark={dark} /> : null}
           <Path d="M-10 244 L-10 190 L34 172 L72 196 L104 188 L150 226 L206 214 L252 166 L292 158 L330 186 L370 178 L370 250 Z" fill={dark ? '#3E5563' : '#B4D0DE'} />
           <Path d="M252 166 L292 158 L300 238 L236 240 Z M-10 190 L34 172 L44 236 L-10 240 Z" fill={dark ? '#4A6473' : '#CADFE9'} />
           <Path d="M-10 246 Q180 222 370 246 L370 360 L-10 360 Z" fill={dark ? '#53697A' : '#E6F0F5'} />
@@ -198,8 +213,7 @@ export function HabitatBackdrop({ scene, stage }: HabitatBackdropProps) {
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="360" height="360" fill="url(#meadowSky)" />
-        {/* Soft morning sun */}
-        <Circle cx="82" cy="72" r="46" fill="#FCE29B" opacity={dark ? 0.12 : 0.42} />
+        {sun ? <SkySun cx={82} cy={72} r={36} dark={dark} /> : null}
         {/* Rolling meadow hills */}
         <Path d="M-10 240 C50 206 120 212 180 226 C240 240 300 204 370 236 L370 360 L-10 360 Z" fill={hillBack} />
         <Path d="M-10 264 Q180 236 370 264 L370 360 L-10 360 Z" fill={hillFront} />

@@ -3,6 +3,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, Stop } f
 import type { RearingStage } from '@/domain/rearing/types';
 
 import { FigureEye } from './FigureEye';
+import { useAsleep } from './RestingContext';
 import { paleColor, smoothPath, spikePath, type Point } from './figureShapes';
 import { blob, BUILD_SCALE, buildOf, Limb, limb, place, tube, type Build, type LimbShape, type Tube } from './LeopardGeckoFigure';
 import type { SpeciesFigureProps } from './SilkieChickenFigure';
@@ -164,6 +165,7 @@ const COLORS: Record<RearingStage, Record<'light' | 'base' | 'belly' | 'far' | '
  */
 export function SaltwaterCrocodileFigure({ stage, condition, width, height }: SpeciesFigureProps) {
   const resting = condition === 'weakened';
+  const eyesClosed = useAsleep() || resting;
   const build = buildOf(condition);
   const art = DRAWINGS[stage][build];
   const tone = (key: keyof (typeof COLORS)['adult']) => (resting ? paleColor(COLORS[stage][key]) : COLORS[stage][key]);
@@ -213,7 +215,7 @@ export function SaltwaterCrocodileFigure({ stage, condition, width, height }: Sp
           <Ellipse cx={art.nostril[0]} cy={art.nostril[1]} rx="1.6" ry="1" fill={line} />
           <Ellipse cx={ex + er + 9} cy={ey + 4.5} rx="2.6" ry="1.2" fill={line} opacity={0.7} />
           <Circle cx={ex} cy={ey} r={er + 1.8} fill={tone('light')} stroke={line} strokeWidth="0.9" />
-          {resting ? (
+          {eyesClosed ? (
             <FigureEye x={ex} y={ey} r={er} resting />
           ) : (
             <G>

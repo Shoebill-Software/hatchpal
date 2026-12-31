@@ -734,8 +734,6 @@ export const es = {
   'rearing.outcome.hygiene_fresh': 'Todo está ya limpio y acogedor.',
   'rearing.outcome.observed': '{{name}} te mira.',
   'rearing.outcome.clock_paused': 'Reloj biológico en pausa.',
-  'rearing.outcome.warmed': '{{name}} se resguarda del viento y entra en calor.',
-  'rearing.outcome.warm_already': '{{name}} todavía está calentito.',
   'rearing.outcome.digesting': '{{name}} acaba de comer. Mejor no molestar.',
   'rearing.outcome.observed_wild': '{{name}} te ha visto y guarda las distancias.',
   'moment.leave': 'Más tarde',

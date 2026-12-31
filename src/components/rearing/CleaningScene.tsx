@@ -11,9 +11,9 @@ export const CLEANING_MS = 2100;
 const SPOTLESS = 95;
 
 type Dirt = 'soil' | 'mud' | 'dry' | 'frost';
-type Tool = 'broom' | 'net' | 'jug' | 'spray' | 'splash' | 'dust' | 'sponge' | 'warmth';
+type Tool = 'broom' | 'net' | 'jug' | 'spray' | 'splash' | 'dust' | 'sponge';
 
-const SCENES: Record<RearingHygieneKind, { tool: Tool; dirt: Dirt }> = {
+const SCENES: Record<RearingHygieneKind, { tool: Tool | null; dirt: Dirt }> = {
   clean_habitat: { tool: 'broom', dirt: 'soil' },
   clean_nest: { tool: 'broom', dirt: 'soil' },
   dust_bath: { tool: 'dust', dirt: 'soil' },
@@ -24,8 +24,9 @@ const SCENES: Record<RearingHygieneKind, { tool: Tool; dirt: Dirt }> = {
   misting: { tool: 'spray', dirt: 'dry' },
   humid_hide: { tool: 'spray', dirt: 'dry' },
   warm_soak: { tool: 'sponge', dirt: 'dry' },
-  warm_feet: { tool: 'warmth', dirt: 'frost' },
-  huddle: { tool: 'warmth', dirt: 'frost' },
+  // Penguins are warmed by hand. The ground only shows the snow that has blown in.
+  warm_feet: { tool: null, dirt: 'frost' },
+  huddle: { tool: null, dirt: 'frost' },
 };
 
 /** Distance from the middle and from the lower edge of the stage. The first ones appear first. */
@@ -86,13 +87,14 @@ export function CleaningGround({ cleanliness, hygieneKind, running, onDone, froz
 
 /** The tool passes in front of the animal, in step with the dirt disappearing behind it. */
 export function CleaningTool({ hygieneKind, frozenAt }: Pick<CleaningSceneProps, 'hygieneKind' | 'frozenAt'>) {
+  const { tool } = SCENES[hygieneKind];
   const progress = useSharedValue(frozenAt ?? 0);
   useEffect(() => {
     if (frozenAt === undefined) progress.set(withTiming(1, { duration: CLEANING_MS, easing: Easing.linear }));
   }, [frozenAt, progress]);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <ToolPass tool={SCENES[hygieneKind].tool} progress={progress} />
+      {tool ? <ToolPass tool={tool} progress={progress} /> : null}
     </View>
   );
 }
@@ -166,12 +168,10 @@ function DirtShape({ dirt, variant }: { dirt: Dirt; variant: number }) {
 }
 
 function ToolPass({ tool, progress }: { tool: Tool; progress: SharedValue<number> }) {
-  const still = tool === 'warmth';
   const passStyle = useAnimatedStyle(() => {
     const p = progress.get();
     const share = Math.max(0, Math.min(1, (p - 0.1) / 0.74));
     const fade = Math.min(1, p / 0.08) * Math.min(1, Math.max(0, (1 - p) / 0.12));
-    if (still) return { opacity: Math.sin(p * Math.PI), transform: [{ scale: 0.6 + p * 0.5 }] };
     const strokes = Math.sin(share * Math.PI * 10);
     return {
       opacity: fade,
@@ -183,8 +183,8 @@ function ToolPass({ tool, progress }: { tool: Tool; progress: SharedValue<number
     };
   });
   return (
-    <Animated.View style={[styles.tool, still ? styles.glow : null, passStyle]}>
-      <Svg width={still ? 260 : 120} height={still ? 150 : 130} viewBox={still ? '0 0 260 150' : '0 0 120 130'}>
+    <Animated.View style={[styles.tool, passStyle]}>
+      <Svg width={120} height={130} viewBox="0 0 120 130">
         <ToolShape tool={tool} />
       </Svg>
     </Animated.View>
@@ -268,18 +268,10 @@ function ToolShape({ tool }: { tool: Tool }) {
           <Path d="M46 48 Q40 38 46 28 M66 46 Q60 34 66 22" stroke="#E8F2F4" strokeWidth={3} strokeLinecap="round" fill="none" />
         </G>
       );
-    case 'warmth':
-      return (
-        <G>
-          <Path d="M8 92 Q18 40 84 34 Q150 14 206 44 Q256 62 250 100 Q222 142 130 138 Q26 142 8 92 Z" fill="#F6C667" fillOpacity={0.38} />
-          <Path d="M46 92 Q58 56 104 54 Q152 40 188 64 Q218 82 208 104 Q178 126 128 122 Q58 124 46 92 Z" fill="#F19A5B" fillOpacity={0.4} />
-        </G>
-      );
   }
 }
 
 const styles = StyleSheet.create({
   mark: { position: 'absolute', left: '50%' },
   tool: { position: 'absolute', left: '50%', bottom: 8, width: 120, marginLeft: -60 },
-  glow: { width: 260, marginLeft: -130, bottom: 16 },
 });

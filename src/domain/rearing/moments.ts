@@ -2,6 +2,7 @@ import type { SpeciesId } from '@/domain/types';
 
 /** One signature moment per species and age. Every one copies something the animal or its keeper really does. */
 export type MomentId =
+  | 'warm_up'
   | 'warm_hand'
   | 'low_perch'
   | 'ground_cover'
@@ -150,6 +151,9 @@ export const MOMENTS: Record<SpeciesId, readonly MomentTier[]> = {
   ],
 };
 
+/** Every animal can be warmed at any age, next to the one thing its species is known for. */
+export const WARM_UP: Moment = { id: 'warm_up', play: warm() };
+
 /** Snakes may bring a meal back up when they are disturbed too soon. */
 export const DIGESTION_HOURS = 48;
 const RESTS_AFTER_MEALS: readonly SpeciesId[] = ['ball_python', 'corn_snake'];
@@ -166,4 +170,9 @@ export function resolveMoment(speciesId: SpeciesId, growthDays: number, digestin
   const day = Number.isFinite(growthDays) ? Math.max(0, growthDays) : 0;
   const tiers = MOMENTS[speciesId];
   return tiers.findLast((tier) => day >= tier.fromDay) ?? tiers[0];
+}
+
+/** Whether a sun belongs to the scenery of this moment. */
+export function paintsSun({ play }: Moment): boolean {
+  return play.kind === 'guide' && play.goals.some((goal) => goal === 'sun' || goal === 'horizon');
 }

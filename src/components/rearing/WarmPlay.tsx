@@ -153,7 +153,7 @@ function Bloom({ size, color, opacity, from, seed, warmth, clock }: (typeof BLOO
     return { opacity: Math.min(1, open * 3), transform: [{ scale: 0.3 + eased * 0.7 + breath }, { rotateZ: `${(1 - eased) * -10}deg` }] };
   });
   return (
-    <Animated.View pointerEvents="none" style={[styles.bloom, { width: size, height, marginLeft: -size / 2, bottom: 118 - height / 2 }, style]}>
+    <Animated.View pointerEvents="none" style={[styles.bloom, { width: size, height, marginLeft: -size / 2, bottom: 98 - height / 2 }, style]}>
       <Svg width={size} height={height}>
         {layers.map((d, index) => (
           <Path key={index} d={d} fill={color} fillOpacity={opacity * (index === 0 ? 0.5 : 0.42)} />

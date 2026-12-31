@@ -1,7 +1,6 @@
-import { useContext } from 'react';
 import { Circle, G, Path } from 'react-native-svg';
 
-import { RestingContext } from './RestingContext';
+import { useAsleep } from './RestingContext';
 
 export interface FigureEyeProps {
   x: number;
@@ -13,7 +12,7 @@ export interface FigureEyeProps {
 }
 
 export function FigureEye({ x, y, r, resting, iris }: FigureEyeProps) {
-  const asleep = useContext(RestingContext);
+  const asleep = useAsleep();
   if (resting || asleep) {
     return (
       <Path

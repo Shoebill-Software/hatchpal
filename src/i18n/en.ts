@@ -730,8 +730,6 @@ export const en = {
   'rearing.outcome.hygiene_fresh': 'Everything is already clean and cozy.',
   'rearing.outcome.observed': '{{name}} looks over at you.',
   'rearing.outcome.clock_paused': 'Biological clock paused.',
-  'rearing.outcome.warmed': '{{name}} snuggles in out of the wind and warms up.',
-  'rearing.outcome.warm_already': '{{name}} is still nice and warm.',
   'rearing.outcome.digesting': '{{name}} has just eaten. Best leave it in peace.',
   'rearing.outcome.observed_wild': '{{name}} has noticed you and keeps its distance.',
   'moment.leave': 'Later',

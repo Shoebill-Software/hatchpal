@@ -7,15 +7,15 @@ import type { AppLocale } from './locale';
 const CARE_NOTES: Record<SpeciesId, Record<AppLocale, readonly [young: string, older: string]>> = {
   silkie_chicken: {
     de: [
-      'Braucht eine Wärmelampe, unter der es sich selbst den richtigen Platz sucht.',
+      'Friert leicht und sucht die Wärme. Leg die Hand auf, bis es sich aufplustert.',
       'Schläft gern erhöht und friert bei Nässe, weil Seidenfedern kein Wasser abweisen.',
     ],
     en: [
-      'Needs a heat lamp and room to choose its own warm spot.',
+      'Gets cold easily and seeks warmth. Rest a hand on it until it fluffs up.',
       'Likes a low perch and gets cold when wet, because silkie feathers do not repel water.',
     ],
     es: [
-      'Necesita una lámpara de calor y espacio para elegir su rincón cálido.',
+      'Se enfría pronto y busca calor. Pon la mano encima hasta que se ahueque.',
       'Le gusta un posadero bajo y se enfría si se moja: sus plumas no repelen el agua.',
     ],
   },

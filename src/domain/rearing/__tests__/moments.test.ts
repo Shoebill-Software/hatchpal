@@ -3,7 +3,7 @@ import { SPECIES_REGISTRY as SPECIES } from '@/data/species';
 import type { SpeciesId } from '@/domain/types';
 import { momentCopy } from '@/i18n/moments';
 
-import { DIGESTION_HOURS, MOMENTS, resolveMoment } from '../moments';
+import { DIGESTION_HOURS, MOMENTS, WARM_UP, resolveMoment } from '../moments';
 import { applyCareAction, createRearingRecord, resolveRearingSnapshot } from '../rearingEngine';
 import { MOMENT_REST_HOURS, TRUST_STEPS, closeness, patienceNeeded, seeksCompany, trustLevel } from '../trust';
 
@@ -41,6 +41,11 @@ describe('signature moments', () => {
       expect(resolveMoment(id, 6).play).toMatchObject({ kind: 'warm', swim: false });
       expect(resolveMoment(id, 7).play).toMatchObject({ kind: 'warm', swim: true });
     }
+  });
+
+  it('offers warming in every language', () => {
+    expect(WARM_UP.play).toMatchObject({ kind: 'warm', swim: false });
+    expect(momentCopy(WARM_UP.id, 'de', 'Mio').label).toBe('Wärmen');
   });
 
   it('leaves the crocodile alone once it has reached the water', () => {

@@ -14,6 +14,11 @@ export interface MomentCopy {
 type Row = readonly [label: string, prompt: string, done: string];
 
 const COPY: Record<MomentId, Record<AppLocale, Row>> = {
+  warm_up: {
+    en: ['Warm Up', '{{name}} is cold. Rest your finger on the animal until it is warm.', '{{name}} has stopped shivering, closes its eyes and is cosy and warm.'],
+    de: ['Wärmen', '{{name}} friert. Leg deinen Finger auf das Tier, bis es warm ist.', '{{name}} zittert nicht mehr, macht die Augen zu und hat es schön warm.'],
+    es: ['Dar calor', '{{name}} tiene frío. Pon el dedo sobre el animal hasta que entre en calor.', '{{name}} ya no tiembla, cierra los ojos y está calentito.'],
+  },
   warm_hand: {
     en: ['Warm Up', '{{name}} is shivering. Rest your finger on the chick until it is warm.', '{{name}} fluffs up, closes its eyes and is cosy and warm.'],
     de: ['Wärmen', '{{name}} friert. Leg deinen Finger auf das Küken, bis es warm ist.', '{{name}} plustert sich auf, macht die Augen zu und hat es schön warm.'],
@@ -150,9 +155,9 @@ const COPY: Record<MomentId, Record<AppLocale, Row>> = {
     es: ['Dejar en paz', '{{name}} acaba de comer. No lo toques, solo espera.', '{{name}} reposa y hace la digestión.'],
   },
   bright_water: {
-    en: ['Toward the Light', 'Hatchlings head for the brightest horizon. Show {{name}} the way.', '{{name}} paddles off toward the light.'],
-    de: ['Zum Licht', 'Junge Meeresschildkröten steuern auf den hellsten Horizont zu. Zeig {{name}} den Weg.', '{{name}} paddelt dem Licht entgegen.'],
-    es: ['Hacia la luz', 'Las crías van hacia el horizonte más brillante. Muéstrale el camino a {{name}}.', '{{name}} nada hacia la luz.'],
+    en: ['Toward the Light', 'Hatchlings head for the brightest horizon. Tap the sun and {{name}} sets off.', '{{name}} paddles off toward the light.'],
+    de: ['Zum Licht', 'Junge Meeresschildkröten laufen zum hellsten Horizont. Tipp auf die Sonne, und {{name}} macht sich auf den Weg.', '{{name}} paddelt dem Licht entgegen.'],
+    es: ['Hacia la luz', 'Las crías van hacia el horizonte más brillante. Toca el sol y {{name}} se pondrá en camino.', '{{name}} nada hacia la luz.'],
   },
   seagrass: {
     en: ['Seagrass Trail', 'Lay out seagrass with your finger. {{name}} grazes along behind.', '{{name}} grazed the whole strip.'],

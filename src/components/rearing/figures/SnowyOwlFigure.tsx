@@ -3,6 +3,7 @@ import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Stop } from 'react
 import { originalPlates } from '@/components/silhouettes/originalPlates';
 
 import { FigureEye } from './FigureEye';
+import { useAsleep } from './RestingContext';
 import { ellipseContour, fluffPath, paleColor, smoothPath, type Point } from './figureShapes';
 import type { SpeciesFigureProps } from './SilkieChickenFigure';
 
@@ -103,7 +104,8 @@ function FeatherFoot({ x, y, size, fill, line }: { x: number; y: number; size: n
 
 /** Wide yellow iris with a thin rim, as on the adult, so the colour still reads at small sizes. */
 function OwlEye({ x, y, r, resting }: { x: number; y: number; r: number; resting: boolean }) {
-  if (resting) return <FigureEye x={x} y={y} r={r} resting />;
+  const asleep = useAsleep();
+  if (resting || asleep) return <FigureEye x={x} y={y} r={r} resting />;
   return (
     <G>
       <Circle cx={x} cy={y} r={r} fill={YELLOW} stroke="#4E4334" strokeWidth={r * 0.15} />

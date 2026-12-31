@@ -13,6 +13,9 @@ export interface StageDebugSectionProps {
   onHide: () => void;
 }
 
+/** First day after the yolk reserve, because until then no animal eats. */
+const hungryDay = (profile: { yolkReserveDays: number }) => Math.max(3, Math.ceil(profile.yolkReserveDays) + 1);
+
 export function StageDebugSection({ onHide }: StageDebugSectionProps) {
   const palette = useNestPalette();
   const activePet = usePetStore((state) => state.activePet);
@@ -84,10 +87,10 @@ export function StageDebugSection({ onHide }: StageDebugSectionProps) {
           </Text>
           <View style={styles.row}>
             <Chip
-              label="Jungtier (Tag 3)"
+              label={`Jungtier (Tag ${hungryDay(profile)})`}
               onPress={() => {
-                setRearingAgeDays(record.specimenId, 3);
-                setFeedback(`${name} auf Jungtier (Tag 3) gesetzt.`);
+                setRearingAgeDays(record.specimenId, hungryDay(profile));
+                setFeedback(`${name} auf Jungtier gesetzt.`);
               }}
             />
             <Chip

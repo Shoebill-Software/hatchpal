@@ -16,7 +16,8 @@ import { BrushFill, InkLoop, InkRule, PaintingEdge, PaperSheet, Wash } from '@/c
 import { AnimalAlbumModal } from '@/components/rearing/AnimalAlbumModal';
 import { CLEANING_MS, CleaningGround, CleaningTool } from '@/components/rearing/CleaningScene';
 import { FeedingFigure } from '@/components/rearing/FeedingFigure';
-import { RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
+import { mouthInFrame } from '@/components/rearing/feedingStyles';
+import { figureScale, RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
 import { SignatureMoment } from '@/components/rearing/SignatureMoment';
 import { HabitatBackdrop } from '@/components/rearing/HabitatBackdrop';
 import { TripSheet } from '@/components/rearing/TripSheet';
@@ -37,7 +38,7 @@ import { getRearingProfile } from '@/data/rearing';
 import { DIRTY_CLEANLINESS_THRESHOLD, resolveHygieneTier } from '@/domain/rearing/careRules';
 import { stageLabelKey } from '@/domain/rearing/phases';
 import { resolveRearingSnapshot } from '@/domain/rearing/rearingEngine';
-import { resolveMoment, type Moment } from '@/domain/rearing/moments';
+import { paintsSun, resolveMoment, WARM_UP, type Moment } from '@/domain/rearing/moments';
 import { needsWarmth as isKeptWarm, rearingStatus } from '@/domain/rearing/status';
 import { closeness, seeksCompany, trustLevel } from '@/domain/rearing/trust';
 import type { CareActionOutcome, RearingActionKind, RearingHygieneKind } from '@/domain/rearing/types';
@@ -248,12 +249,14 @@ export default function RearingScreen() {
       play('pip_tap', { volume: 0.45 });
       careHopY.set(withSequence(withTiming(-6, { duration: 130, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 160, easing: Easing.in(Easing.quad) })));
     }
-    setFeedback(outcomeText(outcome, specimen.nickname, t, { needsWarmth, wild: !seeksCompany(specimen.speciesId) }));
+    setFeedback(outcomeText(outcome, specimen.nickname, t, !seeksCompany(specimen.speciesId)));
   };
 
   const finishMoment = (now: number) => {
     if (!playing || momentDone !== null) return;
     const before = snapshot.trustLevel;
+    // For penguins warmth is the need itself, not something on top of cleaning.
+    if (needsWarmth && playing.play.kind === 'warm') performCare(specimen.id, 'hygiene', now);
     performCare(specimen.id, 'moment', now);
     const trust = useRearingStore.getState().records[specimen.id]?.trust ?? 0;
     const after = trustLevel(trust);
@@ -262,6 +265,12 @@ export default function RearingScreen() {
     setNowEpoch(now);
     const done = momentCopy(playing.id, locale, specimen.nickname).done;
     setMomentDone(after > before ? `${done} ${trustLine(after)}` : done);
+  };
+
+  const startMoment = (next: Moment) => {
+    if (caring) return;
+    setFeedback(null);
+    setPlaying(next);
   };
 
   const leaveMoment = () => {
@@ -302,6 +311,7 @@ export default function RearingScreen() {
     t(`rearing.trust.${seeksCompany(specimen.speciesId) ? 'near' : 'wild'}.${level}` as TranslationKey, {
       name: specimen.nickname,
     });
+  const fourActions = !needsWarmth && !(moment.play.kind === 'warm' && !moment.play.swim);
   const freeDecorations = availableNestDecorations(NEST_DECORATION_IDS, speciesRewards);
 
   const drawFigure = (animated: boolean) => (
@@ -355,7 +365,7 @@ export default function RearingScreen() {
             {/* Center Habitat Stage (>= 60% visual focus) */}
             {playing ? (
               <View style={rearingStage.card}>
-                <HabitatBackdrop scene={profile.habitatScene} stage={snapshot.stage} />
+                <HabitatBackdrop scene={profile.habitatScene} stage={snapshot.stage} sun={!paintsSun(playing)} />
                 <SignatureMoment
                   moment={playing}
                   name={specimen.nickname}
@@ -363,6 +373,7 @@ export default function RearingScreen() {
                   prompt={momentCopy(playing.id, locale, specimen.nickname).prompt}
                   trust={snapshot.trustLevel}
                   figure={drawFigure(true)}
+                  mouth={mouthInFrame(specimen.speciesId, snapshot.stage, figureScale(snapshot.visualScale), REARING_FIGURE_SIZE)}
                   onDone={() => finishMoment(Date.now())}
                 />
                 <PaintingEdge ground={palette.background} />
@@ -427,7 +438,7 @@ export default function RearingScreen() {
               ) : null}
             </View>
 
-            {/* 3 Care Actions */}
+            {/* Care actions: three in a row, four in two rows */}
             {playing ? (
               <View style={styles.actionsRow}>
                 <CareActionButton label={t(momentDone === null ? 'moment.leave' : 'tutorial.done')} highlighted={momentDone !== null} palette={palette} onPress={leaveMoment} />
@@ -445,28 +456,38 @@ export default function RearingScreen() {
                 </View>
               </View>
             ) : (
-            <View style={styles.actionsRow}>
+            <View style={[styles.actionsRow, fourActions ? styles.actionsWrap : null]}>
               <CareActionButton
+                half={fourActions}
                 label={t('rearing.care.feed')}
                 highlighted={snapshot.nextAction === 'feed'}
                 palette={palette}
                 onPress={() => handleAction('feed')}
               />
+              {needsWarmth ? null : (
+                <CareActionButton
+                half={fourActions}
+                  label={t(`rearing.care.${hygieneTier.kind}`)}
+                  highlighted={snapshot.nextAction === 'hygiene'}
+                  palette={palette}
+                  onPress={() => handleAction('hygiene')}
+                />
+              )}
+              {moment.play.kind === 'warm' && !moment.play.swim ? null : (
+                <CareActionButton
+                half={fourActions}
+                  label={momentCopy(WARM_UP.id, locale, specimen.nickname).label}
+                  highlighted={needsWarmth && snapshot.nextAction === 'hygiene'}
+                  palette={palette}
+                  onPress={() => startMoment(WARM_UP)}
+                />
+              )}
               <CareActionButton
-                label={t(`rearing.care.${hygieneTier.kind}`)}
-                highlighted={snapshot.nextAction === 'hygiene'}
-                palette={palette}
-                onPress={() => handleAction('hygiene')}
-              />
-              <CareActionButton
+                half={fourActions}
                 label={momentCopy(moment.id, locale, specimen.nickname).label}
                 highlighted={false}
                 palette={palette}
-                onPress={() => {
-                  if (caring) return;
-                  setFeedback(null);
-                  setPlaying(moment);
-                }}
+                onPress={() => startMoment(moment)}
               />
             </View>
             )}
@@ -587,12 +608,15 @@ export default function RearingScreen() {
 function CareActionButton({
   label,
   detail,
+  half = false,
   highlighted,
   palette,
   onPress,
 }: {
   label: string;
   detail?: string;
+  /** Takes half a row, so four actions stand in two rows. */
+  half?: boolean;
   highlighted: boolean;
   palette: ReturnType<typeof useNestPalette>;
   onPress: () => void;
@@ -603,6 +627,7 @@ function CareActionButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.actionBtn,
+        half ? styles.actionHalf : null,
         {
           opacity: pressed ? 0.84 : 1,
         },
@@ -632,10 +657,8 @@ function outcomeText(
   outcome: CareActionOutcome,
   name: string,
   t: ReturnType<typeof useTranslation>['t'],
-  { needsWarmth, wild }: { needsWarmth: boolean; wild: boolean }
+  wild: boolean
 ): string {
-  if (needsWarmth && outcome === 'hygiene_done') return t('rearing.outcome.warmed', { name });
-  if (needsWarmth && outcome === 'hygiene_fresh') return t('rearing.outcome.warm_already', { name });
   if (wild && outcome === 'observed') return t('rearing.outcome.observed_wild', { name });
   const key = `rearing.outcome.${outcome}` as TranslationKey;
   return t(key, { name });
@@ -679,6 +702,7 @@ const styles = StyleSheet.create({
   trust: { fontSize: 14, lineHeight: 19, fontWeight: '600', textAlign: 'center' },
   nextStageHint: { fontSize: 13, fontWeight: '500', textAlign: 'center' },
   actionsRow: { flexDirection: 'row', gap: Spacing.two },
+  actionsWrap: { flexWrap: 'wrap' },
   actionBtn: {
     flex: 1,
     minHeight: 58,
@@ -687,6 +711,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  actionHalf: { flexBasis: '45%' },
   actionLabel: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
   actionDetail: { fontSize: 12, lineHeight: 15, fontWeight: '500', textAlign: 'center', marginTop: 2 },
   trip: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.three, gap: Spacing.two },

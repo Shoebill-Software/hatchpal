@@ -122,3 +122,10 @@ export function resolveBend(speciesId: SpeciesId, stage: RearingStage, raised: b
     contact: [hip[0] - Math.sqrt(reach * reach - depth * depth), foodY],
   };
 }
+
+/** The mouth inside a square of `size` that holds the figure, standing on its lower edge. */
+export function mouthInFrame(speciesId: SpeciesId, stage: RearingStage, scale: number, size: number): { left: number; top: number } {
+  const [x, y] = MOUTH[speciesId][stage];
+  const unit = (size * scale) / 220;
+  return { left: size / 2 + (x - 110) * unit, top: size + (y - 220) * unit };
+}
