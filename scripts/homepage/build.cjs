@@ -158,7 +158,8 @@ if (singlePrices.size !== 1 || FREE_STARTER_IDS.length !== 12 || EARNABLE_SPECIE
 }
 
 const values = {
-  FONT: fs.readFileSync(path.join(__dirname, 'font/young-serif.woff2')).toString('base64'),
+  FONT_SERIF: fs.readFileSync(path.join(__dirname, 'font/alegreya-700.woff2')).toString('base64'),
+  FONT_SANS: fs.readFileSync(path.join(__dirname, 'font/alegreya-sans-400.woff2')).toString('base64'),
   SILKIE_DAYS: silkie.incubationDays,
   TURTLE_DAYS: getSpeciesConfig('green_sea_turtle').incubationDays,
   ABOUT: about,
