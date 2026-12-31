@@ -1,9 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrushFill, InkLoop, InkRule, PaintingEdge, PaperSheet, Wash } from '@/components/ink/FieldInk';
+import { CRADLE, CradleBack, CradleFront } from '@/components/NestCradle';
 import { AnimalAlbumModal } from '@/components/rearing/AnimalAlbumModal';
 import { RearingAnimalFigure } from '@/components/rearing/figures/RearingAnimalFigure';
 import { SignatureMoment } from '@/components/rearing/SignatureMoment';
@@ -22,7 +31,7 @@ import { hexToRgba, useNestPalette } from '@/constants/nest';
 import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { NEST_DECORATION_IDS } from '@/data/nestDecorations';
 import { getRearingProfile } from '@/data/rearing';
-import { resolveFeedingTier, resolveHygieneTier } from '@/domain/rearing/careRules';
+import { resolveHygieneTier } from '@/domain/rearing/careRules';
 import { stageLabelKey } from '@/domain/rearing/phases';
 import { resolveRearingSnapshot } from '@/domain/rearing/rearingEngine';
 import { resolveMoment, type Moment } from '@/domain/rearing/moments';
@@ -88,6 +97,28 @@ export default function RearingScreen() {
   const [albumOpen, setAlbumOpen] = useState(false);
   /** Straight from the egg, the reward waits until the hatchling has arrived here. */
   const [settled, setSettled] = useState(params.from !== 'hatch');
+
+  const careHopY = useSharedValue(0);
+  const careTilt = useSharedValue(0);
+  const feedMotes = useSharedValue(0);
+  const cleanMotes = useSharedValue(0);
+
+  const figureAnimStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: careHopY.value },
+      { rotate: `${careTilt.value}deg` },
+    ],
+  }));
+
+  const feedMotesStyle = useAnimatedStyle(() => ({
+    opacity: feedMotes.value > 0 && feedMotes.value < 1 ? Math.sin(feedMotes.value * Math.PI) : 0,
+    transform: [{ translateY: -22 + feedMotes.value * 44 }],
+  }));
+
+  const cleanMotesStyle = useAnimatedStyle(() => ({
+    opacity: cleanMotes.value > 0 && cleanMotes.value < 1 ? Math.sin(cleanMotes.value * Math.PI) : 0,
+    transform: [{ translateY: 16 - cleanMotes.value * 36 }],
+  }));
 
   useEffect(() => {
     if (settled) return;
@@ -195,6 +226,25 @@ export default function RearingScreen() {
     if (outcome === 'fed' || outcome === 'hygiene_done' || outcome === 'observed') {
       void triggerImpact(ImpactFeedbackStyle.Light);
       play('pip_tap', { volume: 0.45 });
+      if (outcome === 'fed') {
+        careHopY.value = withSequence(
+          withTiming(-10, { duration: 150, easing: Easing.out(Easing.quad) }),
+          withTiming(0, { duration: 150, easing: Easing.in(Easing.quad) }),
+          withTiming(-6, { duration: 130, easing: Easing.out(Easing.quad) }),
+          withTiming(0, { duration: 150, easing: Easing.inOut(Easing.quad) })
+        );
+        feedMotes.value = 0;
+        feedMotes.value = withTiming(1, { duration: 780, easing: Easing.out(Easing.cubic) });
+      } else if (outcome === 'hygiene_done') {
+        careTilt.value = withSequence(
+          withTiming(-4.5, { duration: 120, easing: Easing.inOut(Easing.quad) }),
+          withTiming(4.5, { duration: 150, easing: Easing.inOut(Easing.quad) }),
+          withTiming(-2.5, { duration: 120, easing: Easing.inOut(Easing.quad) }),
+          withTiming(0, { duration: 130, easing: Easing.out(Easing.quad) })
+        );
+        cleanMotes.value = 0;
+        cleanMotes.value = withTiming(1, { duration: 820, easing: Easing.out(Easing.cubic) });
+      }
     } else {
       void triggerImpact(ImpactFeedbackStyle.Medium);
     }
@@ -226,7 +276,6 @@ export default function RearingScreen() {
     });
   };
 
-  const feedingTier = resolveFeedingTier(snapshot.growthDays, profile);
   const moment = resolveMoment(specimen.speciesId, snapshot.growthDays, snapshot.isDigesting);
   const trustLine = (level: number) =>
     t(`rearing.trust.${seeksCompany(specimen.speciesId) ? 'near' : 'wild'}.${level}` as TranslationKey, {
@@ -307,7 +356,35 @@ export default function RearingScreen() {
                     styles.figureWrap,
                     { transform: [{ scale: closeness(specimen.speciesId, snapshot.trustLevel) }] },
                   ]}>
-                  {figure}
+                  {profile.habitatScene === 'coop_meadow' && snapshot.stage === 'juvenile' ? (
+                    <View style={styles.cradleBack} pointerEvents="none">
+                      <CradleBack />
+                    </View>
+                  ) : null}
+                  <Animated.View style={figureAnimStyle}>{figure}</Animated.View>
+                  {profile.habitatScene === 'coop_meadow' && snapshot.stage === 'juvenile' ? (
+                    <View style={styles.cradleFront} pointerEvents="none">
+                      <CradleFront />
+                    </View>
+                  ) : null}
+                  <Animated.View style={[styles.careOverlay, feedMotesStyle]} pointerEvents="none">
+                    <Svg width={160} height={100} viewBox="0 0 160 100">
+                      <Circle cx={44} cy={38} r={4.5} fill="#E4A948" />
+                      <Circle cx={72} cy={22} r={3.5} fill="#C68123" />
+                      <Circle cx={96} cy={30} r={4.2} fill="#E4A948" />
+                      <Circle cx={118} cy={46} r={3.2} fill="#B36D1B" />
+                      <Circle cx={62} cy={52} r={3} fill="#D99838" />
+                    </Svg>
+                  </Animated.View>
+                  <Animated.View style={[styles.careOverlay, cleanMotesStyle]} pointerEvents="none">
+                    <Svg width={160} height={100} viewBox="0 0 160 100">
+                      <Path d="M40 52 L43 44 L46 52 L54 55 L46 58 L43 66 L40 58 L32 55 Z" fill="#9CD3F0" />
+                      <Path d="M114 34 L116.5 27 L119 34 L126 36.5 L119 39 L116.5 46 L114 39 L107 36.5 Z" fill="#FFF6DE" />
+                      <Circle cx={82} cy={26} r={3.5} fill="#9CD3F0" opacity={0.85} />
+                      <Circle cx={58} cy={34} r={2.5} fill="#FFF6DE" opacity={0.9} />
+                      <Circle cx={102} cy={58} r={3} fill="#9CD3F0" opacity={0.8} />
+                    </Svg>
+                  </Animated.View>
                 </View>
                 {feedback ? (
                   <View style={styles.toast}>
@@ -350,7 +427,6 @@ export default function RearingScreen() {
             <View style={styles.actionsRow}>
               <CareActionButton
                 label={t('rearing.care.feed')}
-                detail={t(`rearing.food.${feedingTier.foodKey}`)}
                 highlighted={snapshot.nextAction === 'feed'}
                 palette={palette}
                 onPress={() => handleAction('feed')}
@@ -576,6 +652,28 @@ const styles = StyleSheet.create({
   albumBtnLabel: { fontSize: 14, fontWeight: '700' },
   scrollContent: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.four, gap: Spacing.three },
   figureWrap: { alignItems: 'center', justifyContent: 'flex-end', transformOrigin: '50% 100%' },
+  cradleBack: {
+    position: 'absolute',
+    bottom: -6,
+    width: CRADLE.width * 0.78,
+    height: CRADLE.height * 0.78,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cradleFront: {
+    position: 'absolute',
+    bottom: -6,
+    width: CRADLE.width * 0.78,
+    height: CRADLE.height * 0.78,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  careOverlay: {
+    position: 'absolute',
+    top: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   toast: {
     position: 'absolute',
     top: 16,

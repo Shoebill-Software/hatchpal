@@ -153,20 +153,6 @@ export function HabitatBackdrop({ scene, stage }: HabitatBackdropProps) {
         {/* Rolling meadow hills */}
         <Path d="M-10 240 C50 206 120 212 180 226 C240 240 300 204 370 236 L370 360 L-10 360 Z" fill={hillBack} />
         <Path d="M-10 264 Q180 236 370 264 L370 360 L-10 360 Z" fill={hillFront} />
-        {/* Soft straw nest ring for juvenile, expanding to meadow clearing for adult */}
-        {stage === 'juvenile' ? (
-          <Ellipse cx="180" cy="310" rx="84" ry="20" fill="#D9B97E" opacity={dark ? 0.45 : 0.8} />
-        ) : null}
-        {stage === 'juvenile' ? (
-          <Path
-            d="M104 306 Q128 296 150 300 M112 318 Q140 326 170 323 M206 324 Q234 324 254 314 M214 298 Q238 298 256 306 M126 312 Q142 316 156 314 M212 314 Q228 316 242 310"
-            stroke="#A9834A"
-            strokeWidth="2"
-            strokeLinecap="round"
-            fill="none"
-            opacity={0.6}
-          />
-        ) : null}
         {/* Grass tufts and daisies at the edges, clear of the animal */}
         <Path
           d="M32 300 Q30 288 24 282 M34 300 Q35 286 34 278 M36 300 Q40 290 46 285 M322 290 Q320 279 314 274 M324 290 Q325 277 325 270 M326 290 Q330 281 336 277 M60 340 Q58 330 53 326 M62 340 Q63 329 64 323 M64 340 Q68 332 73 329"
