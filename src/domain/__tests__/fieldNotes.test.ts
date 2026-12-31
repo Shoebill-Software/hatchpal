@@ -1,66 +1,88 @@
 import { getRearingProfile } from '@/data/rearing';
 import { listSpeciesConfigs } from '@/data/species';
 import {
-  calendarDay,
+  DEFAULT_FIELD_NOTE_COUNTS,
   eggLifeDay,
   FIELD_NOTE_PHASES,
-  FIELD_NOTES_PER_PHASE,
   fieldNoteSchedule,
-  MAX_NOTE_GAP_DAYS,
+  NEW_NOTE_DAYS,
   resolveFieldBook,
 } from '@/domain/fieldNotes';
-import { fieldNoteTexts } from '@/i18n/field-notes';
+import { fieldNoteCounts, fieldNoteTexts } from '@/i18n/field-notes';
 import { localizedSpecies } from '@/i18n/species-text';
 
 const owl = { incubationDays: 32, subadultFromDay: 50, rearingDays: 730 };
+const owlCounts = fieldNoteCounts('snowy_owl');
 
 describe('field notes', () => {
-  it('spreads notes over every species from the first day to the last stage', () => {
+  it('spreads notes evenly over every species from the first day to the last stage', () => {
     for (const species of listSpeciesConfigs()) {
       const { subadultFromDay, rearingDays } = getRearingProfile(species.id)!;
-      const days = fieldNoteSchedule({ incubationDays: species.incubationDays, subadultFromDay, rearingDays });
+      const counts = fieldNoteCounts(species.id);
+      const days = fieldNoteSchedule(
+        { incubationDays: species.incubationDays, subadultFromDay, rearingDays },
+        counts
+      );
       expect(days[0].day).toBe(0);
-      expect(days[3].day).toBe(species.incubationDays);
-      expect(days[7].day).toBe(species.incubationDays + subadultFromDay);
-      expect(days[9].day).toBeLessThan(species.incubationDays + rearingDays);
+      expect(days[counts.egg].day).toBe(species.incubationDays);
+      expect(days[counts.egg + counts.young].day).toBe(species.incubationDays + subadultFromDay);
+      expect(days[days.length - 1].day).toBeLessThan(species.incubationDays + rearingDays);
       for (let i = 1; i < days.length; i += 1) {
         expect(days[i].day - days[i - 1].day).toBeGreaterThan(2);
-        if (days[i].phase === days[i - 1].phase) {
-          expect(days[i].day - days[i - 1].day).toBeLessThanOrEqual(MAX_NOTE_GAP_DAYS);
-        }
       }
     }
   });
 
-  it('shows a new note first and then a different reminder each day', () => {
-    const fresh = resolveFieldBook(owl, 0.5, 100);
-    expect(fresh).toMatchObject({ isNew: true, current: { phase: 'egg', index: 0 } });
-    const later = [100, 101, 102, 103].map((today) => resolveFieldBook(owl, 5, today));
-    expect(later.every((book) => !book.isNew)).toBe(true);
-    expect(new Set(later.map((book) => `${book.current.phase}${book.current.index}`)).size).toBe(4);
+  it('gives long-lived species extra notes without going overboard', () => {
+    for (const species of listSpeciesConfigs()) {
+      const { rearingDays } = getRearingProfile(species.id)!;
+      const counts = fieldNoteCounts(species.id);
+      const total = counts.egg + counts.young + counts.older;
+      if (rearingDays >= 730) {
+        expect(total).toBe(16);
+      } else if (rearingDays >= 540) {
+        expect(total).toBe(14);
+      } else {
+        expect(counts).toEqual(DEFAULT_FIELD_NOTE_COUNTS);
+      }
+    }
+  });
+
+  it('shows each note once when it arrives and never repeats old notes on quiet days', () => {
+    const fresh = resolveFieldBook(owl, 0.5, owlCounts);
+    expect(fresh.fresh).toMatchObject({ phase: 'egg', index: 0 });
+
+    const quiet = resolveFieldBook(owl, NEW_NOTE_DAYS + 1, owlCounts);
+    expect(quiet.fresh).toBeNull();
+    expect(quiet.unlocked).toHaveLength(1);
   });
 
   it('keeps later chapters closed until the animal gets there, and loses nothing after a break', () => {
-    const late = resolveFieldBook(owl, eggLifeDay(60, owl.incubationDays), 0);
+    const late = resolveFieldBook(owl, eggLifeDay(60, owl.incubationDays), owlCounts);
     expect(late.unlocked.map((note) => note.phase)).toEqual(['egg', 'egg', 'egg']);
-    expect(resolveFieldBook(owl, owl.incubationDays, 0)).toMatchObject({ isNew: true, current: { phase: 'young', index: 0 } });
-    const grown = resolveFieldBook(owl, owl.incubationDays + owl.rearingDays, 0);
+    expect(resolveFieldBook(owl, owl.incubationDays, owlCounts).fresh).toMatchObject({
+      phase: 'young',
+      index: 0,
+    });
+    const grown = resolveFieldBook(owl, owl.incubationDays + owl.rearingDays, owlCounts);
     expect(grown.unlocked).toHaveLength(grown.total);
     expect(grown.nextInDays).toBeNull();
+    expect(grown.fresh).toBeNull();
   });
 
-  it('survives broken clocks and turns the page at local midnight', () => {
-    expect(resolveFieldBook(owl, Number.NaN, Number.NaN).unlocked).toHaveLength(1);
-    const midnight = Date.UTC(2026, 11, 31, 23);
-    expect(calendarDay(midnight, -60) - calendarDay(midnight - 1, -60)).toBe(1);
+  it('survives broken clocks', () => {
+    const fallback = resolveFieldBook(owl, Number.NaN, owlCounts);
+    expect(fallback.unlocked).toHaveLength(1);
+    expect(fallback.fresh).toMatchObject({ phase: 'egg', index: 0 });
   });
 
   it('has readable, unique notes in every language', () => {
     for (const { id } of listSpeciesConfigs()) {
+      const counts = fieldNoteCounts(id);
       for (const locale of ['en', 'de', 'es'] as const) {
         const notes = FIELD_NOTE_PHASES.flatMap((phase) => {
           const texts = fieldNoteTexts(id, phase, locale);
-          expect(texts).toHaveLength(FIELD_NOTES_PER_PHASE[phase]);
+          expect(texts).toHaveLength(counts[phase]);
           return texts;
         });
         const all = [...notes, ...localizedSpecies(id, locale).showcase.funFacts];
@@ -68,7 +90,7 @@ describe('field notes', () => {
         for (const note of notes) {
           expect(note.length).toBeGreaterThan(30);
           expect(note.length).toBeLessThanOrEqual(150);
-          expect(note).toMatch(/[.!?]$/);
+          expect(note).toMatch(/[.!?][“”»]?$/);
         }
       }
     }

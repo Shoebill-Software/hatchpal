@@ -23,7 +23,7 @@ const { getSpeciesConfig } = require('@/data/species');
 const { A_LA_CARTE_PRODUCTS, FREE_STARTER_IDS, fallbackPriceForProduct, SANCTUARY_PASS_FALLBACK_PRICE } = require('@/domain/entitlements');
 const { EARNABLE_SPECIES_IDS, RESERVE_SPECIES_IDS } = require('@/domain/keeperRewards');
 const { interpolateWeightGrams, resolveRearingStage, resolveVisualScale, stageLabelKey } = require('@/domain/rearing/phases');
-const { FIELD_NOTE_PHASES, FIELD_NOTES_PER_PHASE } = require('@/domain/fieldNotes');
+const { DEFAULT_FIELD_NOTE_COUNTS, FIELD_NOTE_PHASES } = require('@/domain/fieldNotes');
 const { fieldNoteTexts } = require('@/i18n/field-notes');
 const { speciesText } = require('@/i18n/species-text');
 
@@ -176,7 +176,7 @@ const values = {
   RESERVE: clutch(RESERVE_SPECIES_IDS),
   SINGLE_PRICE: [...singlePrices][0],
   PASS_PRICE: SANCTUARY_PASS_FALLBACK_PRICE,
-  NOTE_COUNT: ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'][Object.values(FIELD_NOTES_PER_PHASE).reduce((a, b) => a + b, 0)],
+  NOTE_COUNT: ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'][Object.values(DEFAULT_FIELD_NOTE_COUNTS).reduce((a, b) => a + b, 0)],
   MOMENTS: moments,
   NOTES: notes,
   WALK: walk,

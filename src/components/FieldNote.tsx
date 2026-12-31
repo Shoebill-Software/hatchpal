@@ -10,10 +10,8 @@ import { useNestPalette } from '@/constants/nest';
 import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { getRearingProfile } from '@/data/rearing';
 import {
-  calendarDay,
   eggLifeDay,
   FIELD_NOTE_PHASES,
-  FIELD_NOTES_PER_PHASE,
   resolveFieldBook,
   type FieldBook,
   type FieldNotePhase,
@@ -23,9 +21,9 @@ import { eggDay } from '@/domain/nestCare';
 import type { PetInstance, SpeciesConfig } from '@/domain/types';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTranslation } from '@/i18n';
-import { formatDuration, getElapsedSpan } from '@/i18n/format';
 import type { TranslationKey } from '@/i18n/en';
-import { fieldNoteTexts } from '@/i18n/field-notes';
+import { fieldNoteCounts, fieldNoteTexts } from '@/i18n/field-notes';
+import { formatDuration, getElapsedSpan } from '@/i18n/format';
 import { ImpactFeedbackStyle, triggerImpact } from '@/services/hapticFeedback';
 
 const PHASE_KEY: Record<FieldNotePhase, TranslationKey> = {
@@ -37,7 +35,7 @@ const PHASE_KEY: Record<FieldNotePhase, TranslationKey> = {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface FieldNoteProps {
-  /** `link` is a single quiet line. `card` shows the note itself. */
+  /** `link` is a single quiet line. `card` shows a new note or a compact link to the field book. */
   variant: 'link' | 'card';
   species: SpeciesConfig;
   /** Days since the egg was laid, counting growth days after the hatch. */
@@ -47,7 +45,7 @@ interface FieldNoteProps {
   figure: ReactNode;
 }
 
-/** One changing fact about the animal in care. Tapping it opens every note found so far. */
+/** Shows each fact once when it arrives, then keeps it in the field book without repeating it. */
 export function FieldNote({ variant, species, lifeDay, nowEpoch, figure }: FieldNoteProps) {
   const palette = useNestPalette();
   const reduceMotion = useReduceMotion();
@@ -63,14 +61,11 @@ export function FieldNote({ variant, species, lifeDay, nowEpoch, figure }: Field
       rearingDays: profile.rearingDays,
     },
     lifeDay,
-    calendarDay(nowEpoch)
+    fieldNoteCounts(species.id)
   );
-  const textOf = ({ phase, index }: FieldNoteRef): string =>
-    phase === 'dossier'
-      ? species.showcase.funFacts[index % species.showcase.funFacts.length] ?? ''
-      : fieldNoteTexts(species.id, phase, locale)[index];
-  const text = textOf(book.current);
-  const kicker = t(book.isNew ? 'fieldNotes.new' : 'fieldNotes.reminder');
+  const textOf = ({ phase, index }: FieldNoteRef): string => fieldNoteTexts(species.id, phase, locale)[index];
+  const freshText = book.fresh ? textOf(book.fresh) : null;
+  const countLabel = t('fieldNotes.count', { count: book.unlocked.length, total: book.total });
 
   const openBook = () => {
     void triggerImpact(ImpactFeedbackStyle.Light);
@@ -88,34 +83,48 @@ export function FieldNote({ variant, species, lifeDay, nowEpoch, figure }: Field
           style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
           <QuillGlyph color={palette.action} size={16} />
           <Text maxFontSizeMultiplier={1.4} style={[styles.linkLabel, { color: palette.action }]}>
-            {t(book.isNew ? 'fieldNotes.linkNew' : 'fieldNotes.link')}
+            {t(book.fresh ? 'fieldNotes.linkNew' : 'fieldNotes.title')}
           </Text>
         </Pressable>
-      ) : (
+      ) : book.fresh && freshText ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${kicker}. ${text}`}
+          accessibilityLabel={`${t('fieldNotes.new')}. ${freshText}`}
           accessibilityHint={t('fieldNotes.open')}
           onPress={openBook}
           style={({ pressed }) => [styles.card, { opacity: pressed ? 0.7 : 1 }]}>
           <Wash color={palette.progressFill} seed={9} strength={1.1} />
           <View style={styles.kickerRow}>
             <QuillGlyph color={palette.action} size={18} />
-            <Text style={[styles.kicker, { color: palette.action }]}>{kicker}</Text>
+            <Text style={[styles.kicker, { color: palette.action }]}>{t('fieldNotes.new')}</Text>
             <Text style={[styles.chevron, { color: palette.action }]}>›</Text>
           </View>
           <Animated.View
-            key={`${book.current.phase}-${book.current.index}`}
+            key={`${book.fresh.phase}-${book.fresh.index}`}
             entering={reduceMotion ? undefined : FadeIn.duration(450)}>
-            <Text style={[styles.cardText, { color: palette.text }]}>{text}</Text>
+            <Text style={[styles.cardText, { color: palette.text }]}>{freshText}</Text>
           </Animated.View>
+        </Pressable>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${t('fieldNotes.title')}. ${countLabel}`}
+          accessibilityHint={t('fieldNotes.open')}
+          onPress={openBook}
+          style={({ pressed }) => [styles.archiveCard, { opacity: pressed ? 0.7 : 1 }]}>
+          <Wash color={palette.progressFill} seed={9} strength={0.85} />
+          <View style={styles.kickerRow}>
+            <QuillGlyph color={palette.action} size={18} />
+            <Text style={[styles.kicker, { color: palette.action }]}>{t('fieldNotes.title')}</Text>
+            <Text style={[styles.archiveMeta, { color: palette.textMuted }]}>{countLabel}</Text>
+            <Text style={[styles.chevron, { color: palette.action }]}>›</Text>
+          </View>
         </Pressable>
       )}
       {open ? (
         <FieldBookSheet
           book={book}
-          kicker={kicker}
-          text={text}
+          freshText={freshText}
           textOf={textOf}
           speciesName={species.commonName}
           nowEpoch={nowEpoch}
@@ -147,8 +156,7 @@ export function EggFieldNote({
 
 function FieldBookSheet({
   book,
-  kicker,
-  text,
+  freshText,
   textOf,
   speciesName,
   nowEpoch,
@@ -156,8 +164,7 @@ function FieldBookSheet({
   onClose,
 }: {
   book: FieldBook;
-  kicker: string;
-  text: string;
+  freshText: string | null;
   textOf: (note: FieldNoteRef) => string;
   speciesName: string;
   nowEpoch: number;
@@ -188,11 +195,13 @@ function FieldBookSheet({
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.figure}>
             {figure}
           </View>
-          <View style={styles.hero}>
-            <PaperSheet seed={6} />
-            <Text style={[styles.kicker, { color: palette.action }]}>{kicker}</Text>
-            <Text style={[styles.heroText, serif]}>{text}</Text>
-          </View>
+          {freshText ? (
+            <View style={styles.hero}>
+              <PaperSheet seed={6} />
+              <Text style={[styles.kicker, { color: palette.action }]}>{t('fieldNotes.new')}</Text>
+              <Text style={[styles.heroText, serif]}>{freshText}</Text>
+            </View>
+          ) : null}
           {book.nextInDays != null ? (
             <Text style={[styles.next, { color: palette.textMuted }]}>
               {t('fieldNotes.next', {
@@ -202,7 +211,7 @@ function FieldBookSheet({
           ) : null}
           {reached.map((phase, section) => {
             const notes = book.unlocked.filter((note) => note.phase === phase);
-            const hidden = FIELD_NOTES_PER_PHASE[phase] - notes.length;
+            const hidden = book.counts[phase] - notes.length;
             return (
               <View key={phase} style={styles.section}>
                 <InkRule seed={section + 3} sprig={section === 0} />
@@ -248,6 +257,8 @@ const styles = StyleSheet.create({
   link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 8 },
   linkLabel: { fontSize: 14, lineHeight: 19, fontWeight: '700' },
   card: { paddingHorizontal: 22, paddingVertical: 18, gap: 8 },
+  archiveCard: { paddingHorizontal: 22, paddingVertical: 15 },
+  archiveMeta: { fontSize: 14, lineHeight: 19, fontWeight: '500' },
   kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   kicker: { flexShrink: 1, fontSize: 14, lineHeight: 19, fontWeight: '700' },
   chevron: { marginLeft: 'auto', fontSize: 20, lineHeight: 20, fontWeight: '600' },

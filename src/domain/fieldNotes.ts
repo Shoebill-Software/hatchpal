@@ -1,22 +1,18 @@
 /**
  * A learning series that runs from the egg to the grown animal. It is derived from the animal's age alone,
- * so it works offline, needs no saved state, and never punishes a break: missed notes wait in the field book.
+ * so it works offline, needs no saved state, and never repeats a fact: each note appears once when its day
+ * arrives and then stays in the field book as a reference.
  */
 export const FIELD_NOTE_PHASES = ['egg', 'young', 'older'] as const;
 
 export type FieldNotePhase = (typeof FIELD_NOTE_PHASES)[number];
 
-export const FIELD_NOTES_PER_PHASE: Record<FieldNotePhase, number> = { egg: 3, young: 4, older: 3 };
+export type FieldNoteCounts = Record<FieldNotePhase, number>;
 
-/** The three facts from the species dossier. They only come back as reminders. */
-export const DOSSIER_FACTS = 3;
+export const DEFAULT_FIELD_NOTE_COUNTS: FieldNoteCounts = { egg: 3, young: 4, older: 3 };
 
-/** Slow species grow for years, but nobody should wait that long for the next note. */
-export const MAX_NOTE_GAP_DAYS = 30;
-/** How long a note counts as new before the daily reminders take over. */
+/** How long a newly unlocked note is highlighted before it settles into the field book archive. */
 export const NEW_NOTE_DAYS = 2;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface FieldNoteSpan {
   incubationDays: number;
@@ -25,29 +21,30 @@ export interface FieldNoteSpan {
 }
 
 export interface FieldNoteRef {
-  phase: FieldNotePhase | 'dossier';
+  phase: FieldNotePhase;
   index: number;
 }
 
-export interface ScheduledNote {
-  phase: FieldNotePhase;
-  index: number;
+export interface ScheduledNote extends FieldNoteRef {
   /** Days since the egg was laid, counting growth days after the hatch. */
   day: number;
 }
 
 export interface FieldBook {
   unlocked: ScheduledNote[];
+  counts: FieldNoteCounts;
   total: number;
-  /** The note to show right now. */
-  current: FieldNoteRef;
-  isNew: boolean;
+  /** The newly arrived note to show right now, or null on quiet days (never repeats an older note). */
+  fresh: ScheduledNote | null;
   /** Days until the next new note, or null once the series is complete. */
   nextInDays: number | null;
 }
 
-/** Notes open at the start of a phase and then at even steps, in the order they are written. */
-export function fieldNoteSchedule(span: FieldNoteSpan): ScheduledNote[] {
+/** Notes open at the start of a phase and then at even steps across the whole phase. */
+export function fieldNoteSchedule(
+  span: FieldNoteSpan,
+  counts: FieldNoteCounts = DEFAULT_FIELD_NOTE_COUNTS
+): ScheduledNote[] {
   const phases: Record<FieldNotePhase, readonly [start: number, length: number]> = {
     egg: [0, span.incubationDays],
     young: [span.incubationDays, span.subadultFromDay],
@@ -55,8 +52,8 @@ export function fieldNoteSchedule(span: FieldNoteSpan): ScheduledNote[] {
   };
   return FIELD_NOTE_PHASES.flatMap((phase) => {
     const [start, length] = phases[phase];
-    const count = FIELD_NOTES_PER_PHASE[phase];
-    const step = Math.min(MAX_NOTE_GAP_DAYS, Math.max(0, length) / count);
+    const count = counts[phase];
+    const step = count > 0 ? Math.max(0, length) / count : 0;
     return Array.from({ length: count }, (_, index) => ({ phase, index, day: start + index * step }));
   });
 }
@@ -66,29 +63,22 @@ export function eggLifeDay(eggDay: number, incubationDays: number): number {
   return Math.min(eggDay, incubationDays - 0.001);
 }
 
-/** Changes at local midnight, so the reminder is a different one each day. */
-export function calendarDay(nowEpoch: number, offsetMinutes = new Date(nowEpoch).getTimezoneOffset()): number {
-  return Math.floor((nowEpoch - offsetMinutes * 60_000) / DAY_MS);
-}
-
-export function resolveFieldBook(span: FieldNoteSpan, lifeDay: number, today: number): FieldBook {
-  const schedule = fieldNoteSchedule(span);
+export function resolveFieldBook(
+  span: FieldNoteSpan,
+  lifeDay: number,
+  counts: FieldNoteCounts = DEFAULT_FIELD_NOTE_COUNTS
+): FieldBook {
+  const schedule = fieldNoteSchedule(span, counts);
   const age = Number.isFinite(lifeDay) ? Math.max(0, lifeDay) : 0;
   const unlocked = schedule.filter((note) => note.day <= age);
   const next = schedule[unlocked.length];
-  const newest = unlocked[unlocked.length - 1];
-  const isNew = age - newest.day < NEW_NOTE_DAYS;
-  const reminders: FieldNoteRef[] = [
-    ...unlocked,
-    ...Array.from({ length: DOSSIER_FACTS }, (_, index) => ({ phase: 'dossier' as const, index })),
-  ];
-  const turn = Number.isFinite(today) ? Math.abs(Math.trunc(today)) % reminders.length : 0;
-  const { phase, index } = isNew ? newest : reminders[turn];
+  const newest = unlocked[unlocked.length - 1] ?? null;
+  const fresh = newest && age - newest.day < NEW_NOTE_DAYS ? newest : null;
   return {
     unlocked,
+    counts,
     total: schedule.length,
-    current: { phase, index },
-    isNew,
+    fresh,
     nextInDays: next ? next.day - age : null,
   };
 }

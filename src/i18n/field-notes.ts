@@ -1,4 +1,4 @@
-import type { FieldNotePhase } from '@/domain/fieldNotes';
+import type { FieldNoteCounts, FieldNotePhase } from '@/domain/fieldNotes';
 import type { SpeciesId } from '@/domain/types';
 
 import type { AppLocale } from './locale';
@@ -93,11 +93,17 @@ const NOTES: Record<SpeciesId, Record<FieldNotePhase, readonly Row[]>> = {
       ['The father hunts, the mother shares out the food. In good years, spare lemmings pile up around the nest.', 'Der Vater jagt, die Mutter verteilt das Futter. In guten Jahren stapeln sich rund ums Nest Lemminge als Vorrat.', 'El padre caza y la madre reparte. En años buenos se amontonan lemmings de reserva junto al nido.'],
       ['Snowy owl parents drive even arctic foxes and wolves away from their young.', 'Schnee-Eulen vertreiben sogar Polarfüchse und Wölfe von ihren Jungen.', 'Los búhos nivales ahuyentan de sus crías incluso a zorros árticos y lobos.'],
       ['Some geese nest close to snowy owls on purpose. The owls keep foxes away.', 'Manche Gänse brüten gezielt in der Nähe von Schnee-Eulen. Denn die Eulen halten Füchse fern.', 'Algunos gansos anidan a propósito cerca de los búhos nivales, porque estos alejan a los zorros.'],
+      ['Young snowy owls leave the nest on foot at about three weeks, long before they can fly.', 'Junge Schnee-Eulen verlassen das Nest nach etwa drei Wochen zu Fuß, lange bevor sie fliegen können.', 'Las crías dejan el nido a pie con unas tres semanas, mucho antes de saber volar.'],
+      ['Even before they fly, the chicks hop onto mounds and flap hard to train their wing muscles.', 'Schon vor dem ersten Flug hüpfen die Jungen auf Hügel und schlagen kräftig mit den Flügeln.', 'Antes de volar, los pollos suben a montículos y aletean con fuerza para entrenar las alas.'],
     ],
     older: [
       ['Males often turn almost pure white with age. Females usually keep dark bars.', 'Männchen werden mit dem Alter oft fast reinweiß. Weibchen behalten meist dunkle Querbänder.', 'Los machos suelen volverse casi blancos con la edad. Las hembras conservan barras oscuras.'],
       ['Some snowy owls spend the dark winter out on the sea ice and hunt seabirds there.', 'Manche Schnee-Eulen verbringen den dunklen Winter draußen auf dem Meereis und jagen dort Seevögel.', 'Algunos búhos nivales pasan el oscuro invierno sobre el hielo marino y cazan aves marinas.'],
       ['A grown snowy owl eats several lemmings a day. Over a year that can add up to more than a thousand.', 'Eine erwachsene Schnee-Eule frisst mehrere Lemminge am Tag. Im Jahr können es über tausend werden.', 'Un búho nival adulto come varios lemmings al día. En un año pueden ser más de mil.'],
+      ['Dense feathers cover even their toes and claws, like built-in winter boots.', 'Dichte Federn bedecken sogar Zehen und Krallen, wie eingebaute Winterstiefel.', 'Plumas densas cubren incluso sus dedos y garras, como botas de invierno.'],
+      ['Unlike most owls, snowy owls hunt in broad daylight during the Arctic summer.', 'Anders als die meisten Eulen jagen Schnee-Eulen im arktischen Sommer am helllichten Tag.', 'A diferencia de otros búhos, cazan a plena luz del día en el verano ártico.'],
+      ['Their flight is almost silent. Soft fringes on the wing feathers break up the rushing air.', 'Ihr Flug ist fast lautlos. Weiche Fransen an den Schwungfedern brechen den Luftstrom.', 'Su vuelo es casi silencioso. Los flecos suaves de las plumas rompen el ruido del aire.'],
+      ['In winters with few lemmings, snowy owls wander thousands of kilometres south, sometimes to airports.', 'In Wintern mit wenig Lemmingen ziehen sie Tausende Kilometer südwärts, manchmal bis zu Flughäfen.', 'En inviernos con pocos lemmings viajan miles de kilómetros al sur, a veces hasta aeropuertos.'],
     ],
   },
   mandarin_duck: {
@@ -183,11 +189,17 @@ const NOTES: Record<SpeciesId, Record<FieldNotePhase, readonly Row[]>> = {
       ['Several families often merge into one big group, guarded by just a few adults.', 'Oft schließen sich mehrere Familien zu einer großen Gruppe zusammen, bewacht von wenigen Erwachsenen.', 'Varias familias suelen unirse en un gran grupo vigilado por unos pocos adultos.'],
       ['When a predator comes, a parent may pretend to be injured and lure it away from the chicks.', 'Kommt ein Raubtier, stellt sich ein Elternteil manchmal verletzt und lockt es von den Küken weg.', 'Si llega un depredador, uno de los padres puede fingirse herido para alejarlo de las crías.'],
       ['Under the African sun, parents spread their wings to give the chicks shade.', 'In der afrikanischen Sonne breiten die Eltern ihre Flügel aus und spenden den Küken Schatten.', 'Bajo el sol africano, los padres abren las alas para dar sombra a las crías.'],
+      ['Ostrich chicks grow fast: in their first months they can add around thirty centimetres a month.', 'Straußenküken wachsen rasant: In den ersten Monaten können es rund dreißig Zentimeter pro Monat sein.', 'Las crías crecen muy rápido: en sus primeros meses pueden sumar unos treinta centímetros al mes.'],
+      ['To stay safe, chicks freeze flat on the ground with their necks stretched out like dry branches.', 'Bei Gefahr drücken sich Küken flach auf den Boden und strecken den Hals aus wie einen dürren Ast.', 'Ante el peligro, se aplastan en el suelo con el cuello estirado como una rama seca.'],
     ],
     older: [
       ['An ostrich eye is about five centimetres across. It is larger than the bird’s brain.', 'Ein Straußenauge misst etwa fünf Zentimeter. Es ist größer als das Gehirn.', 'El ojo del avestruz mide unos cinco centímetros. Es más grande que su cerebro.'],
       ['Ostriches do not bury their heads in the sand. They lower them to the ground to turn their eggs or to hide.', 'Strauße stecken den Kopf nicht in den Sand. Sie senken ihn zum Boden, um Eier zu wenden oder sich zu verstecken.', 'Los avestruces no entierran la cabeza. La bajan al suelo para girar los huevos o esconderse.'],
       ['Their wings are useless for flying but help them steer and balance at full speed.', 'Zum Fliegen taugen die Flügel nicht. Beim Rennen helfen sie, zu lenken und das Gleichgewicht zu halten.', 'Sus alas no sirven para volar, pero ayudan a girar y mantener el equilibrio en carrera.'],
+      ['Ostriches have only two toes on each foot. The big inner toe carries most of their weight.', 'Strauße haben nur zwei Zehen pro Fuß. Die große Innenzehe trägt fast das ganze Gewicht.', 'Solo tienen dos dedos en cada pie. El dedo interior grande soporta casi todo su peso.'],
+      ['At full speed, a single stride can span more than three metres.', 'Im vollen Lauf kann ein einziger Schritt mehr als drei Meter weit reichen.', 'A toda velocidad, una sola zancada puede superar los tres metros.'],
+      ['Ostriches swallow pebbles on purpose. The stones help grind tough plants in the gizzard.', 'Strauße schlucken absichtlich Kieselsteine. Im Muskelmagen zermahlen sie damit zähe Pflanzen.', 'Tragan piedrecillas a propósito para moler las plantas duras en la molleja.'],
+      ['Males can boom so deeply that it sounds like a distant lion.', 'Männchen können so tief brüllen, dass es aus der Ferne wie ein Löwe klingt.', 'Los machos pueden emitir un bramido tan grave que de lejos parece un león.'],
     ],
   },
   emu: {
@@ -201,11 +213,15 @@ const NOTES: Record<SpeciesId, Record<FieldNotePhase, readonly Row[]>> = {
       ['The father defends his chicks fiercely, even against other emus.', 'Der Vater verteidigt seine Küken energisch, sogar gegen andere Emus.', 'El padre defiende a sus crías con fiereza, incluso de otros emúes.'],
       ['Emu chicks can leave the nest after just a few days and look for food with their father.', 'Schon nach wenigen Tagen verlassen Emu-Küken das Nest und suchen mit dem Vater nach Futter.', 'A los pocos días las crías dejan el nido y buscan comida con su padre.'],
       ['After about three to four months the stripes disappear.', 'Nach etwa drei bis vier Monaten verschwinden die Streifen.', 'A los tres o cuatro meses, más o menos, las rayas desaparecen.'],
+      ['Young emus stay with their father for up to a year and a half before heading off alone.', 'Junge Emus bleiben bis zu eineinhalb Jahre beim Vater, bevor sie allein weiterziehen.', 'Los jóvenes emúes se quedan con su padre hasta año y medio antes de marcharse solos.'],
     ],
     older: [
       ['Females make a deep drumming sound with an air sac in the neck. It carries for up to two kilometres.', 'Weibchen trommeln tief mit einem Luftsack im Hals. Das ist bis zu zwei Kilometer weit zu hören.', 'Las hembras emiten un tamborileo grave con un saco de aire del cuello. Se oye hasta a dos kilómetros.'],
       ['The wings are only about twenty centimetres long and stay hidden under the plumage.', 'Die Flügel sind nur etwa zwanzig Zentimeter lang und bleiben unter dem Gefieder verborgen.', 'Las alas miden solo unos veinte centímetros y quedan ocultas bajo el plumaje.'],
       ['The emu stands on Australia’s coat of arms, next to a kangaroo.', 'Der Emu steht auf dem Wappen Australiens, gegenüber von einem Känguru.', 'El emú aparece en el escudo de Australia, frente a un canguro.'],
+      ['Emus are surprisingly good swimmers and cross rivers when looking for fresh food.', 'Emus sind erstaunlich gute Schwimmer und durchqueren auf Futtersuche auch Flüsse.', 'Son nadadores sorprendentes y cruzan ríos cuando buscan alimento fresco.'],
+      ['Each feather has two shafts growing from one root, which gives the plumage its shaggy look.', 'Jede Feder hat zwei Schäfte aus einer Wurzel. Das gibt dem Gefieder seinen zotteligen Look.', 'Cada pluma tiene dos raquis de una misma raíz, lo que da al plumaje su aspecto despeinado.'],
+      ['Emus are famously curious and will trot over to inspect shiny or unfamiliar things.', 'Emus sind berühmt für ihre Neugier und traben gern heran, um fremde Dinge zu mustern.', 'Son famosos por su curiosidad y suelen acercarse al trote a curiosear objetos nuevos.'],
     ],
   },
   leopard_gecko: {
@@ -237,11 +253,15 @@ const NOTES: Record<SpeciesId, Record<FieldNotePhase, readonly Row[]>> = {
       ['To warm up, a dragon flattens its body and turns it towards the sun like a solar panel.', 'Zum Aufwärmen macht sich die Agame ganz flach und richtet den Körper zur Sonne aus, wie ein Solarmodul.', 'Para calentarse, aplana el cuerpo y lo orienta al sol como un panel solar.'],
       ['An open mouth on a hot perch is usually no threat. It lets off extra heat.', 'Ein offenes Maul am heißen Platz ist meist keine Drohung. So gibt die Agame überschüssige Wärme ab.', 'La boca abierta en un sitio caliente no suele ser una amenaza: así suelta calor.'],
       ['Head bobbing is a language: fast nods show strength, slow ones can mean “I give way”.', 'Kopfnicken ist eine Sprache: Schnelles Nicken zeigt Stärke, langsames kann „Ich gebe nach“ heißen.', 'Mover la cabeza es un lenguaje: rápido muestra fuerza; lento puede significar «me rindo».'],
+      ['Young dragons sometimes wave one front arm in slow circles to say “I mean no trouble”.', 'Junge Bartagamen winken manchmal langsam mit einem Vorderarm: „Ich will keinen Ärger.“', 'A veces mueven una pata delantera en círculos lentos para decir que no buscan problemas.'],
     ],
     older: [
       ['Bearded dragons change shade: darker in the cool morning to soak up heat, lighter at midday.', 'Bartagamen ändern ihre Helligkeit: am kühlen Morgen dunkler, um Wärme zu tanken, mittags heller.', 'Cambian de tono: más oscuros en la mañana fresca para absorber calor, más claros a mediodía.'],
       ['When it rains, some dragons lower their heads and let the water run down to their mouths.', 'Bei Regen senken manche Bartagamen den Kopf und lassen das Wasser über den Körper zum Maul laufen.', 'Cuando llueve, algunos bajan la cabeza y dejan que el agua les corra hasta la boca.'],
       ['In the Australian winter they rest for weeks in a hiding place and barely eat.', 'Im australischen Winter ruhen sie wochenlang in einem Versteck und fressen kaum.', 'En el invierno australiano descansan semanas en un escondite y apenas comen.'],
+      ['On top of the head sits a tiny third eye. It senses shadows from above, like a passing hawk.', 'Oben auf dem Kopf sitzt ein winziges drittes Auge. Es spürt Schatten von oben, etwa von Greifvögeln.', 'En lo alto de la cabeza tienen un diminuto tercer ojo que detecta sombras desde arriba.'],
+      ['The spikes along the throat and sides look sharp, yet they are soft and flexible to the touch.', 'Die Stacheln an Kehle und Flanken wirken spitz, fühlen sich aber erstaunlich weich und biegsam an.', 'Las púas del cuello y los costados parecen duras, pero en realidad son blandas y flexibles.'],
+      ['Bearded dragons shed in patches, not all at once like snakes.', 'Bartagamen häuten sich stückweise, nicht am Stück wie Schlangen.', 'Mudan la piel por partes, no de una sola pieza como las serpientes.'],
     ],
   },
   veiled_chameleon: {
@@ -273,11 +293,17 @@ const NOTES: Record<SpeciesId, Record<FieldNotePhase, readonly Row[]>> = {
       ['Snakes smell with their tongue. It carries scent to a sensitive organ in the roof of the mouth.', 'Schlangen riechen mit der Zunge. Sie bringt Duftstoffe zu einem feinen Sinnesorgan im Gaumen.', 'Las serpientes huelen con la lengua. Lleva los olores a un órgano sensible en el paladar.'],
       ['The halves of the lower jaw are joined by a stretchy band. That is how large prey fits in.', 'Die Hälften des Unterkiefers verbindet ein dehnbares Band. So passt auch große Beute hinein.', 'Las mitades de la mandíbula inferior se unen con un ligamento elástico. Así cabe una presa grande.'],
       ['Tiny spurs sit beside the vent. They are the remains of hind legs.', 'Neben der Kloake sitzen winzige Sporne. Sie sind Überreste von Hinterbeinen.', 'Junto a la cloaca hay unos espolones diminutos. Son restos de patas traseras.'],
+      ['Young ball pythons can be picky eaters and sometimes skip meals for weeks without harm.', 'Junge Königspythons sind oft wählerisch und lassen manchmal wochenlang Mahlzeiten aus.', 'De jóvenes pueden ser exigentes y a veces pasan semanas sin comer sin que les haga daño.'],
+      ['Heat-sensing pits along the upper lip let them detect warm prey even in pitch darkness.', 'Wärmegruben an der Oberlippe lassen sie warme Beute selbst in völliger Dunkelheit spüren.', 'Unas fosetas térmicas en el labio superior les permiten detectar presas calientes a oscuras.'],
     ],
     older: [
       ['In the wild, ball pythons often spend the day in rodent burrows or termite mounds.', 'In der Natur verbringen Königspythons den Tag oft in Nagerbauten oder Termitenhügeln.', 'En la naturaleza suelen pasar el día en madrigueras de roedores o termiteros.'],
       ['They can grow very old. One female in a US zoo laid eggs at over sixty.', 'Sie können sehr alt werden. Ein Weibchen in einem US-Zoo legte mit über sechzig Jahren noch Eier.', 'Pueden vivir muchos años. Una hembra de un zoo de EE. UU. puso huevos con más de sesenta.'],
       ['Ball pythons have no venom. They hold prey in their coils until its circulation stops.', 'Königspythons haben kein Gift. Sie umschlingen ihre Beute, bis deren Kreislauf stillsteht.', 'No tienen veneno. Aprietan a la presa con sus anillos hasta detener su circulación.'],
+      ['When startled, a ball python curls into a tight ball with its head tucked safely inside.', 'Bei Schreck rollt sich ein Königspython eng zusammen und versteckt den Kopf sicher in der Mitte.', 'Si se asusta, se enrolla en una bola apretada con la cabeza bien protegida dentro.'],
+      ['Adult ball pythons are night owls. By day they mostly rest hidden in a tight spot.', 'Erwachsene Königspythons sind nachtaktiv. Tagsüber ruhen sie am liebsten in engen Verstecken.', 'Los adultos son nocturnos. De día descansan casi siempre en escondites estrechos.'],
+      ['They have no eyelids. A clear scale protects each eye like a built-in contact lens.', 'Sie haben keine Augenlider. Eine durchsichtige Schuppe schützt jedes Auge wie eine Kontaktlinse.', 'No tienen párpados. Una escama transparente protege cada ojo como una lentilla.'],
+      ['In parts of West Africa, ball pythons have been respected as symbols of good fortune for centuries.', 'In Teilen Westafrikas gelten Königspythons seit Jahrhunderten als Glücksbringer.', 'En partes de África occidental se les respeta desde hace siglos como símbolo de buena suerte.'],
     ],
   },
   corn_snake: {
@@ -291,11 +317,15 @@ const NOTES: Record<SpeciesId, Record<FieldNotePhase, readonly Row[]>> = {
       ['Young corn snakes shed often because they grow fast. The old skin comes off like a sock.', 'Junge Kornnattern häuten sich oft, weil sie schnell wachsen. Die alte Haut streifen sie ab wie eine Socke.', 'De jóvenes mudan a menudo porque crecen rápido. La piel vieja sale como un calcetín.'],
       ['In the wild, the young often hunt small lizards and tree frogs. Mice come later.', 'In der Natur jagen Jungtiere oft kleine Echsen und Laubfrösche. Mäuse kommen später dazu.', 'En la naturaleza, las crías cazan lagartijas y ranas pequeñas. Los ratones llegan después.'],
       ['Snakes have no outer ears, yet they feel vibrations in the ground through their jaw.', 'Schlangen haben keine äußeren Ohren. Erschütterungen im Boden spüren sie über den Kiefer.', 'Las serpientes no tienen oídos externos, pero sienten las vibraciones del suelo con la mandíbula.'],
+      ['A nervous corn snake may rattle the tip of its tail against dry leaves to sound bigger than it is.', 'Nervöse Kornnattern lassen die Schwanzspitze im Laub rasseln, um gefährlicher zu wirken.', 'Si está nerviosa, hace vibrar la punta de la cola en las hojas secas para parecer más peligrosa.'],
     ],
     older: [
       ['Edges on the belly scales grip the bark. A corn snake can climb almost straight up a tree.', 'Kanten an den Bauchschuppen greifen in die Rinde. So klettert eine Kornnatter fast senkrecht am Baum hoch.', 'Los bordes de las escamas del vientre se agarran a la corteza. Puede trepar un árbol casi en vertical.'],
       ['The name may come from corn stores, where these snakes hunted mice.', 'Der Name kommt vielleicht von Maisspeichern, in denen diese Schlangen Mäuse jagten.', 'Su nombre quizá venga de los graneros de maíz, donde cazaban ratones.'],
       ['Corn snakes are harmless to people, but are often mistaken for the venomous copperhead.', 'Kornnattern sind für Menschen harmlos, werden aber oft mit dem giftigen Kupferkopf verwechselt.', 'Son inofensivas para las personas, pero a menudo se confunden con la venenosa cabeza de cobre.'],
+      ['Its belly has a black-and-white chequered pattern that looks a bit like Indian corn.', 'Der Bauch trägt ein schwarz-weißes Schachbrettmuster, das an bunte Maiskörner erinnert.', 'Su vientre tiene un dibujo ajedrezado en blanco y negro que recuerda al maíz moteado.'],
+      ['Corn snakes are quiet escape artists. If a gap is wide enough for the head, the body follows.', 'Kornnattern sind stille Ausbruchskünstler. Passt der Kopf durch einen Spalt, folgt der Rest.', 'Son grandes escapistas: si la cabeza cabe por una rendija, pasa el resto del cuerpo.'],
+      ['They are most active at dawn and dusk, when rodents are out and the sun is low.', 'Am aktivsten sind sie in der Dämmerung, wenn Nager unterwegs sind und die Sonne tief steht.', 'Son más activas al amanecer y al anochecer, cuando salen los roedores.'],
     ],
   },
   green_sea_turtle: {
@@ -327,11 +357,17 @@ const NOTES: Record<SpeciesId, Record<FieldNotePhase, readonly Row[]>> = {
       ['Hatchlings can survive temperatures below freezing. Their body fluid stays liquid while supercooled.', 'Jungtiere überstehen Temperaturen unter null Grad. Ihre Körperflüssigkeit bleibt dabei unterkühlt flüssig.', 'Las crías soportan temperaturas bajo cero. Sus líquidos corporales siguen sin congelarse.'],
       ['Young painted turtles eat mostly small animals. With age they add more water plants.', 'Junge Zierschildkröten fressen vor allem kleine Tiere. Später kommen mehr Wasserpflanzen dazu.', 'De jóvenes comen sobre todo animalillos. Con la edad añaden más plantas acuáticas.'],
       ['Painted turtles have no teeth. They bite with sharp horny edges on the jaw.', 'Zierschildkröten haben keine Zähne. Sie beißen mit scharfen Hornkanten am Kiefer.', 'No tienen dientes. Muerden con los bordes córneos y afilados de las mandíbulas.'],
+      ['Hatchlings bask for hours on floating weeds. Warmth speeds up their digestion and growth.', 'Jungtiere sonnen sich stundenlang auf Wasserpflanzen. Wärme kurbelt Verdauung und Wachstum an.', 'Las crías toman el sol horas sobre plantas flotantes: el calor acelera su digestión y crecimiento.'],
+      ['Even at a few weeks old, a painted turtle dives straight to the mud at the slightest shadow.', 'Schon mit wenigen Wochen taucht eine Zierschildkröte beim kleinsten Schatten sofort ab.', 'Con apenas unas semanas, se sumerge hacia el lodo ante la menor sombra.'],
     ],
     older: [
       ['As it grows, the shell sheds thin horny plates. New, larger ones lie underneath.', 'Beim Wachsen löst der Panzer dünne Hornplatten ab. Darunter liegen schon neue, größere.', 'Al crecer, el caparazón suelta finas placas córneas. Debajo ya hay otras más grandes.'],
       ['When space on a log is short, painted turtles stack up like plates to bask.', 'Wird der Platz auf dem Baumstamm knapp, stapeln sich Zierschildkröten beim Sonnen wie Teller.', 'Si falta sitio en el tronco, se apilan como platos para tomar el sol.'],
       ['In winter they rest at the bottom of the pond, often for months without coming up for air.', 'Im Winter ruhen sie am Teichgrund, oft monatelang, ohne zum Atmen aufzutauchen.', 'En invierno descansan en el fondo del estanque, a menudo meses sin salir a respirar.'],
+      ['During courtship, the male swims backwards in front of the female and tickles her cheeks with his long claws.', 'Bei der Balz schwimmt das Männchen rückwärts vor dem Weibchen und kitzelt ihre Wangen mit langen Krallen.', 'En el cortejo, el macho nada hacia atrás ante la hembra y le acaricia las mejillas con sus largas uñas.'],
+      ['Painted turtles cannot swallow food on land. They need water to push each bite down.', 'Zierschildkröten können an Land nicht schlucken. Sie brauchen Wasser, um jeden Bissen hinunterzuspülen.', 'No pueden tragar en tierra firme; necesitan el agua para pasar cada bocado.'],
+      ['Their shell is not armour they can step out of: the spine and ribs are fused right into it.', 'Den Panzer können sie nicht ablegen: Wirbelsäule und Rippen sind fest mit ihm verwachsen.', 'No pueden salir de su caparazón: la columna vertebral y las costillas están soldadas a él.'],
+      ['In the wild, some painted turtles live for more than forty years.', 'In freier Natur werden manche Zierschildkröten über vierzig Jahre alt.', 'En libertad, algunos galápagos pintados viven más de cuarenta años.'],
     ],
   },
   saltwater_crocodile: {
@@ -345,11 +381,17 @@ const NOTES: Record<SpeciesId, Record<FieldNotePhase, readonly Row[]>> = {
       ['Only very few hatchlings grow up. Birds, fish and larger crocodiles eat many of them.', 'Nur sehr wenige Jungtiere werden groß. Vögel, Fische und größere Krokodile fressen viele von ihnen.', 'Muy pocas crías llegan a adultas. Aves, peces y cocodrilos mayores se comen muchas.'],
       ['A clear third eyelid slides over the eye like diving goggles.', 'Ein durchsichtiges drittes Augenlid schiebt sich wie eine Taucherbrille über das Auge.', 'Un tercer párpado transparente cubre el ojo como unas gafas de buceo.'],
       ['Crocodiles replace their teeth all their lives. A new one already waits under each tooth.', 'Krokodile wechseln ihr Leben lang die Zähne. Unter jedem Zahn wartet schon der nächste.', 'Los cocodrilos cambian de dientes toda la vida. Bajo cada diente espera ya otro.'],
+      ['A mother crocodile often stays near her hatchlings for weeks and answers their distress calls.', 'Die Mutter bleibt oft wochenlang in der Nähe der Jungen und reagiert auf ihre Hilferufe.', 'La madre suele quedarse semanas cerca de las crías y acude a sus llamadas de auxilio.'],
+      ['Young crocodiles hunt mainly at night, waiting motionless with only eyes and nostrils above water.', 'Junge Krokodile jagen vor allem nachts und lauern reglos, nur Augen und Nasenlöcher über Wasser.', 'Cazan sobre todo de noche, inmóviles con solo los ojos y las fosas nasales fuera del agua.'],
     ],
     older: [
       ['No other living animal has a stronger measured bite. The muscles for opening the mouth are weak.', 'Bei keinem heute lebenden Tier wurde ein stärkerer Biss gemessen. Die Muskeln zum Öffnen sind dagegen schwach.', 'En ningún animal vivo se ha medido una mordida más fuerte. En cambio, los músculos para abrir la boca son débiles.'],
       ['On long journeys, saltwater crocodiles ride ocean currents and save energy.', 'Auf langen Reisen lassen sich Leistenkrokodile von Meeresströmungen tragen und sparen so Kraft.', 'En los viajes largos se dejan llevar por las corrientes marinas y ahorran energía.'],
       ['Birds are the closest living relatives of crocodiles, not lizards.', 'Die nächsten lebenden Verwandten der Krokodile sind Vögel, nicht Echsen.', 'Los parientes vivos más cercanos de los cocodrilos son las aves, no los lagartos.'],
+      ['Saltwater crocodiles have salt glands on their tongue, so they can live in both rivers and the open sea.', 'Salzdrüsen auf der Zunge erlauben es ihnen, in Flüssen genauso wie im offenen Meer zu leben.', 'Tienen glándulas de sal en la lengua, así que pueden vivir tanto en ríos como en mar abierto.'],
+      ['A fleshy valve at the back of the throat lets them open their jaws under water without drowning.', 'Eine Hautklappe im Rachen erlaubt es ihnen, unter Wasser das Maul zu öffnen, ohne zu ertrinken.', 'Una válvula carnosa en la garganta les permite abrir la boca bajo el agua sin ahogarse.'],
+      ['Tiny dark dots around the jaws sense the faintest ripples in the water, even in the dark.', 'Winzige dunkle Punkte am Kiefer spüren selbst im Dunkeln feinste Wellen im Wasser.', 'Diminutos puntos oscuros en las mandíbulas detectan las ondas más leves, incluso a oscuras.'],
+      ['Adult males can grow over five metres long and weigh as much as a small car.', 'Erwachsene Männchen werden über fünf Meter lang und so schwer wie ein Kleinwagen.', 'Los machos adultos superan los cinco metros y pueden pesar tanto como un coche pequeño.'],
     ],
   },
   platypus: {
@@ -376,4 +418,12 @@ const COLUMN: Record<AppLocale, 0 | 1 | 2> = { en: 0, de: 1, es: 2 };
 
 export function fieldNoteTexts(speciesId: SpeciesId, phase: FieldNotePhase, locale: AppLocale): string[] {
   return NOTES[speciesId][phase].map((row) => row[COLUMN[locale]]);
+}
+
+export function fieldNoteCounts(speciesId: SpeciesId): FieldNoteCounts {
+  return {
+    egg: NOTES[speciesId].egg.length,
+    young: NOTES[speciesId].young.length,
+    older: NOTES[speciesId].older.length,
+  };
 }
