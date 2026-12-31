@@ -274,7 +274,7 @@ const NEST_EGG_ART = { width: 120 * 1.6, height: 160 * 1.6 } as const;
 function JournalEggInNest({ species }: { species: SpeciesConfig }) {
   const dark = useColorScheme() === 'dark';
   const display = 108;
-  const glowId = `journal-nest-glow-${species.id}`;
+  const depthId = `journal-nest-depth-${dark ? 'd' : 'l'}`;
   const shadowId = `journal-nest-shadow-${dark ? 'd' : 'l'}`;
 
   return (
@@ -282,18 +282,20 @@ function JournalEggInNest({ species }: { species: SpeciesConfig }) {
       <View style={styles.journalNestLayer} pointerEvents="none">
         <Svg width={display} height={display} viewBox={`0 0 ${NEST_ART} ${NEST_ART}`}>
           <Defs>
-            <RadialGradient id={glowId} cx={166} cy={173} r={159} gradientUnits="userSpaceOnUse">
-              <Stop offset="0%" stopColor={species.growth.glow} stopOpacity={dark ? 0.55 : 0.35} />
-              <Stop offset="42%" stopColor={species.growth.glow} stopOpacity={dark ? 0.2 : 0.12} />
-              <Stop offset="100%" stopColor={species.growth.glow} stopOpacity={0} />
+            {/* Subtle sculptural rim so the egg reads with 3D depth instead of a yellow glow wash. */}
+            <RadialGradient id={depthId} cx={154} cy={146} r={96} gradientUnits="userSpaceOnUse">
+              <Stop offset="0%" stopColor={dark ? '#FFF6DE' : '#FFFFFF'} stopOpacity={dark ? 0.12 : 0.22} />
+              <Stop offset="65%" stopColor={dark ? '#FFF6DE' : '#FFFFFF'} stopOpacity={dark ? 0.03 : 0.06} />
+              <Stop offset="100%" stopColor={dark ? '#FFF6DE' : '#FFFFFF'} stopOpacity={0} />
             </RadialGradient>
             <RadialGradient id={shadowId} cx="50%" cy="50%" r="50%">
-              <Stop offset="0%" stopColor="#081211" stopOpacity={dark ? 0.55 : 0.25} />
+              <Stop offset="0%" stopColor="#081211" stopOpacity={dark ? 0.72 : 0.32} />
+              <Stop offset="60%" stopColor="#081211" stopOpacity={dark ? 0.32 : 0.12} />
               <Stop offset="100%" stopColor="#081211" stopOpacity={0} />
             </RadialGradient>
           </Defs>
-          <Ellipse cx={166} cy={173} rx={153} ry={139} fill={`url(#${glowId})`} />
-          <Ellipse cx={166} cy={CRADLE_Y + 92} rx={104} ry={14} fill={`url(#${shadowId})`} />
+          <Ellipse cx={154} cy={146} rx={88} ry={96} fill={`url(#${depthId})`} />
+          <Ellipse cx={166} cy={CRADLE_Y + 93} rx={108} ry={16} fill={`url(#${shadowId})`} />
           <G x={CRADLE_X} y={CRADLE_Y}>
             <CradleBack />
           </G>
@@ -306,7 +308,7 @@ function JournalEggInNest({ species }: { species: SpeciesConfig }) {
             species={species}
             width={NEST_EGG_ART.width * (display / NEST_ART)}
             height={NEST_EGG_ART.height * (display / NEST_ART)}
-            shadow={false}
+            shadow
           />
         </View>
       </View>

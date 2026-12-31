@@ -62,7 +62,7 @@ import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { usePurchasesStore } from '@/store/usePurchasesStore';
 
 /** Clears the floating iOS tab bar, including the labels under the care buttons. */
-const TAB_CLEARANCE = Platform.select({ ios: 106, android: 96, default: 94 });
+const TAB_CLEARANCE = Platform.select({ ios: 86, android: 82, default: 82 });
 /** Lets the tour close before iOS asks about milestone alerts. */
 const ALERTS_OFFER_DELAY_MS = 1500;
 
@@ -744,7 +744,7 @@ const styles = StyleSheet.create({
   dock: {
     alignItems: 'center',
     paddingTop: 2,
-    paddingBottom: 10,
+    paddingBottom: 2,
   },
   somberCenter: {
     justifyContent: 'center',

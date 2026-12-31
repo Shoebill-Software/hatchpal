@@ -5,11 +5,13 @@ import Animated, {
   FadeIn,
   FadeOut,
   useAnimatedProps,
+  useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, G, Path } from 'react-native-svg';
 
 import { TutorialAnchor } from '@/components/tutorial/TutorialAnchor';
 import { hexToRgba, useNestPalette } from '@/constants/nest';
@@ -65,7 +67,17 @@ const DIAL_RADIUS = 31;
 const DIAL_START_DEG = 150;
 const DIAL_SWEEP_DEG = 240;
 
+/** Column shares of the row. The branch is drawn to the same proportions. */
+const SIDE_FLEX = 1;
+const PEEK_FLEX = 0.9;
+/** The middle bud hangs lower, so the branch curves around the egg above it. */
+const BRANCH_DIP = 15;
+const ROW_TOP = 4;
+/** Longer than any lit stretch of branch, so one dash covers it. */
+const GLOW_DASH = 160;
+
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 export type CareNoticeTone = 'great' | 'good' | 'warn' | 'info';
 
@@ -174,6 +186,7 @@ export function ClimateControls({
   const ember = dark ? '#FFC365' : '#A9550A';
   const dew = dark ? '#8BD6F5' : '#146B91';
   const reduceMotion = useReduceMotion();
+  const dialSize = useDialSize();
   const target = species.temperatureTargetCelsius;
   const temperature = formatTemperature(target);
   const tempScale = useMemo(() => temperatureScale(species), [species]);
@@ -291,7 +304,8 @@ export function ClimateControls({
 
   return (
     <View style={styles.stack}>
-      <View style={[styles.row, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+      <View style={styles.row}>
+        <NestBranch dark={dark} dialSize={dialSize} ember={ember} dew={dew} warming={brooding} soaking={soaking} />
         <TutorialAnchor targetId={NEST_ANCHOR.warmControl} style={styles.anchor}>
           <Pressable
             accessibilityRole="button"
@@ -330,7 +344,7 @@ export function ClimateControls({
           </Pressable>
         </TutorialAnchor>
 
-        <TutorialAnchor targetId={NEST_ANCHOR.peek} style={{ flex: 1.05 }}>
+        <TutorialAnchor targetId={NEST_ANCHOR.peek} style={styles.peekAnchor}>
           <Pressable
             testID="peek-inside"
             accessibilityRole="button"
@@ -339,15 +353,20 @@ export function ClimateControls({
             onPress={onPeek}
             style={({ pressed }) => [
               styles.peek,
-              { backgroundColor: palette.action, opacity: pressed ? 0.82 : 1 },
+              {
+                opacity: pressed ? 0.6 : 1,
+                transform: [{ scale: pressed ? 0.94 : 1 }],
+              },
             ]}>
-            <PeekGlyph color={palette.actionText} accent={palette.action} />
+            <View style={[styles.peekWell, { height: dialSize }]}>
+              <PeekGlyph color={palette.action} accent={palette.background} />
+            </View>
             <Text
               numberOfLines={peekLabel.includes(' ') ? 2 : 1}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
-              maxFontSizeMultiplier={1.3}
-              style={[styles.peekLabel, { color: palette.actionText }]}>
+              maxFontSizeMultiplier={1.25}
+              style={[styles.peekLabel, { color: palette.action }]}>
               {peekLabel}
             </Text>
           </Pressable>
@@ -465,6 +484,110 @@ function dialArc(fromUnit: number, toUnitValue: number): string {
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${DIAL_RADIUS} ${DIAL_RADIUS} 0 ${large} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
 }
 
+function useDialSize(): number {
+  const { height, width } = useWindowDimensions();
+  return height < 720 || width < 350 ? 60 : DIAL;
+}
+
+type BranchPoint = { x: number; y: number };
+
+function leafPath({ x, y }: BranchPoint, degrees: number, length: number): string {
+  const angle = (degrees * Math.PI) / 180;
+  const at = (along: number, across: number) =>
+    `${(x + along * Math.cos(angle) - across * Math.sin(angle)).toFixed(1)} ${(y + along * Math.sin(angle) + across * Math.cos(angle)).toFixed(1)}`;
+  const belly = length * 0.36;
+  return `M ${at(0, 0)} Q ${at(length * 0.4, -belly)} ${at(length, 0)} Q ${at(length * 0.45, belly)} ${at(0, 0)}Z`;
+}
+
+/**
+ * One twig from the nest carries all three actions. It bends around the egg, and
+ * light runs along it from the sun while warming and from the drop while misting.
+ */
+function NestBranch({
+  dark,
+  dialSize,
+  ember,
+  dew,
+  warming,
+  soaking,
+}: {
+  dark: boolean;
+  dialSize: number;
+  ember: string;
+  dew: string;
+  warming: boolean;
+  soaking: boolean;
+}) {
+  const [width, setWidth] = useState(0);
+  const bark = dark ? '#A98A62' : '#94704A';
+  const leaf = dark ? '#7FB594' : '#4F7F62';
+  const center = width / 2;
+  const sideX = (width * SIDE_FLEX) / 2 / (SIDE_FLEX * 2 + PEEK_FLEX);
+  const ring = (DIAL_RADIUS * dialSize) / DIAL + 6;
+  const sideY = ROW_TOP + dialSize / 2;
+  const midY = sideY + BRANCH_DIP;
+  const inner = { x: sideX + ring, y: sideY + 3 };
+  const bud = { x: center - 34, y: midY + 1 };
+  const outer = { x: sideX - ring, y: sideY + 1 };
+  const span = bud.x - inner.x;
+  const mirror = (x: number) => width - x;
+  const limb = (flip: (x: number) => number) =>
+    `M ${flip(inner.x)} ${inner.y} C ${flip(inner.x + span * 0.3)} ${inner.y + 11} ${flip(bud.x - span * 0.35)} ${bud.y + 5} ${flip(bud.x)} ${bud.y}`;
+  const tip = (flip: (x: number) => number) =>
+    `M ${flip(outer.x)} ${outer.y} Q ${flip(outer.x * 0.45)} ${outer.y - 3} ${flip(3)} ${outer.y - 17}`;
+  const same = (x: number) => x;
+
+  return (
+    <View
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      {width > 0 ? (
+        <Svg width="100%" height="100%">
+          <G stroke={bark} strokeWidth={2.4} strokeLinecap="round" fill="none">
+            <Path d={limb(same)} />
+            <Path d={limb(mirror)} />
+            <Path d={tip(same)} strokeWidth={1.8} />
+            <Path d={tip(mirror)} strokeWidth={1.8} />
+          </G>
+          <G fill={leaf} fillOpacity={dark ? 0.55 : 0.5} stroke={leaf} strokeWidth={1.1} strokeLinejoin="round">
+            <Path d={leafPath({ x: inner.x + span * 0.42, y: inner.y + 9 }, -62, 14)} />
+            <Path d={leafPath({ x: inner.x + span * 0.6, y: inner.y + 12 }, 48, 11)} />
+            <Path d={leafPath({ x: mirror(inner.x + span * 0.55), y: inner.y + 11 }, -108, 12)} />
+            <Path d={leafPath({ x: mirror(inner.x + span * 0.36), y: inner.y + 9 }, 122, 13)} />
+            <Path d={leafPath({ x: outer.x * 0.5, y: outer.y - 5 }, -58, 12)} />
+            <Path d={leafPath({ x: mirror(outer.x * 0.42), y: outer.y - 6 }, -126, 11)} />
+          </G>
+          <BranchGlow d={limb(same)} color={ember} lit={warming} />
+          <BranchGlow d={limb(mirror)} color={dew} lit={soaking} />
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
+
+function BranchGlow({ d, color, lit }: { d: string; color: string; lit: boolean }) {
+  const reach = useSharedValue(0);
+  useEffect(() => {
+    reach.value = withTiming(lit ? 1 : 0, { duration: lit ? 900 : 420, easing: Easing.out(Easing.quad) });
+  }, [lit, reach]);
+  const glowProps = useAnimatedProps(() => ({
+    strokeDashoffset: GLOW_DASH * (1 - reach.value),
+    opacity: Math.min(1, reach.value * 5),
+  }));
+  return (
+    <AnimatedPath
+      animatedProps={glowProps}
+      d={d}
+      stroke={color}
+      strokeWidth={3.4}
+      strokeLinecap="round"
+      strokeDasharray={[GLOW_DASH, GLOW_DASH]}
+      fill="none"
+    />
+  );
+}
+
 function CareDial({
   unit,
   band,
@@ -483,8 +606,12 @@ function CareDial({
   children: ReactNode;
 }) {
   const palette = useNestPalette();
-  const { height, width } = useWindowDimensions();
-  const size = height < 720 || width < 350 ? 60 : DIAL;
+  const size = useDialSize();
+  const swell = useSharedValue(1);
+  useEffect(() => {
+    swell.value = withSpring(active ? 1.24 : 1, { damping: 11, stiffness: 150 });
+  }, [active, swell]);
+  const glyphStyle = useAnimatedStyle(() => ({ transform: [{ scale: swell.value }] }));
   const needleProps = useAnimatedProps(() => {
     const angle = ((DIAL_START_DEG + DIAL_SWEEP_DEG * unit.value) * Math.PI) / 180;
     return {
@@ -513,16 +640,7 @@ function CareDial({
           strokeWidth={2}
         />
       </Svg>
-      <View
-        style={[
-          styles.glyph,
-          {
-            borderColor: active ? tint : hexToRgba(tint, 0.28),
-            backgroundColor: hexToRgba(tint, active ? 0.22 : 0.1),
-          },
-        ]}>
-        {children}
-      </View>
+      <Animated.View style={[styles.glyph, glyphStyle]}>{children}</Animated.View>
     </View>
   );
 }
@@ -554,27 +672,28 @@ function Caption({ text, highlight }: { text: string; highlight: boolean }) {
   );
 }
 
+/** An eye whose iris is an egg. */
 function PeekGlyph({ color, accent }: { color: string; accent: string }) {
   return (
-    <Svg width={48} height={42} viewBox="0 0 48 42" accessibilityElementsHidden>
+    <Svg width={54} height={46} viewBox="0 0 54 46" accessibilityElementsHidden>
       <Path
-        d="M3 24 Q12 11 23 11 Q34 11 43 24 Q34 37 23 37 Q12 37 3 24Z"
-        fill="none"
+        d="M3 28 C10 17 18 12.5 27.5 12.5 C37 12.5 45 18 51 27.5 C44 38 36.5 42.5 27 42.5 C17.5 42.5 9.5 38 3 28Z"
+        fill={color}
+        fillOpacity={0.1}
         stroke={color}
-        strokeWidth={3}
+        strokeWidth={2.4}
         strokeLinejoin="round"
       />
-      <Circle cx={23} cy={24} r={8} fill={color} />
-      <Circle cx={25.5} cy={21.5} r={2.5} fill={accent} />
-      <Path d="M39 0 Q40 7 46 8 Q40 9 39 16 Q38 9 32 8 Q38 7 39 0Z" fill={color} />
-      <Path d="M10 5 L11.5 8.5 L15 10 L11.5 11.5 L10 15 L8.5 11.5 L5 10 L8.5 8.5Z" fill={color} />
+      <Path d="M27 17 C32 17 35.6 24 35.6 29.4 C35.6 34.6 31.8 38.2 27 38.2 C22.2 38.2 18.4 34.6 18.4 29.4 C18.4 24 22 17 27 17Z" fill={color} />
+      <Path d="M23 28.5 C23.3 25.4 24.6 22.9 26.4 21.6" stroke={accent} strokeWidth={2.2} strokeLinecap="round" fill="none" />
+      <Path d="M27.3 7.5 L27.5 2 M15.5 10.2 L12.8 5.4 M39.3 10.4 L42.4 5.8" stroke={color} strokeWidth={2.2} strokeLinecap="round" />
     </Svg>
   );
 }
 
 function SunGlyph({ color }: { color: string }) {
   return (
-    <Svg width={26} height={26} viewBox="0 0 24 24">
+    <Svg width={34} height={34} viewBox="0 0 24 24">
       <Circle cx="12" cy="12" r="4.4" stroke={color} strokeWidth={1.8} fill={color} fillOpacity={0.25} />
       <Path
         d="M12 1.5V4 M12 20V22.5 M1.5 12H4 M20 12H22.5 M4.5 4.5L6.5 6.5 M17.5 17.5L19.5 19.5 M4.5 19.5L6.5 17.5 M17.5 6.5L19.5 4.5"
@@ -588,7 +707,7 @@ function SunGlyph({ color }: { color: string }) {
 
 function DropGlyph({ color, disabled }: { color: string; disabled: boolean }) {
   return (
-    <Svg width={26} height={26} viewBox="0 0 24 24">
+    <Svg width={34} height={34} viewBox="0 0 24 24">
       <Path
         d="M12 2 Q5 10 5 14.5 A7 7 0 1 0 19 14.5 Q19 10 12 2Z"
         stroke={color}
@@ -614,45 +733,43 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 470,
     paddingHorizontal: 12,
-    gap: 6,
+    gap: 4,
   },
   row: {
     flexDirection: 'row',
     width: '100%',
     alignItems: 'stretch',
-    borderWidth: 1,
-    borderRadius: 28,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
+    paddingTop: ROW_TOP,
+    paddingBottom: 2,
+  },
+  peekAnchor: {
+    flex: PEEK_FLEX,
   },
   peek: {
+    flexGrow: 1,
+    alignItems: 'center',
+    paddingTop: BRANCH_DIP,
+    paddingHorizontal: 6,
+  },
+  peekWell: {
     alignItems: 'center',
     justifyContent: 'center',
-    flex: 1,
-    borderRadius: 21,
-    gap: 7,
-    paddingHorizontal: 5,
-    paddingVertical: 8,
   },
-  peekLabel: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
+  peekLabel: { fontSize: 13.5, lineHeight: 17, fontWeight: '700', textAlign: 'center' },
   anchor: {
-    flex: 1,
+    flex: SIDE_FLEX,
   },
   control: {
     flexGrow: 1,
     alignItems: 'center',
-    paddingHorizontal: 3,
-    gap: 3,
+    paddingHorizontal: 4,
+    gap: 4,
   },
   dial: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   glyph: {
-    width: '64%',
-    height: '64%',
-    borderRadius: 23,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -674,19 +791,19 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   caption: {
-    fontSize: 12,
-    lineHeight: 15,
-    fontWeight: '600',
+    fontSize: 11.5,
+    lineHeight: 14,
+    fontWeight: '500',
     textAlign: 'center',
-    minHeight: 30,
+    minHeight: 28,
   },
   lineSlot: {
-    minHeight: 25,
+    minHeight: 18,
     justifyContent: 'center',
   },
   aside: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12.5,
+    lineHeight: 17,
     fontWeight: '500',
     textAlign: 'center',
     paddingHorizontal: 4,

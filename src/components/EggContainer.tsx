@@ -14,13 +14,14 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { createEggPath } from '@/components/candlingGeometry';
 import { SpeciesEggArt } from '@/components/SpeciesEggArt';
 import type { HumidityStatus, NestTemper, TemperatureStatus } from '@/domain/climateEngine';
 import type { PetSnapshot, SpeciesConfig } from '@/domain/types';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useNativeLoop, type LoopStep } from '@/hooks/useNativeLoop';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
@@ -311,7 +312,6 @@ export function EggContainer({
   return (
     <View style={styles.stage}>
       <View style={[styles.hero, { width: eggWidth, height: eggHeight }]}>
-        <BroodGlow active={brooding} width={eggWidth} height={eggHeight} reduceMotion={reduceMotion} />
         <GestureDetector gesture={gesture}>
           <Animated.View
             accessible
@@ -368,6 +368,7 @@ export function EggContainer({
           />
         ) : null}
 
+        <BroodSunRays active={brooding} eggWidth={eggWidth} reduceMotion={reduceMotion} />
         {warmPulse > 0 ? <SunBurst key={`sun-${warmPulse}`} eggWidth={eggWidth} reduceMotion={reduceMotion} /> : null}
 
         {mistPulse > 0 ? (
@@ -414,60 +415,148 @@ function EmbryoHeart({ bpm, reduceMotion, scale, top, vitality }: {
   );
 }
 
-function BroodGlow({
+const BROOD_SUN = { x: 242, y: 34 } as const;
+const BROOD_SPOKES = Array.from({ length: 12 }, (_, i) => i * 30);
+/** Diagonal god-ray fans radiating from the top-right sun down-left across the egg. */
+const GOD_RAYS = [
+  { x1: 68, y1: 278, x2: 118, y2: 278, opacity: 0.72 },
+  { x1: 124, y1: 278, x2: 170, y2: 278, opacity: 0.95 },
+  { x1: 178, y1: 278, x2: 214, y2: 278, opacity: 0.65 },
+  { x1: 16, y1: 238, x2: 56, y2: 272, opacity: 0.52 },
+  { x1: 0, y1: 166, x2: 26, y2: 212, opacity: 0.36 },
+] as const;
+
+/**
+ * Stylized corner sun that appears while holding the brood button and casts
+ * soft diagonal god rays over the egg, replacing the old flat orange wash.
+ */
+function BroodSunRays({
   active,
-  width,
-  height,
+  eggWidth,
   reduceMotion,
 }: {
   active: boolean;
-  width: number;
-  height: number;
+  eggWidth: number;
   reduceMotion: boolean;
 }) {
+  const dark = useColorScheme() === 'dark';
   const presence = useSharedValue(0);
-  const breath = useSharedValue(1);
+  const shimmer = useSharedValue(1);
+  const spin = useSharedValue(0);
 
   useEffect(() => {
-    presence.value = withTiming(active ? 1 : 0, { duration: active ? 260 : 520 });
+    presence.value = withTiming(active ? 1 : 0, {
+      duration: active ? 260 : 380,
+      easing: Easing.out(Easing.quad),
+    });
     if (!active || reduceMotion) {
-      cancelAnimation(breath);
-      breath.value = 1;
+      cancelAnimation(shimmer);
+      cancelAnimation(spin);
+      shimmer.value = 1;
+      spin.value = 0;
       return;
     }
-    breath.value = withRepeat(
+    shimmer.value = withRepeat(
       withSequence(
-        withTiming(1.06, { duration: 520, easing: Easing.inOut(Easing.sin) }),
-        withTiming(0.97, { duration: 520, easing: Easing.inOut(Easing.sin) })
+        withTiming(1.0, { duration: 780, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0.84, { duration: 780, easing: Easing.inOut(Easing.sin) })
       ),
       -1,
       true
     );
+    spin.value = withRepeat(withTiming(360, { duration: 18000, easing: Easing.linear }), -1, false);
     return () => {
-      cancelAnimation(breath);
+      cancelAnimation(shimmer);
+      cancelAnimation(spin);
     };
-  }, [active, breath, presence, reduceMotion]);
+  }, [active, presence, reduceMotion, shimmer, spin]);
 
-  const style = useAnimatedStyle(() => ({
-    opacity: presence.value,
-    transform: [{ scale: breath.value }],
+  const frame = fxFrame(eggWidth);
+  const containerStyle = useAnimatedStyle(() => ({
+    opacity: presence.value * shimmer.value,
+    transform: [{ scale: interpolate(presence.value, [0, 1], [0.94, 1]) }],
   }));
-  const size = Math.max(width, height) * 1.35;
+  const coronaStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${spin.value}deg` }],
+  }));
+
+  const rayColor = dark ? '#FFE29A' : '#F4B942';
+  const sunCore = dark ? '#FFF0C2' : '#F8C652';
+  const sunRim = dark ? '#FFCD70' : '#D98A1C';
+  const beamAlpha = dark ? 0.28 : 0.24;
 
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={[styles.broodGlow, { width: size, height: size, left: (width - size) / 2, top: (height - size) / 2 }, style]}>
-      <Svg width={size} height={size}>
+    <Animated.View pointerEvents="none" style={[styles.fx, frame.style, containerStyle]}>
+      <Svg
+        width={frame.style.width}
+        height={frame.style.height}
+        viewBox={`0 0 ${FX.width} ${FX.height}`}
+        style={StyleSheet.absoluteFill}>
         <Defs>
-          <RadialGradient id="brood-glow" cx={size / 2} cy={size * 0.56} r={size * 0.46} gradientUnits="userSpaceOnUse">
-            <Stop offset="0%" stopColor="#FFB347" stopOpacity={0.62} />
-            <Stop offset="45%" stopColor="#F59A3A" stopOpacity={0.28} />
-            <Stop offset="100%" stopColor="#E9722C" stopOpacity={0} />
+          <RadialGradient
+            id="brood-sun-corona"
+            cx={BROOD_SUN.x}
+            cy={BROOD_SUN.y}
+            r={54}
+            gradientUnits="userSpaceOnUse">
+            <Stop offset="0%" stopColor={sunCore} stopOpacity={dark ? 0.72 : 0.65} />
+            <Stop offset="45%" stopColor={rayColor} stopOpacity={dark ? 0.28 : 0.24} />
+            <Stop offset="100%" stopColor={rayColor} stopOpacity={0} />
           </RadialGradient>
+          <LinearGradient
+            id="brood-god-ray"
+            x1={BROOD_SUN.x}
+            y1={BROOD_SUN.y}
+            x2={56}
+            y2={274}
+            gradientUnits="userSpaceOnUse">
+            <Stop offset="0%" stopColor={sunCore} stopOpacity={beamAlpha * 1.35} />
+            <Stop offset="38%" stopColor={rayColor} stopOpacity={beamAlpha} />
+            <Stop offset="82%" stopColor={rayColor} stopOpacity={beamAlpha * 0.22} />
+            <Stop offset="100%" stopColor={rayColor} stopOpacity={0} />
+          </LinearGradient>
         </Defs>
-        <Ellipse cx={size / 2} cy={size * 0.56} rx={size * 0.46} ry={size * 0.42} fill="url(#brood-glow)" />
+        {GOD_RAYS.map((ray, index) => (
+          <Path
+            key={index}
+            d={`M ${BROOD_SUN.x} ${BROOD_SUN.y} L ${ray.x1} ${ray.y1} L ${ray.x2} ${ray.y2} Z`}
+            fill="url(#brood-god-ray)"
+            opacity={ray.opacity}
+          />
+        ))}
+        <Circle cx={BROOD_SUN.x} cy={BROOD_SUN.y} r={54} fill="url(#brood-sun-corona)" />
+        <Circle cx={BROOD_SUN.x} cy={BROOD_SUN.y} r={14.5} fill={sunCore} />
+        <Circle cx={BROOD_SUN.x} cy={BROOD_SUN.y} r={19.5} fill="none" stroke={sunRim} strokeWidth={1.6} opacity={0.75} />
       </Svg>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          {
+            position: 'absolute',
+            left: (BROOD_SUN.x - 36) * frame.unit,
+            top: (BROOD_SUN.y - 36) * frame.unit,
+            width: 72 * frame.unit,
+            height: 72 * frame.unit,
+          },
+          coronaStyle,
+        ]}>
+        <Svg width={72 * frame.unit} height={72 * frame.unit} viewBox="0 0 72 72">
+          <G transform="translate(36 36)">
+            {BROOD_SPOKES.map((angle, index) => {
+              const long = index % 2 === 0;
+              return (
+                <Path
+                  key={angle}
+                  d={long ? 'M 0 -22.5 L 1.8 -32.5 L 0 -35 L -1.8 -32.5 Z' : 'M 0 -23 L 1.2 -29 L 0 -30.5 L -1.2 -29 Z'}
+                  fill={sunRim}
+                  opacity={long ? 0.9 : 0.65}
+                  transform={`rotate(${angle})`}
+                />
+              );
+            })}
+          </G>
+        </Svg>
+      </Animated.View>
     </Animated.View>
   );
 }

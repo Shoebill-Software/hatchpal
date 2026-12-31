@@ -1,11 +1,18 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps, type Theme } from 'expo-router';
-import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { AppErrorFallback } from '@/components/AppErrorFallback';
 import { HatchingCeremonyHost } from '@/components/HatchingCeremonyHost';
@@ -14,12 +21,13 @@ import { BondRewardCelebration } from '@/components/BondRewardCelebration';
 import { LanguageWelcome } from '@/components/language-choice';
 import { LaunchChromeProvider } from '@/components/launch/launchChrome';
 import { HeldLaunchLink } from '@/components/launch/HeldLaunchLink';
-import { LAUNCH_CANVAS, LaunchIntro, SPLASH_LAST } from '@/components/launch/LaunchIntro';
+import { LAUNCH_CANVAS, LaunchIntro } from '@/components/launch/LaunchIntro';
 import { MilestoneTapHandler } from '@/components/MilestoneTapHandler';
 import { NestStatusBar } from '@/components/NestStatusBar';
 import { SettingsMenuProvider } from '@/components/SettingsMenu';
 import { FirstRunWelcome } from '@/components/tutorial/FirstRunWelcome';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useLaunchStoresReady } from '@/hooks/useLaunchStoresReady';
 import { DEFAULT_LOCALE, I18nProvider, useTranslation } from '@/i18n';
 import { finishInterruptedHatches } from '@/services/hatchHandoff';
@@ -29,10 +37,17 @@ import { usePreferencesStore } from '@/store/usePreferencesStore';
 const OBSIDIAN = NestPalette.dark.background;
 const PAPER = NestPalette.light.background;
 
-const HOLD_FADE_MS = 400;
+/** The film melts into the home canvas first, then the canvas lifts off the home screen. */
+const FILM_FADE_MS = 700;
+const VEIL_DELAY_MS = 520;
+const VEIL_FADE_MS = 620;
+/** Only used if the fade never reports its end. */
+const HANDOFF_SAFETY_MS = VEIL_DELAY_MS + VEIL_FADE_MS + 2000;
+/** A slow push-in, so the resting last frame never looks frozen. */
+const FILM_PUSH_IN = 1.05;
 /** iOS 26 Liquid Glass needs a beat after the tab bar is shown before the capsule paints. */
 const TAB_GLASS_WARMUP_MS = 180;
-const UI_EASE = Easing.bezier(0.33, 0, 0.2, 1);
+const FADE_EASE = Easing.inOut(Easing.sin);
 
 /** Nest tokens — never React Navigation DarkTheme rgb(1,1,1). */
 function nestNavigationTheme(dark: boolean, canvas: string): Theme {
@@ -66,12 +81,11 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 }
 
 /**
- * Splash rebuilt from da3eb86: film plays, last frame holds, home UI rises.
+ * Film plays and rests on its last frame, then melts through the home canvas into the home UI.
  * Root stays sage so a one-frame gap under LaunchIntro cannot flash dark.
  */
 export default function RootLayout() {
   const [introVisible, setIntroVisible] = useState(true);
-  const [holdVisible, setHoldVisible] = useState(false);
   const [appRevealed, setAppRevealed] = useState(false);
   const [tabsMounted, setTabsMounted] = useState(false);
   const [tabsWarmed, setTabsWarmed] = useState(false);
@@ -79,10 +93,18 @@ export default function RootLayout() {
   const holdRequested = useRef(false);
   const revealStarted = useRef(false);
 
-  const holdOpacity = useSharedValue(1);
+  const canvas = useColorScheme() === 'dark' ? OBSIDIAN : PAPER;
+  const reduceMotion = useReduceMotion();
+  const filmOpacity = useSharedValue(1);
+  const filmScale = useSharedValue(1);
+  const veilOpacity = useSharedValue(1);
 
   const reportTabsMounted = useCallback(() => {
     setTabsMounted(true);
+  }, []);
+
+  const removeIntro = useCallback(() => {
+    setIntroVisible(false);
   }, []);
 
   const revealApp = useCallback(() => {
@@ -90,9 +112,7 @@ export default function RootLayout() {
       return;
     }
     revealStarted.current = true;
-    setHoldVisible(true);
     setAppRevealed(true);
-    setIntroVisible(false);
   }, []);
 
   const onHold = () => {
@@ -124,7 +144,7 @@ export default function RootLayout() {
   useEffect(() => {
     const safety = setTimeout(() => {
       revealApp();
-    }, 5000);
+    }, 7000);
     return () => clearTimeout(safety);
   }, [revealApp]);
 
@@ -132,15 +152,36 @@ export default function RootLayout() {
     if (!appRevealed) {
       return;
     }
-    holdOpacity.value = 1;
-    holdOpacity.value = withTiming(0, { duration: HOLD_FADE_MS, easing: UI_EASE });
-    const hideHold = setTimeout(() => setHoldVisible(false), HOLD_FADE_MS + 40);
-    return () => clearTimeout(hideHold);
-  }, [appRevealed, holdOpacity]);
+    // Fades still run with Reduce Motion on. Only the push-in is left out.
+    const fade = (duration: number) => ({ duration, easing: FADE_EASE, reduceMotion: ReduceMotion.Never });
+    filmOpacity.value = withTiming(0, fade(FILM_FADE_MS));
+    // The fade itself removes the intro. A JS timer can fire early and cut a late fade short.
+    veilOpacity.value = withDelay(
+      VEIL_DELAY_MS,
+      withTiming(0, fade(VEIL_FADE_MS), (done) => {
+        'worklet';
+        if (done) scheduleOnRN(removeIntro);
+      }),
+      ReduceMotion.Never,
+    );
+    if (!reduceMotion) {
+      filmScale.value = withTiming(FILM_PUSH_IN, { duration: FILM_FADE_MS, easing: Easing.in(Easing.quad) });
+    }
+  }, [appRevealed, filmOpacity, filmScale, reduceMotion, removeIntro, veilOpacity]);
 
-  const holdStyle = useAnimatedStyle(() => ({
-    opacity: holdOpacity.value,
+  useEffect(() => {
+    if (!appRevealed) {
+      return;
+    }
+    const done = setTimeout(removeIntro, HANDOFF_SAFETY_MS);
+    return () => clearTimeout(done);
+  }, [appRevealed, removeIntro]);
+
+  const filmStyle = useAnimatedStyle(() => ({
+    opacity: filmOpacity.value,
+    transform: [{ scale: filmScale.value }],
   }));
+  const veilStyle = useAnimatedStyle(() => ({ opacity: veilOpacity.value }));
 
   return (
     <GestureHandlerRootView style={styles.launchRoot}>
@@ -153,15 +194,12 @@ export default function RootLayout() {
       </LaunchChromeProvider>
 
       {introVisible ? (
-        <View style={styles.splashLayer} pointerEvents="none">
-          <LaunchIntro onHold={onHold} />
-        </View>
-      ) : null}
-
-      {holdVisible ? (
-        <Animated.View style={[styles.holdLayer, holdStyle]} pointerEvents="none">
-          <Image source={SPLASH_LAST} style={styles.fill} contentFit="cover" priority="high" />
-        </Animated.View>
+        <>
+          <Animated.View style={[styles.veilLayer, { backgroundColor: canvas }, veilStyle]} pointerEvents="none" />
+          <Animated.View style={[styles.splashLayer, filmStyle]} pointerEvents="none">
+            <LaunchIntro onHold={onHold} />
+          </Animated.View>
+        </>
       ) : null}
     </GestureHandlerRootView>
   );
@@ -275,10 +313,9 @@ const styles = StyleSheet.create({
     zIndex: 3,
     backgroundColor: LAUNCH_CANVAS,
   },
-  holdLayer: {
+  veilLayer: {
     ...StyleSheet.absoluteFill,
-    zIndex: 3,
-    backgroundColor: LAUNCH_CANVAS,
+    zIndex: 2,
   },
   appLayer: {
     ...StyleSheet.absoluteFill,

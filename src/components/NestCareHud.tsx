@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import Animated, {
@@ -10,7 +10,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, G, Path } from 'react-native-svg';
 
 import { useTutorialAnchor } from '@/components/tutorial/TutorialAnchor';
 import { hexToRgba, useNestPalette } from '@/constants/nest';
@@ -52,6 +52,44 @@ const WEATHER_LOOK: Record<NestWeather, { symbol: SymbolViewProps['name']; glyph
   muggy: { symbol: { ios: 'cloud.fog.fill', android: 'foggy', web: 'foggy' }, glyph: '☁', color: '#7E9FB0' },
 };
 
+/** Hand-drawn botanical twig underline that frames the almanac readings without boxes. */
+function AlmanacVine({ dark }: { dark: boolean }) {
+  const [width, setWidth] = useState(0);
+  const bark = dark ? '#A98A62' : '#94704A';
+  const leaf = dark ? '#7FB594' : '#4F7F62';
+  const y = 11;
+  const x1 = width * 0.41;
+  const x2 = width * 0.7;
+
+  return (
+    <View
+      pointerEvents="none"
+      style={styles.vineWrap}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      {width > 0 ? (
+        <Svg width={width} height={18}>
+          <Path
+            d={`M 14 ${y + 2} Q ${width * 0.25} ${y - 3} ${width * 0.5} ${y} T ${width - 14} ${y + 2}`}
+            stroke={bark}
+            strokeWidth={1.5}
+            strokeOpacity={dark ? 0.62 : 0.55}
+            strokeLinecap="round"
+            fill="none"
+          />
+          <G fill={leaf} fillOpacity={dark ? 0.58 : 0.52} stroke={leaf} strokeWidth={0.9} strokeLinejoin="round">
+            <Path d={`M 18 ${y + 1} Q 13 ${y - 6} 7 ${y - 5} Q 11 ${y + 1} 18 ${y + 1}Z`} />
+            <Path d={`M ${width - 18} ${y + 1} Q ${width - 13} ${y - 6} ${width - 7} ${y - 5} Q ${width - 11} ${y + 1} ${width - 18} ${y + 1}Z`} />
+            <Path d={`M ${x1} ${y - 1} Q ${x1 - 5} ${y - 7} ${x1 + 1} ${y - 10} Q ${x1 + 5} ${y - 5} ${x1} ${y - 1}Z`} />
+            <Path d={`M ${x2} ${y - 1} Q ${x2 + 5} ${y - 7} ${x2 - 1} ${y - 10} Q ${x2 - 5} ${y - 5} ${x2} ${y - 1}Z`} />
+          </G>
+          <Circle cx={x1} cy={y} r={1.8} fill={bark} opacity={0.7} />
+          <Circle cx={x2} cy={y} r={1.8} fill={bark} opacity={0.7} />
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
+
 /** Today's nest weather and the hearts earned from granted wishes. */
 export function NestAlmanac({
   weather,
@@ -65,6 +103,7 @@ export function NestAlmanac({
   heartValue: string;
 }) {
   const palette = useNestPalette();
+  const dark = useColorScheme() === 'dark';
   const heartColor = useHeartColor();
   const { t } = useTranslation();
   const reduceMotion = useReduceMotion();
@@ -87,69 +126,68 @@ export function NestAlmanac({
   const bumpStyle = useAnimatedStyle(() => ({ transform: [{ scale: bump.value }] }));
 
   return (
-    <View style={styles.almanac}>
-      <View
-        ref={weatherRef}
-        collapsable={false}
-        onLayout={measureWeather}
-        accessible
-        accessibilityLabel={t('weather.a11y', { weather: name, effect })}
-        style={[
-          styles.chip,
-          styles.weatherChip,
-          { borderColor: palette.border, backgroundColor: hexToRgba(look.color, 0.1) },
-        ]}>
-        <View style={styles.weatherLead}>
-          <SymbolView
-            name={look.symbol}
-            size={17}
-            tintColor={look.color}
-            fallback={<Text style={[styles.glyph, { color: look.color }]}>{look.glyph}</Text>}
-          />
-          <Text maxFontSizeMultiplier={1.3} style={[styles.chipLabel, { color: palette.text }]}>
-            {name}
+    <View style={styles.almanacWrap}>
+      <View style={styles.almanac}>
+        <View
+          ref={weatherRef}
+          collapsable={false}
+          onLayout={measureWeather}
+          accessible
+          accessibilityLabel={t('weather.a11y', { weather: name, effect })}
+          style={[styles.chip, styles.weatherChip]}>
+          <View style={styles.weatherLead}>
+            <SymbolView
+              name={look.symbol}
+              size={18}
+              tintColor={look.color}
+              fallback={<Text style={[styles.glyph, { color: look.color }]}>{look.glyph}</Text>}
+            />
+            <Text maxFontSizeMultiplier={1.3} style={[styles.chipLabel, { color: palette.text }]}>
+              {name}
+            </Text>
+          </View>
+          <Text
+            maxFontSizeMultiplier={1.3}
+            style={[styles.chipDetail, { color: palette.textMuted }]}>
+            {effect}
           </Text>
         </View>
-        <Text
-          maxFontSizeMultiplier={1.3}
-          style={[styles.chipDetail, { color: palette.textMuted }]}>
-          {effect}
-        </Text>
-      </View>
-      <View
-        ref={rateRef}
-        collapsable={false}
-        onLayout={measureRate}
-        accessible
-        accessibilityLabel={t('candling.heartA11y', { label: heartValue })}
-        style={[styles.chip, styles.column, { borderColor: palette.border, backgroundColor: palette.surface }]}>
-        <Text style={[styles.chipLabel, styles.count, { color: palette.text }]} maxFontSizeMultiplier={1.3}>
-          {heartValue}
-        </Text>
-        <Text style={[styles.chipDetail, { color: palette.textMuted }]} maxFontSizeMultiplier={1.3}>
-          {t('nest.heartLabel')}
-        </Text>
-      </View>
-      <View
-        ref={heartsRef}
-        collapsable={false}
-        onLayout={measureHearts}
-        accessible
-        accessibilityLiveRegion="polite"
-        accessibilityLabel={`${t('hearts.a11y', { count: hearts })}. ${bond}`}
-        style={[styles.chip, styles.column, { borderColor: palette.border, backgroundColor: hexToRgba(heartColor, 0.08) }]}>
-        <View style={styles.weatherLead}>
-          <Animated.View style={bumpStyle}>
-            <HeartGlyph color={heartColor} size={18} />
-          </Animated.View>
-          <Text maxFontSizeMultiplier={1.3} style={[styles.chipLabel, styles.count, { color: palette.text }]}>
-            {hearts}
+        <View
+          ref={rateRef}
+          collapsable={false}
+          onLayout={measureRate}
+          accessible
+          accessibilityLabel={t('candling.heartA11y', { label: heartValue })}
+          style={[styles.chip, styles.column]}>
+          <Text style={[styles.chipLabel, styles.count, { color: palette.text }]} maxFontSizeMultiplier={1.3}>
+            {heartValue}
+          </Text>
+          <Text style={[styles.chipDetail, { color: palette.textMuted }]} maxFontSizeMultiplier={1.3}>
+            {t('nest.heartLabel')}
           </Text>
         </View>
-        <Text style={[styles.chipDetail, { color: palette.textMuted }]} maxFontSizeMultiplier={1.3}>
-          {bond}
-        </Text>
+        <View
+          ref={heartsRef}
+          collapsable={false}
+          onLayout={measureHearts}
+          accessible
+          accessibilityLiveRegion="polite"
+          accessibilityLabel={`${t('hearts.a11y', { count: hearts })}. ${bond}`}
+          style={[styles.chip, styles.column]}>
+          <View style={styles.weatherLead}>
+            <Animated.View style={bumpStyle}>
+              <HeartGlyph color={heartColor} size={18} />
+            </Animated.View>
+            <Text maxFontSizeMultiplier={1.3} style={[styles.chipLabel, styles.count, { color: palette.text }]}>
+              {hearts}
+            </Text>
+          </View>
+          <Text style={[styles.chipDetail, { color: palette.textMuted }]} maxFontSizeMultiplier={1.3}>
+            {bond}
+          </Text>
+        </View>
       </View>
+      <AlmanacVine dark={dark} />
     </View>
   );
 }
@@ -308,22 +346,28 @@ function compactWishTime(nowEpoch: number, endsAt: number, t: TranslateFn): stri
 }
 
 const styles = StyleSheet.create({
+  almanacWrap: {
+    width: '100%',
+  },
   almanac: {
     flexDirection: 'row',
     justifyContent: 'center',
-    alignItems: 'stretch',
+    alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
+  },
+  vineWrap: {
+    width: '100%',
+    height: 18,
+    marginTop: -2,
   },
   chip: {
     alignItems: 'center',
     gap: 2,
-    borderWidth: 1,
-    borderRadius: 16,
-    minHeight: 53,
+    minHeight: 44,
     justifyContent: 'center',
-    paddingHorizontal: 5,
-    paddingVertical: 6,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
   },
   weatherChip: {
     flex: 1.4,

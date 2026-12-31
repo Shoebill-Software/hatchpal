@@ -4,18 +4,21 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
-import { useReduceMotion } from '@/hooks/useReduceMotion';
+/** Film field — matches the bottom grass of the splash video so the zoomed-out frame blends seamlessly. */
+export const LAUNCH_CANVAS = '#94B680';
+/** Aspect ratio of hatchpal-splash-anim.mp4 (720×1152). */
+const FILM_ASPECT = 720 / 1152;
 
-/** Film field — matches the launch storyboard sage. */
-export const LAUNCH_CANVAS = '#708B64';
-
-export const SPLASH_LAST = require('../../../assets/brand/splash-last-frame.png');
-const SPLASH_VIDEO = require('../../../assets/brand/hatchpal-splash-anim-3s.mp4');
+const SPLASH_LAST = require('../../../assets/brand/splash-last-frame.png');
+const SPLASH_VIDEO = require('../../../assets/brand/hatchpal-splash-anim.mp4');
 const SPLASH_FIRST = require('../../../assets/brand/splash-first-frame.png');
 
-const FREEZE_BEFORE_END_MS = 80;
-const FILM_MS = 3000;
+/** Ends on the resting chick, before the source film blinks and fades to black. */
+const FILM_MS = 3833;
+/** Covers a slow start or a film that never reports its end. */
+const FILM_GRACE_MS = 1500;
 
 let playedFullIntroThisSession = false;
 
@@ -26,12 +29,15 @@ export interface LaunchIntroProps {
 /**
  * Rebuilt from the da3eb86 launch pattern:
  * still covers the screen first, video stays invisible until its first frame,
- * then the last frame freezes. absoluteFill only — no window-dimension size
+ * then rests on its last frame until RootLayout has faded the whole layer away.
+ * absoluteFill only — no window-dimension size
  * that can leave a one-frame gap at the bottom.
  */
 export function LaunchIntro({ onHold }: LaunchIntroProps) {
-  const reduceMotion = useReduceMotion();
-  const full = !playedFullIntroThisSession && !reduceMotion;
+  // Known on the first render, unlike the async accessibility hook.
+  const reduceMotion = useReducedMotion();
+  // Latched: recomputing this once the film ends would unmount the video and flash the first still.
+  const [full] = useState(() => !playedFullIntroThisSession && !reduceMotion);
   const onHoldRef = useRef(onHold);
   const finished = useRef(false);
   const [videoReady, setVideoReady] = useState(false);
@@ -86,10 +92,8 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
       onHoldRef.current();
       return () => clearTimeout(splashSafety);
     }
-    const freezeAt = setTimeout(beginHold, Math.max(0, FILM_MS - FREEZE_BEFORE_END_MS));
-    const safety = setTimeout(beginHold, 4500);
+    const safety = setTimeout(beginHold, FILM_MS + FILM_GRACE_MS);
     return () => {
-      clearTimeout(freezeAt);
       clearTimeout(safety);
       clearTimeout(splashSafety);
     };
@@ -102,31 +106,34 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={styles.root}>
-      <Image
-        source={holdLast ? SPLASH_LAST : SPLASH_FIRST}
-        style={[styles.fill, styles.videoSurface]}
-        contentFit="cover"
-        priority="high"
-        onLoad={() => {
-          setStillReady(true);
-          void SplashScreen.hideAsync().catch(() => undefined);
-        }}
-        onError={() => {
-          setStillReady(true);
-          void SplashScreen.hideAsync().catch(() => undefined);
-        }}
-      />
-      {full && !holdLast && stillReady ? (
-        <VideoView
-          style={[styles.fill, videoReady ? styles.videoOn : styles.videoArmed]}
-          player={player}
+      <View style={styles.stage}>
+        <Image
+          source={holdLast ? SPLASH_LAST : SPLASH_FIRST}
+          style={[styles.fill, styles.videoSurface]}
           contentFit="cover"
-          nativeControls={false}
-          fullscreenOptions={{ enable: false }}
-          allowsPictureInPicture={false}
-          onFirstFrameRender={() => setVideoReady(true)}
+          priority="high"
+          onLoad={() => {
+            setStillReady(true);
+            void SplashScreen.hideAsync().catch(() => undefined);
+          }}
+          onError={() => {
+            setStillReady(true);
+            void SplashScreen.hideAsync().catch(() => undefined);
+          }}
         />
-      ) : null}
+        {/* Stays mounted while holding. Swapping it for the still would show as a cut. */}
+        {full && stillReady ? (
+          <VideoView
+            style={[styles.fill, videoReady ? styles.videoOn : styles.videoArmed]}
+            player={player}
+            contentFit="cover"
+            nativeControls={false}
+            fullscreenOptions={{ enable: false }}
+            allowsPictureInPicture={false}
+            onFirstFrameRender={() => setVideoReady(true)}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -136,7 +143,14 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     zIndex: 1,
     overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
     backgroundColor: LAUNCH_CANVAS,
+  },
+  /** Pulls the camera back ~12% from full-height cover so more of the nest is visible. */
+  stage: {
+    width: '118%',
+    aspectRatio: FILM_ASPECT,
   },
   fill: {
     ...StyleSheet.absoluteFill,
