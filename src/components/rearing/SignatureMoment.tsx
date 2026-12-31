@@ -34,6 +34,8 @@ const TRAIL_MARKS = 8;
 const TRAIL_GAP = 28;
 
 const GOAL_LIFT: Partial<Record<MomentGoal, number>> = { branch: 96, perch: 34, air: 104 };
+/** Overhead goals like the heat lamp hang above the animal while it stands on the ground beneath them. */
+const GOAL_VISUAL_LIFT: Partial<Record<MomentGoal, number>> = { lamp: 78 };
 const PASSING: readonly MomentGoal[] = ['run', 'air', 'prey'];
 const DARKNESS: Partial<Record<MomentId, number>> = {
   dark_rest: 0.42,
@@ -121,10 +123,13 @@ function GuidePlay({ play, width, figure, patience, finish }: PlayProps & { play
   const x = useSharedValue(-reach);
   const lift = useSharedValue(0);
   const facing = useSharedValue(0);
+  /** Most drawn figures face left; -1 flips them to face right when walking toward the right goal. */
+  const turn = useSharedValue(-1);
   const handX = useSharedValue(0);
   const handY = useSharedValue(0);
   const holding = useSharedValue(false);
   const settled = useSharedValue(0);
+  const warming = useSharedValue(0);
   const current = useSharedValue(0);
 
   const lifts = goals.map((entry) => GOAL_LIFT[entry] ?? 0);
@@ -162,11 +167,14 @@ function GuidePlay({ play, width, figure, patience, finish }: PlayProps & { play
         lift.set(lift.get() + dy * share);
       }
       facing.set(Math.max(-1, Math.min(1, dx / 40)));
+      if (dx > 4) turn.set(-1);
+      else if (dx < -4) turn.set(1);
     } else if (goalLift === 0 && lift.get() > 0) {
       lift.set(Math.max(0, lift.get() - dt * 0.2));
     }
     const near = Math.abs(x.get() - goalX) < 30 && Math.abs(lift.get() - goalLift) < 34;
     settled.set(near ? settled.get() + dt : 0);
+    warming.set(near ? Math.min(1, warming.get() + dt / 240) : Math.max(0, warming.get() - dt / 240));
     if (near && settled.get() >= dwells[index]) {
       settled.set(0);
       current.set(index + 1);
@@ -206,9 +214,14 @@ function GuidePlay({ play, width, figure, patience, finish }: PlayProps & { play
     transform: [
       { translateX: x.get() },
       { translateY: -lift.get() },
-      { rotateZ: `${facing.get() * 4}deg` },
+      { scaleX: turn.get() },
+      { rotateZ: `${facing.get() * 4 * turn.get()}deg` },
       { scale: FIGURE_SCALE },
     ],
+  }));
+  const lampGlowStyle = useAnimatedStyle(() => ({
+    opacity: 0.25 + warming.get() * 0.75,
+    transform: [{ scale: 0.92 + warming.get() * 0.16 }],
   }));
   const handStyle = useAnimatedStyle(() => ({
     opacity: withTiming(holding.get() ? 1 : 0, { duration: 140 }),
@@ -227,10 +240,18 @@ function GuidePlay({ play, width, figure, patience, finish }: PlayProps & { play
                 styles.goal,
                 {
                   left: width / 2 + (index % 2 === 0 ? reach : -reach) - GOAL_BOX / 2,
-                  top: GROUND - (GOAL_LIFT[entry] ?? 0) - GOAL_BOX + 6,
+                  top: GROUND - (GOAL_LIFT[entry] ?? GOAL_VISUAL_LIFT[entry] ?? 0) - GOAL_BOX + 6,
                   opacity: index === step ? 1 : 0.35,
                 },
               ]}>
+              {entry === 'lamp' && index === step ? (
+                <Animated.View pointerEvents="none" style={[styles.lampCone, lampGlowStyle]}>
+                  <Svg width={140} height={150} viewBox="0 0 140 150">
+                    <Path d="M48 10 L92 10 L132 146 L8 146 Z" fill="#FFB84D" opacity={0.28} />
+                    <Path d="M58 14 L82 14 L108 136 L32 136 Z" fill="#FFE09E" opacity={0.35} />
+                  </Svg>
+                </Animated.View>
+              ) : null}
               <Svg width={GOAL_BOX} height={GOAL_BOX} viewBox={`0 0 ${GOAL_BOX} ${GOAL_BOX}`}>
                 <GoalGlyph goal={entry} />
               </Svg>
@@ -571,6 +592,13 @@ const styles = StyleSheet.create({
     transformOrigin: '50% 100%',
   },
   goal: { position: 'absolute', width: GOAL_BOX, height: GOAL_BOX },
+  lampCone: {
+    position: 'absolute',
+    top: GOAL_BOX * 0.45,
+    left: (GOAL_BOX - 140) / 2,
+    width: 140,
+    height: 150,
+  },
   hand: { position: 'absolute', left: 0, top: 0, width: HAND_BOX, height: HAND_BOX },
   rings: { position: 'absolute', left: '50%', top: '50%', marginLeft: -75, marginTop: -75 },
   beak: { position: 'absolute', right: 34, top: 110, padding: 12 },

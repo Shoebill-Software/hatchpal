@@ -247,6 +247,20 @@ export default function RearingScreen() {
       }
     } else {
       void triggerImpact(ImpactFeedbackStyle.Medium);
+      if (outcome === 'already_clean') {
+        careTilt.value = withSequence(
+          withTiming(-2.5, { duration: 110, easing: Easing.inOut(Easing.quad) }),
+          withTiming(2.5, { duration: 120, easing: Easing.inOut(Easing.quad) }),
+          withTiming(0, { duration: 110, easing: Easing.out(Easing.quad) })
+        );
+        cleanMotes.value = 0;
+        cleanMotes.value = withTiming(1, { duration: 680, easing: Easing.out(Easing.cubic) });
+      } else if (outcome === 'already_full') {
+        careHopY.value = withSequence(
+          withTiming(-5, { duration: 130, easing: Easing.out(Easing.quad) }),
+          withTiming(0, { duration: 150, easing: Easing.inOut(Easing.quad) })
+        );
+      }
     }
     setFeedback(outcomeText(outcome, specimen.nickname, t, { needsWarmth, wild: !seeksCompany(specimen.speciesId) }));
   };
@@ -365,6 +379,26 @@ export default function RearingScreen() {
                   {profile.habitatScene === 'coop_meadow' && snapshot.stage === 'juvenile' ? (
                     <View style={styles.cradleFront} pointerEvents="none">
                       <CradleFront />
+                    </View>
+                  ) : null}
+                  {snapshot.isDirty && !snapshot.isComplete ? (
+                    <View style={styles.dirtOverlay} pointerEvents="none">
+                      {needsWarmth ? (
+                        <Svg width={190} height={110} viewBox="0 0 190 110">
+                          <Path d="M26 30 L34 30 M30 26 L30 34 M156 24 L164 24 M160 20 L160 28" stroke="#9CD3F0" strokeWidth={2.4} strokeLinecap="round" />
+                          <Circle cx={44} cy={52} r={3.5} fill="#9CD3F0" opacity={0.8} />
+                          <Circle cx={146} cy={46} r={3} fill="#C5E6F7" opacity={0.85} />
+                        </Svg>
+                      ) : (
+                        <Svg width={190} height={110} viewBox="0 0 190 110">
+                          <Circle cx={34} cy={78} r={7.5} fill="#7B5E3B" opacity={0.78} />
+                          <Circle cx={48} cy={88} r={5} fill="#5E4629" opacity={0.72} />
+                          <Circle cx={148} cy={74} r={8} fill="#7B5E3B" opacity={0.76} />
+                          <Circle cx={134} cy={86} r={5.5} fill="#5E4629" opacity={0.72} />
+                          <Circle cx={92} cy={92} r={6} fill="#6E5231" opacity={0.68} />
+                          <Path d="M40 52 Q44 42 40 34 M150 48 Q154 38 150 30 M96 42 Q100 32 96 24" stroke="#7B5E3B" strokeWidth={2.2} strokeLinecap="round" fill="none" opacity={0.65} />
+                        </Svg>
+                      )}
                     </View>
                   ) : null}
                   <Animated.View style={[styles.careOverlay, feedMotesStyle]} pointerEvents="none">
@@ -656,7 +690,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: -6,
     width: CRADLE.width * 0.78,
-    height: CRADLE.height * 0.78,
+    height: 104 * 0.78,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -664,7 +698,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: -6,
     width: CRADLE.width * 0.78,
-    height: CRADLE.height * 0.78,
+    height: 104 * 0.78,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dirtOverlay: {
+    position: 'absolute',
+    bottom: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
