@@ -641,7 +641,7 @@ export const de = {
   'widget.wish.perfect_brood': 'Gibt Wärme ab',
   'widget.wish.perfect_mist': 'Nest trocknet aus',
   'widget.wish.lullaby': 'Ganz still am Nest',
-  'widget.wish.peek': 'Ein neuer Schatten',
+  'widget.wish.peek': 'Neues im Ei',
   'widget.wish.sweet_spot': 'Das Klima lässt nach',
   'widget.wish.turn': 'Zeit zum Wenden',
   'widget.wish.answer_call': 'Rufe aus dem Ei',

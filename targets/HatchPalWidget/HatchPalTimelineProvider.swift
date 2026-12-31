@@ -1,34 +1,15 @@
 import Foundation
 import WidgetKit
 
-struct WidgetShell: Codable, Equatable {
-    let shape: String
-    let speckle: String
-    let body: String
-    let stroke: String
-    let highlight: String
-    let speckleColor: String
-    let shadow: String
-    let crack: String
-
-    static let fallback = WidgetShell(
-        shape: "oval",
-        speckle: "fine",
-        body: "#F3E4B8",
-        stroke: "#D7C28A",
-        highlight: "#FFF8E6",
-        speckleColor: "#C4A66A",
-        shadow: "#3A2A1C",
-        crack: "#5C4030"
-    )
-}
-
 struct WidgetFrame: Codable, Equatable {
     let atEpoch: Int
     let phase: String
     let headline: String
     let detail: String
     let footer: String?
+    /// Missing in data written by an app version before this widget.
+    let footerKind: String?
+    let picture: String?
     let progressPct: Double
     let temperatureText: String
     let warmthLabel: String
@@ -44,6 +25,10 @@ struct WidgetFrame: Codable, Equatable {
     var progress: Double {
         min(1, max(0, progressPct))
     }
+
+    func pictureName(for payload: WidgetPayload) -> String {
+        picture ?? "nest-\(payload.speciesId)"
+    }
 }
 
 struct WidgetPayload: Codable, Equatable {
@@ -54,7 +39,7 @@ struct WidgetPayload: Codable, Equatable {
     let commonName: String
     let clutchLabel: String?
     let hearts: Int
-    let shell: WidgetShell
+    let appearance: String?
     let warmthTitle: String
     let humidityTitle: String
     let emptyTitle: String
@@ -69,35 +54,37 @@ struct WidgetPayload: Codable, Equatable {
         petId: "preview",
         speciesId: "silkie_chicken",
         nickname: "Pip",
-        commonName: "Silkie Chicken",
+        commonName: "",
         clutchLabel: nil,
         hearts: 0,
-        shell: .fallback,
-        warmthTitle: "Warmth",
-        humidityTitle: "Humidity",
-        emptyTitle: "The Cradle is Waiting",
-        emptyBody: "Choose an egg to nurture.",
-        unviableTitle: "The nest has gone cold",
-        unviableBody: "The embryo did not survive the prolonged climate drop.",
-        hatchedDetail: "Place in the Sanctuary",
+        appearance: nil,
+        warmthTitle: "",
+        humidityTitle: "",
+        emptyTitle: "",
+        emptyBody: "",
+        unviableTitle: "",
+        unviableBody: "",
+        hatchedDetail: "",
         frames: [
             WidgetFrame(
                 atEpoch: 0,
                 phase: "incubating",
-                headline: "Day 8 of 21",
-                detail: "Mild day · Steady drift",
-                footer: "Sing to me · 6h",
+                headline: String(localized: "preview.day"),
+                detail: String(localized: "preview.weather"),
+                footer: String(localized: "preview.note"),
+                footerKind: "note",
+                picture: nil,
                 progressPct: 8.0 / 21.0,
                 temperatureText: "37.5°",
-                warmthLabel: "Optimal",
+                warmthLabel: String(localized: "preview.optimal"),
                 warmthOptimal: true,
                 humidityText: "55%",
-                humidityLabel: "Optimal",
+                humidityLabel: String(localized: "preview.optimal"),
                 humidityOptimal: true,
                 inSweetSpot: true,
                 onStrike: false,
                 pipped: false,
-                accessibilityLabel: "Pip, Silkie Chicken, Day 8 of 21, Mild day, steady drift, warmth 37.5 degrees optimal, humidity 55 percent optimal"
+                accessibilityLabel: "Pip, \(String(localized: "preview.day"))"
             ),
         ]
     )
@@ -120,112 +107,11 @@ enum WidgetPayloadStore {
         return nil
     }
 
-    private static func decode(_ data: Data?) -> WidgetPayload? {
-        guard let data, !data.isEmpty else {
+    private static func decode(_ data: Data) -> WidgetPayload? {
+        guard let payload = try? JSONDecoder().decode(WidgetPayload.self, from: data) else {
             return nil
         }
-        if let payload = try? JSONDecoder().decode(WidgetPayload.self, from: data) {
-            if payload.phase == "empty" || !payload.frames.isEmpty {
-                return payload
-            }
-        }
-        return legacy(data)
-    }
-
-    /// Payloads written before weather, wishes, and shell art shipped.
-    private static func legacy(_ data: Data) -> WidgetPayload? {
-        guard
-            let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let petId = object["petId"] as? String,
-            !petId.isEmpty,
-            let nickname = object["nickname"] as? String,
-            let day = object["incubationDayDisplay"] as? String
-        else {
-            return nil
-        }
-        let speciesId = object["speciesId"] as? String ?? ""
-        let warmthOptimal = (object["temperatureStatus"] as? String) == "optimal"
-        let humidityOptimal = (object["humidityStatus"] as? String) == "optimal"
-        let ready = object["isReadyToHatch"] as? Bool ?? false
-        let progress = object["progressPct"] as? Double ?? 0
-        let temperature = object["temperatureCelsius"] as? Double ?? 0
-        let humidity = object["humidityPct"] as? Double ?? 0
-        let epoch = object["lastUpdatedEpoch"] as? Int ?? 0
-        let headline = ready ? "Ready to hatch" : day
-        let frame = WidgetFrame(
-            atEpoch: epoch,
-            phase: ready ? "ready" : "incubating",
-            headline: headline,
-            detail: "Mild day · Steady drift",
-            footer: nil,
-            progressPct: progress,
-            temperatureText: String(format: "%.1f°", temperature),
-            warmthLabel: warmthOptimal ? "Optimal" : "Too Cold",
-            warmthOptimal: warmthOptimal,
-            humidityText: String(format: "%.0f%%", humidity),
-            humidityLabel: humidityOptimal ? "Optimal" : "Dry",
-            humidityOptimal: humidityOptimal,
-            inSweetSpot: warmthOptimal && humidityOptimal,
-            onStrike: false,
-            pipped: false,
-            accessibilityLabel: "\(nickname), \(headline)"
-        )
-        return WidgetPayload(
-            phase: frame.phase,
-            petId: petId,
-            speciesId: speciesId,
-            nickname: nickname,
-            commonName: WidgetSpeciesNames.commonName(for: speciesId),
-            clutchLabel: nil,
-            hearts: 0,
-            shell: .fallback,
-            warmthTitle: "Warmth",
-            humidityTitle: "Humidity",
-            emptyTitle: "The Cradle is Waiting",
-            emptyBody: "Choose an egg to nurture.",
-            unviableTitle: "The nest has gone cold",
-            unviableBody: "The embryo did not survive the prolonged climate drop.",
-            hatchedDetail: "Place in the Sanctuary",
-            frames: [frame]
-        )
-    }
-}
-
-enum WidgetSpeciesNames {
-    private static let names: [String: String] = [
-        "silkie_chicken": "Silkie Chicken",
-        "japanese_quail": "Japanese Quail",
-        "peregrine_falcon": "Peregrine Falcon",
-        "barn_owl": "Barn Owl",
-        "snowy_owl": "Snowy Owl",
-        "mandarin_duck": "Mandarin Duck",
-        "mallard": "Mallard",
-        "american_robin": "American Robin",
-        "emperor_penguin": "Emperor Penguin",
-        "common_ostrich": "Common Ostrich",
-        "emu": "Emu",
-        "leopard_gecko": "Leopard Gecko",
-        "bearded_dragon": "Bearded Dragon",
-        "veiled_chameleon": "Veiled Chameleon",
-        "ball_python": "Ball Python",
-        "corn_snake": "Corn Snake",
-        "green_sea_turtle": "Green Sea Turtle",
-        "painted_turtle": "Painted Turtle",
-        "saltwater_crocodile": "Saltwater Crocodile",
-        "platypus": "Platypus",
-    ]
-
-    static func commonName(for speciesId: String) -> String {
-        if let known = names[speciesId] {
-            return known
-        }
-        return speciesId
-            .split(separator: "_")
-            .map { part in
-                guard let first = part.first else { return "" }
-                return String(first).uppercased() + part.dropFirst()
-            }
-            .joined(separator: " ")
+        return payload.phase == "empty" || !payload.frames.isEmpty ? payload : nil
     }
 }
 

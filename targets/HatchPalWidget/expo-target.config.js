@@ -12,8 +12,8 @@ module.exports = (config) => {
     deploymentTarget: '16.4',
     frameworks: ['WidgetKit', 'SwiftUI'],
     colors: {
-      $widgetBackground: '#0E0E10',
-      $accent: '#C4783A',
+      $widgetBackground: { light: '#F7F3E7', dark: '#102422' },
+      $accent: { light: '#185C49', dark: '#FFCD79' },
     },
     entitlements: {
       'com.apple.security.application-groups': appGroup,

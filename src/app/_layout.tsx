@@ -31,6 +31,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useLaunchStoresReady } from '@/hooks/useLaunchStoresReady';
 import { DEFAULT_LOCALE, I18nProvider, useTranslation } from '@/i18n';
 import { finishInterruptedHatches } from '@/services/hatchHandoff';
+import '@/services/widgetSync';
 import { HATCH_STORES } from '@/store/hatchStores';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 

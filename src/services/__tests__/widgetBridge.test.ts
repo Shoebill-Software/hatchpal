@@ -1,23 +1,32 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { getRearingProfile } from '@/data/rearing';
 import { silkieChickenConfig } from '@/data/species/chicken';
 import { emuConfig } from '@/data/species/emu';
 import { emptyCareLog } from '@/domain/nestCare';
 import { createPetInstance } from '@/domain/petIntegrity';
-import type { PetInstance } from '@/domain/types';
+import { createRearingRecord } from '@/domain/rearing/rearingEngine';
+import { SPECIES_IDS, type PetInstance, type SpeciesId } from '@/domain/types';
 import { translate } from '@/i18n';
 
 import {
   APP_GROUP_ID,
   LEGACY_WIDGET_KEYS,
   WIDGET_PAYLOAD_KEY,
+  buildRearingWidgetPayload,
   buildWidgetPayload,
   clutchContext,
   emptyWidgetPayload,
   formatIncubationDay,
   publishWidgetForPet,
+  publishWidgetSnapshot,
+  specimenInFocus,
   widgetFrameEpochs,
   widgetSyncReason,
   type WidgetDefaultsClient,
   type WidgetPayload,
+  type WidgetSpecimen,
   type WidgetWatchState,
 } from '../widgetBridge';
 
@@ -34,6 +43,14 @@ function petAt(nowEpoch: number, patch: Partial<PetInstance> = {}): PetInstance 
       nowEpoch: baseEpoch,
     }),
     ...patch,
+  };
+}
+
+function animal(speciesId: SpeciesId, nickname: string, hatchEpoch = baseEpoch): WidgetSpecimen {
+  const profile = getRearingProfile(speciesId);
+  return {
+    nickname,
+    record: createRearingRecord({ specimenId: `sp-${nickname}`, speciesId, hatchEpoch, nowEpoch: hatchEpoch, profile }),
   };
 }
 
@@ -92,22 +109,12 @@ describe('Widget bridge', () => {
     expect(clutchContext({ cradleOrder: ['a', 'b'], activePetIndex: 1 })).toEqual({ index: 1, count: 2 });
   });
 
-  it('paints a fresh egg in the sweet spot, with its shell, weather, and first wish', () => {
+  it('paints a fresh egg in the sweet spot, with its weather, and first wish', () => {
     const payload = buildWidgetPayload(petAt(baseEpoch), baseEpoch);
     const frame = payload?.frames[0];
     expect(payload?.phase).toBe('incubating');
     expect(payload?.nickname).toBe('Pip');
     expect(payload?.commonName).toBe('Silkie Chicken');
-    expect(payload?.shell).toEqual({
-      shape: 'oval',
-      speckle: 'fine',
-      body: '#F3E4B8',
-      stroke: '#D7C28A',
-      highlight: '#FFF8E6',
-      speckleColor: '#C4A66A',
-      shadow: '#3A2A1C',
-      crack: '#5C4030',
-    });
     expect(frame).toMatchObject({
       atEpoch: baseEpoch,
       phase: 'incubating',
@@ -120,6 +127,8 @@ describe('Widget bridge', () => {
       inSweetSpot: true,
       onStrike: false,
       pipped: false,
+      picture: 'nest-silkie_chicken',
+      footerKind: 'wish',
       temperatureText: '37.5°',
       humidityText: '55%',
       footer: `${translate('widget.wish.lullaby')} · ${translate('wish.hoursCompact', { count: 6 })}`,
@@ -231,8 +240,11 @@ describe('Widget bridge', () => {
       care: { ...emptyCareLog(), grantedWindows: [0] },
     };
     const payload = buildWidgetPayload(emu, baseEpoch);
-    expect(payload?.frames[0]?.footer).toBe(translate('care.prefersDry'));
-    expect(payload?.shell.shape).toBe('elliptical');
+    expect(payload?.frames[0]).toMatchObject({ footer: translate('fieldNotes.linkNew'), footerKind: 'note' });
+    const now = baseEpoch + 4 * dayMs;
+    const granted = Array.from({ length: 40 }, (_, index) => index);
+    const settled = { ...emu, lastWarmedEpoch: now, lastMistedEpoch: now, care: { ...emptyCareLog(), grantedWindows: granted } };
+    expect(buildWidgetPayload(settled, now)?.frames[0]).toMatchObject({ footer: translate('care.prefersDry'), footerKind: 'calm' });
     expect(payload?.frames[0]?.humidityLabel).toBe(translate('climate.optimal'));
     expect(emuConfig.humidityTargetPct).toBeLessThanOrEqual(35);
   });
@@ -263,6 +275,7 @@ describe('Widget bridge', () => {
     const parsed = JSON.parse(stored.value ?? '{}') as WidgetPayload;
     expect(Object.keys(parsed).sort()).toEqual(
       [
+        'appearance',
         'clutchLabel',
         'commonName',
         'emptyBody',
@@ -280,7 +293,6 @@ describe('Widget bridge', () => {
         'petId',
         'phase',
         'progressPct',
-        'shell',
         'speciesId',
         'temperatureCelsius',
         'temperatureStatus',
@@ -356,5 +368,59 @@ describe('Widget bridge', () => {
         watch(misted, true, { cradleOrder: ['pet-1', 'pet-2'], activePetIndex: 0 })
       )
     ).toBe('clutch');
+  });
+
+  it('shows the animal being raised while no egg is in the nest', () => {
+    const payload = buildRearingWidgetPayload(animal('silkie_chicken', 'Mio'), baseEpoch + 5 * dayMs);
+    expect(payload).toMatchObject({ phase: 'growing', petId: 'sp-Mio', nickname: 'Mio' });
+    expect(payload?.frames[0]).toMatchObject({
+      phase: 'growing',
+      picture: expect.stringMatching(/^animal-silkie_chicken-juvenile/),
+      footer: translate('rearing.care.feed'),
+      footerKind: 'care',
+    });
+    expect(payload?.frames[0]?.headline).toContain(translate('metric.ageDay', { day: 5 }));
+    expect(payload?.frames[0]?.progressPct).toBeGreaterThan(0);
+  });
+
+  it('keeps the egg in front and only mentions an animal once the egg needs nothing', () => {
+    const now = baseEpoch + 5 * dayMs;
+    const hungry = animal('silkie_chicken', 'Mio');
+    const windows = Array.from({ length: 40 }, (_, index) => index);
+    const calm = petAt(baseEpoch, {
+      lastWarmedEpoch: now,
+      lastMistedEpoch: now,
+      care: { ...emptyCareLog(), grantedWindows: windows },
+    });
+    const line = `Mio: ${translate('rearing.care.feed')}`;
+    expect(buildWidgetPayload(calm, now, null, hungry)?.frames[0]).toMatchObject({ footer: line, footerKind: 'care' });
+    const wishing = buildWidgetPayload(petAt(baseEpoch), baseEpoch, null, animal('silkie_chicken', 'Mio', baseEpoch - 5 * dayMs));
+    expect(wishing?.frames[0]).toMatchObject({ footerKind: 'wish', footer: expect.not.stringContaining('Mio') });
+  });
+
+  it('picks the animal in need first, then the youngest', () => {
+    const now = baseEpoch + 5 * dayMs;
+    const hungry = animal('silkie_chicken', 'Old');
+    const fresh = animal('mallard', 'New', now);
+    expect(specimenInFocus([fresh, hungry], now)?.nickname).toBe('Old');
+    expect(specimenInFocus([fresh], now)?.nickname).toBe('New');
+    expect(specimenInFocus([], now)).toBeNull();
+  });
+
+  it('passes on the light or dark choice, also with an empty nest', () => {
+    const client = memoryClient();
+    const payload = publishWidgetSnapshot({ activePet: null, specimens: [], appearance: 'dark' }, baseEpoch, { client });
+    expect(payload).toMatchObject({ phase: 'empty', appearance: 'dark' });
+  });
+
+  it('has a picture for every species and stage', () => {
+    const art = join(process.cwd(), 'targets/HatchPalWidget/Assets.xcassets/Art');
+    const names = SPECIES_IDS.flatMap((id) => [
+      `nest-${id}`,
+      `nest-${id}-pipped`,
+      ...['juvenile', 'subadult', 'adult'].map((stage) => `animal-${id}-${stage}`),
+    ]);
+    const missing = ['nest-empty', ...names].filter((name) => !existsSync(join(art, `${name}.imageset`, 'Contents.json')));
+    expect(missing).toEqual([]);
   });
 });

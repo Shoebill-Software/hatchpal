@@ -1,0 +1,15 @@
+{
+  "images": [
+    {
+      "filename": "nest-japanese_quail.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "version": 1,
+    "author": "hatchpal"
+  },
+  "properties": {
+    "compression-type": "lossy"
+  }
+}

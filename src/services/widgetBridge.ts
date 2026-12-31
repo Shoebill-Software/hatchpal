@@ -1,3 +1,5 @@
+import { getRearingProfile } from '@/data/rearing';
+import { fieldNoteCounts } from '@/i18n/field-notes';
 import { localizedSpecies } from '@/i18n/species-text';
 import {
   projectedClimateLossEpoch,
@@ -7,10 +9,16 @@ import {
   type TemperatureStatus,
   type VitalityMood,
 } from '@/domain/climateEngine';
-import { activeWish, careLogOf, prefersDryNest, WISH_WINDOW_MS } from '@/domain/nestCare';
+import { eggLifeDay, resolveFieldBook } from '@/domain/fieldNotes';
+import { activeWish, careLogOf, eggDay, prefersDryNest, WISH_WINDOW_MS } from '@/domain/nestCare';
 import { DAY_MS, weatherAt, type NestWeather } from '@/domain/nestWeather';
 import { calculateIncubationProgress, resolveEffectiveEpoch, resolvePetSnapshot } from '@/domain/timeEngine';
-import type { EggShape, PetInstance, SpeciesConfig, SpeckleStyle, WishKind } from '@/domain/types';
+import { resolveHygieneTier } from '@/domain/rearing/careRules';
+import { stageLabelKey } from '@/domain/rearing/phases';
+import { resolveRearingSnapshot } from '@/domain/rearing/rearingEngine';
+import { rearingStatus } from '@/domain/rearing/status';
+import type { RearingRecord, RearingStage } from '@/domain/rearing/types';
+import type { PetInstance, SpeciesConfig, SpeciesId, WishKind } from '@/domain/types';
 import { formatTemperature, getElapsedSpan, translate, type TranslationKey } from '@/i18n';
 
 export const APP_GROUP_ID = 'group.com.shoebillsoftware.hatchpal';
@@ -55,18 +63,18 @@ export const WIDGET_HORIZON_MS = 18 * 60 * 60 * 1000;
 export const WIDGET_STEP_MS = 30 * 60 * 1000;
 const MAX_FRAMES = 48;
 
-export type WidgetPhase = 'empty' | 'incubating' | 'ready' | 'hatched' | 'unviable';
+export type WidgetPhase = 'empty' | 'incubating' | 'ready' | 'hatched' | 'unviable' | 'growing';
 
-export type WidgetShell = {
-  shape: EggShape;
-  speckle: SpeckleStyle;
-  body: string;
-  stroke: string;
-  highlight: string;
-  speckleColor: string;
-  shadow: string;
-  crack: string;
+/** What the last line is about. Decides its symbol and colour. */
+export type WidgetFooterKind = 'wish' | 'care' | 'note' | 'calm';
+
+/** An animal in the sanctuary together with its care record. */
+export type WidgetSpecimen = {
+  record: RearingRecord;
+  nickname: string;
 };
+
+export type WidgetAppearance = 'system' | 'light' | 'dark';
 
 export type WidgetFrame = {
   atEpoch: number;
@@ -74,6 +82,9 @@ export type WidgetFrame = {
   headline: string;
   detail: string;
   footer: string | null;
+  footerKind: WidgetFooterKind | null;
+  /** Name of the image in the widget's asset catalog. */
+  picture: string;
   progressPct: number;
   temperatureText: string;
   warmthLabel: string;
@@ -95,7 +106,8 @@ export type WidgetPayload = {
   commonName: string;
   clutchLabel: string | null;
   hearts: number;
-  shell: WidgetShell;
+  /** The choice made in the settings, so the widget matches the app. */
+  appearance: WidgetAppearance;
   warmthTitle: string;
   humidityTitle: string;
   emptyTitle: string;
@@ -205,17 +217,6 @@ const WEATHER_EFFECT_KEY: Record<NestWeather, TranslationKey> = {
   muggy: 'weather.effect.muggy',
 };
 
-const FALLBACK_SHELL: WidgetShell = {
-  shape: 'oval',
-  speckle: 'fine',
-  body: '#F3E4B8',
-  stroke: '#D7C28A',
-  highlight: '#FFF8E6',
-  speckleColor: '#C4A66A',
-  shadow: '#3A2A1C',
-  crack: '#5C4030',
-};
-
 let cachedClient: WidgetDefaultsClient | null = null;
 
 export function formatIncubationDay(ageDays: number, incubationDays: number): string {
@@ -272,7 +273,7 @@ export function emptyWidgetPayload(): WidgetPayload {
     commonName: '',
     clutchLabel: null,
     hearts: 0,
-    shell: FALLBACK_SHELL,
+    appearance: 'system',
     warmthTitle: translate('widget.warmth'),
     humidityTitle: translate('widget.humidity'),
     emptyTitle: translate('nest.emptyTitle'),
@@ -287,14 +288,15 @@ export function emptyWidgetPayload(): WidgetPayload {
 export function buildWidgetPayload(
   pet: PetInstance,
   nowEpoch: number,
-  clutch?: WidgetClutch | null
+  clutch?: WidgetClutch | null,
+  /** An animal being raised at the same time. It is mentioned when the egg needs nothing. */
+  specimen?: WidgetSpecimen | null
 ): WidgetPayload | null {
   if (!pet.id) {
     return null;
   }
   const species = localizedSpecies(pet.speciesId);
   const now = Number.isFinite(nowEpoch) ? Math.round(nowEpoch) : Date.now();
-  const shell = shellOf(species);
   const nickname = displayName(pet.nickname, species.commonName);
   const hearts = heartCount(pet);
   const clutchLabel =
@@ -308,7 +310,7 @@ export function buildWidgetPayload(
     commonName: species.commonName,
     clutchLabel,
     hearts,
-    shell,
+    appearance: 'system' as const,
     warmthTitle: translate('widget.warmth'),
     humidityTitle: translate('widget.humidity'),
     emptyTitle: translate('nest.emptyTitle'),
@@ -317,17 +319,21 @@ export function buildWidgetPayload(
     unviableBody: translate('nest.unviableBody'),
     hatchedDetail: translate('nest.placeHatched'),
   };
+  const careLineAt = (epoch: number) => {
+    const need = specimen ? specimenState(specimen, epoch)?.need : null;
+    return specimen && need ? `${specimen.nickname}: ${need}` : null;
+  };
 
   const snapshot = resolvePetSnapshot(pet, species, now);
   if (snapshot.isHatched || snapshot.isUnviable || snapshot.isClockTampered) {
-    const frame = makeFrame(pet, species, now, shared);
+    const frame = makeFrame(pet, species, now, shared, null);
     return attachLegacy({ phase: frame.phase, ...shared, frames: [frame] });
   }
 
   const frames: WidgetFrame[] = [];
   let previousKey = '';
   for (const epoch of widgetFrameEpochs(pet.laidAtEpoch, now)) {
-    const frame = makeFrame(pet, species, epoch, shared);
+    const frame = makeFrame(pet, species, epoch, shared, careLineAt(epoch));
     const key = pictureKey(frame);
     if (key !== previousKey) {
       frames.push(frame);
@@ -337,7 +343,7 @@ export function buildWidgetPayload(
       break;
     }
   }
-  const safeFrames = frames.length > 0 ? frames : [makeFrame(pet, species, now, shared)];
+  const safeFrames = frames.length > 0 ? frames : [makeFrame(pet, species, now, shared, careLineAt(now))];
   return attachLegacy({
     phase: safeFrames[0]?.phase ?? 'incubating',
     ...shared,
@@ -452,6 +458,8 @@ export function publishWidgetSnapshot(
     activePet: PetInstance | null;
     cradleOrder?: readonly string[];
     activePetIndex?: number;
+    specimens?: readonly WidgetSpecimen[];
+    appearance?: WidgetAppearance;
   },
   nowEpoch: number,
   options?: { reload?: boolean; client?: WidgetDefaultsClient }
@@ -459,16 +467,30 @@ export function publishWidgetSnapshot(
   return publishWidgetForPet(state.activePet, nowEpoch, {
     ...options,
     clutch: clutchContext(state),
+    specimen: specimenInFocus(state.specimens ?? [], nowEpoch),
+    appearance: state.appearance,
   });
 }
 
 export function publishWidgetForPet(
   pet: PetInstance | null,
   nowEpoch: number,
-  options?: { reload?: boolean; client?: WidgetDefaultsClient; clutch?: WidgetClutch | null }
+  options?: {
+    reload?: boolean;
+    client?: WidgetDefaultsClient;
+    clutch?: WidgetClutch | null;
+    specimen?: WidgetSpecimen | null;
+    appearance?: WidgetAppearance;
+  }
 ): WidgetPayload {
   const client = resolveClient(options?.client);
-  const payload = pet ? (buildWidgetPayload(pet, nowEpoch, options?.clutch) ?? emptyWidgetPayload()) : emptyWidgetPayload();
+  const specimen = options?.specimen ?? null;
+  const content = pet
+    ? buildWidgetPayload(pet, nowEpoch, options?.clutch, specimen)
+    : specimen
+      ? buildRearingWidgetPayload(specimen, nowEpoch)
+      : null;
+  const payload: WidgetPayload = { ...(content ?? emptyWidgetPayload()), appearance: options?.appearance ?? 'system' };
   if (!client) {
     return payload;
   }
@@ -495,7 +517,13 @@ type FrameShared = {
   hatchedDetail: string;
 };
 
-function makeFrame(pet: PetInstance, species: SpeciesConfig, epoch: number, shared: FrameShared): WidgetFrame {
+function makeFrame(
+  pet: PetInstance,
+  species: SpeciesConfig,
+  epoch: number,
+  shared: FrameShared,
+  careLine: string | null
+): WidgetFrame {
   const clock = resolveEffectiveEpoch(epoch, pet.lastVerifiedEpoch);
   const snapshot = resolvePetSnapshot(pet, species, epoch);
   const climate = readClimate(pet, species, clock.effectiveEpoch);
@@ -524,14 +552,17 @@ function makeFrame(pet: PetInstance, species: SpeciesConfig, epoch: number, shar
     detail = translate('widget.clockPaused');
   }
   const prefersDry = prefersDryNest(species);
-  const footer = frameFooter({
+  const footerLine = frameFooter({
     phase,
     temperLine: temperPhrase(climate.temper, climate.temperatureStatus, climate.humidityStatus, prefersDry),
     wishLine: wish ? wishPhrase(wish.kind, wish.endsAt, epoch) : null,
+    careLine,
+    hasNewNote: hasNewNote(pet.speciesId, species.incubationDays, eggLifeDay(eggDay(pet, clock.effectiveEpoch), species.incubationDays)),
     hearts: shared.hearts,
     clutchLabel: shared.clutchLabel,
     prefersDry,
   });
+  const footer = footerLine?.text ?? null;
   const lossEpoch = phase === 'unviable' ? projectedClimateLossEpoch(pet, species, clock.effectiveEpoch) : null;
   const progressPct =
     lossEpoch != null
@@ -549,6 +580,11 @@ function makeFrame(pet: PetInstance, species: SpeciesConfig, epoch: number, shar
     headline,
     detail,
     footer,
+    footerKind: footerLine?.kind ?? null,
+    picture:
+      phase === 'hatched'
+        ? `animal-${pet.speciesId}-juvenile`
+        : `nest-${pet.speciesId}${snapshot.isPipped && phase !== 'unviable' ? '-pipped' : ''}`,
     progressPct,
     temperatureText,
     warmthLabel,
@@ -636,35 +672,137 @@ function wishPhrase(kind: WishKind, endsAt: number, epoch: number): string {
   return `${label} · ${translate('wish.daysCompact', { count: span.count })}`;
 }
 
+type FooterLine = { text: string; kind: WidgetFooterKind };
+
+/** One line only: what the egg wants, then an animal that needs care, then something to read. */
 function frameFooter(input: {
   phase: WidgetFrame['phase'];
   temperLine: string | null;
   wishLine: string | null;
+  careLine: string | null;
+  hasNewNote: boolean;
   hearts: number;
   clutchLabel: string | null;
   prefersDry: boolean;
-}): string | null {
+}): FooterLine | null {
   if (input.phase === 'unviable') {
     return null;
   }
+  const hearts = input.hearts > 0 ? translate('widget.heartsLine', { count: input.hearts }) : null;
   if (input.phase === 'hatched') {
-    return input.hearts > 0 ? translate('widget.heartsLine', { count: input.hearts }) : null;
+    return hearts ? { text: hearts, kind: 'calm' } : null;
   }
-  const urgent = [input.temperLine, input.wishLine].filter((line): line is string => line != null && line.length > 0);
+  const urgent = [input.temperLine, input.wishLine].filter((line): line is string => Boolean(line));
   if (urgent.length > 0) {
-    return urgent.join(' · ');
+    return { text: urgent.join(' · '), kind: input.temperLine ? 'care' : 'wish' };
   }
-  const calm: string[] = [];
-  if (input.hearts > 0) {
-    calm.push(translate('widget.heartsLine', { count: input.hearts }));
+  if (input.careLine) {
+    return { text: input.careLine, kind: 'care' };
   }
-  if (input.clutchLabel) {
-    calm.push(input.clutchLabel);
+  if (input.hasNewNote) {
+    return { text: translate('fieldNotes.linkNew'), kind: 'note' };
   }
+  const calm = [hearts, input.clutchLabel].filter((line): line is string => Boolean(line));
   if (calm.length === 0 && input.prefersDry) {
     calm.push(translate('care.prefersDry'));
   }
-  return calm.length > 0 ? calm.join(' · ') : null;
+  return calm.length > 0 ? { text: calm.join(' · '), kind: 'calm' } : null;
+}
+
+function hasNewNote(speciesId: SpeciesId, incubationDays: number, lifeDay: number): boolean {
+  const profile = getRearingProfile(speciesId);
+  if (!profile) return false;
+  const span = { incubationDays, subadultFromDay: profile.subadultFromDay, rearingDays: profile.rearingDays };
+  return resolveFieldBook(span, lifeDay, fieldNoteCounts(speciesId)).fresh !== null;
+}
+
+function specimenState({ record }: WidgetSpecimen, epoch: number) {
+  const profile = getRearingProfile(record.speciesId);
+  if (!profile) return null;
+  const snapshot = resolveRearingSnapshot(record, profile, epoch);
+  const hygiene = resolveHygieneTier(snapshot.growthDays, profile).kind;
+  const need = snapshot.isComplete || snapshot.isClockTampered
+    ? null
+    : snapshot.isHungry
+      ? translate('rearing.care.feed')
+      : snapshot.isDirty
+        ? translate(`rearing.care.${hygiene}`)
+        : null;
+  return { snapshot, hygiene, need };
+}
+
+/** The animal that needs something now, or else the youngest one still growing. Grown animals have no duties. */
+export function specimenInFocus(specimens: readonly WidgetSpecimen[], nowEpoch: number): WidgetSpecimen | null {
+  const growing = specimens
+    .map((specimen) => ({ specimen, state: specimenState(specimen, nowEpoch) }))
+    .filter(({ state }) => state !== null && !state.snapshot.isComplete)
+    .sort((left, right) => right.specimen.record.hatchEpoch - left.specimen.record.hatchEpoch);
+  return (growing.find(({ state }) => state?.need) ?? growing[0])?.specimen ?? null;
+}
+
+/** Shown while no egg is in the nest. */
+export function buildRearingWidgetPayload(specimen: WidgetSpecimen, nowEpoch: number): WidgetPayload | null {
+  const { record } = specimen;
+  const species = localizedSpecies(record.speciesId);
+  const now = Math.round(nowEpoch);
+  const nickname = displayName(specimen.nickname, species.commonName);
+  const frames: WidgetFrame[] = [];
+  for (const epoch of widgetFrameEpochs(record.hatchEpoch, now)) {
+    const state = specimenState(specimen, epoch);
+    if (!state) return null;
+    const { snapshot, hygiene, need } = state;
+    const stage = translate(stageLabelKey(snapshot.stage, snapshot.completionKind));
+    const headline = `${stage} · ${translate('metric.ageDay', { day: Math.floor(snapshot.ageDays) })}`;
+    const detail = snapshot.isClockTampered
+      ? translate('widget.clockPaused')
+      : translate(`rearing.status.${rearingStatus(snapshot, hygiene)}`, { name: nickname });
+    const isNew = hasNewNote(record.speciesId, species.incubationDays, species.incubationDays + snapshot.growthDays);
+    const footer: FooterLine | null = need
+      ? { text: need, kind: 'care' }
+      : isNew
+        ? { text: translate('fieldNotes.linkNew'), kind: 'note' }
+        : null;
+    const frame: WidgetFrame = {
+      atEpoch: Math.round(epoch),
+      phase: 'growing',
+      headline,
+      detail,
+      footer: footer?.text ?? null,
+      footerKind: footer?.kind ?? null,
+      picture: animalPicture(record, snapshot.stage),
+      progressPct: clampUnit(snapshot.progress),
+      temperatureText: '',
+      warmthLabel: '',
+      warmthOptimal: true,
+      humidityText: '',
+      humidityLabel: '',
+      humidityOptimal: true,
+      inSweetSpot: true,
+      onStrike: false,
+      pipped: false,
+      accessibilityLabel: [nickname, species.commonName, headline, detail, footer?.text]
+        .filter(Boolean)
+        .join('. ')
+        .replace(/\.\./g, '.'),
+    };
+    const last = frames[frames.length - 1];
+    if (!last || pictureKey(last) !== pictureKey(frame)) frames.push(frame);
+  }
+  return {
+    ...emptyWidgetPayload(),
+    phase: 'growing',
+    petId: record.specimenId,
+    speciesId: record.speciesId,
+    nickname,
+    commonName: species.commonName,
+    frames,
+  };
+}
+
+/** File names from scripts/widget/render-art.cjs. The widget falls back to the plain name without a sex. */
+function animalPicture(record: RearingRecord, stage: RearingStage): string {
+  const name = `animal-${record.speciesId}-${stage}`;
+  return record.sex === 'male' ? `${name}-male` : name;
 }
 
 function accessibilityLabel(input: {
@@ -712,6 +850,7 @@ function pictureKey(frame: WidgetFrame): string {
     frame.headline,
     frame.detail,
     frame.footer ?? '',
+    frame.picture,
     frame.temperatureText,
     frame.warmthLabel,
     frame.humidityText,
@@ -719,20 +858,6 @@ function pictureKey(frame: WidgetFrame): string {
     frame.onStrike ? '1' : '0',
     frame.pipped ? '1' : '0',
   ].join('|');
-}
-
-function shellOf(species: SpeciesConfig): WidgetShell {
-  const nest = species.egg.nest;
-  return {
-    shape: species.egg.shape,
-    speckle: species.egg.speckle,
-    body: nest.body,
-    stroke: nest.stroke,
-    highlight: nest.highlight,
-    speckleColor: nest.speckle,
-    shadow: nest.castShadow,
-    crack: nest.crack,
-  };
 }
 
 function displayName(nickname: string, fallback: string): string {

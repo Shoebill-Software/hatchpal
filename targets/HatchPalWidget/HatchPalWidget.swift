@@ -8,8 +8,8 @@ struct HatchPalWidget: Widget {
         StaticConfiguration(kind: kind, provider: HatchPalTimelineProvider()) { entry in
             HatchPalWidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("Nest")
-        .description("Incubation, weather, wishes, and nest climate for the egg in focus.")
+        .configurationDisplayName("widget.name")
+        .description("widget.description")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

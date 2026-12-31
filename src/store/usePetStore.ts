@@ -1,7 +1,6 @@
 import { persist } from 'zustand/middleware';
 import { create } from 'zustand';
 import { mmkvStateStorage } from './storage';
-import { usePreferencesStore } from './usePreferencesStore';
 import {
   PET_STORE_PERSIST_KEY,
   PET_STORE_PERSIST_VERSION,
@@ -15,7 +14,6 @@ import {
 } from './createPetStore';
 import { PetInstance } from '@/domain/types';
 import { syncNotificationsForStoredPets } from '@/services/notificationLifecycle';
-import { publishWidgetSnapshot, widgetSyncReason } from '@/services/widgetBridge';
 
 export type { PetStore, PetPersistedState, ClockRefreshMode } from './createPetStore';
 export { createPetStoreApi, createMemoryStateStorage } from './createPetStore';
@@ -64,33 +62,4 @@ function markStoreHydrated(): void {
 usePetStore.persist.onFinishHydration(markStoreHydrated);
 if (usePetStore.persist.hasHydrated()) {
   markStoreHydrated();
-}
-
-usePetStore.subscribe((state, previous) => {
-  if (!widgetSyncReason(previous, state)) {
-    return;
-  }
-  try {
-    publishWidgetSnapshot(state, Date.now(), { reload: true });
-  } catch {
-    // Widget publish must never interrupt nest care.
-  }
-});
-
-usePreferencesStore.subscribe((state, previous) => {
-  if (state.locale !== previous.locale && usePetStore.getState().hasHydrated) {
-    try {
-      publishWidgetSnapshot(usePetStore.getState(), Date.now(), { reload: true });
-    } catch {
-      // Widget publish must never interrupt nest care.
-    }
-  }
-});
-
-if (usePetStore.getState().hasHydrated) {
-  try {
-    publishWidgetSnapshot(usePetStore.getState(), Date.now(), { reload: true });
-  } catch {
-    // Widget publish must never interrupt nest care.
-  }
 }

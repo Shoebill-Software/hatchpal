@@ -641,7 +641,7 @@ export const es = {
   'widget.wish.perfect_brood': 'Pierde calor',
   'widget.wish.perfect_mist': 'El nido se seca',
   'widget.wish.lullaby': 'Silencio en el nido',
-  'widget.wish.peek': 'Una sombra nueva',
+  'widget.wish.peek': 'Novedades en el huevo',
   'widget.wish.sweet_spot': 'El clima cambia',
   'widget.wish.turn': 'Toca girarlo',
   'widget.wish.answer_call': 'Llama desde el huevo',

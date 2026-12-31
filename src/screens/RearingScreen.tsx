@@ -26,6 +26,7 @@ import { resolveFeedingTier, resolveHygieneTier } from '@/domain/rearing/careRul
 import { stageLabelKey } from '@/domain/rearing/phases';
 import { resolveRearingSnapshot } from '@/domain/rearing/rearingEngine';
 import { resolveMoment, type Moment } from '@/domain/rearing/moments';
+import { needsWarmth as isKeptWarm, rearingStatus } from '@/domain/rearing/status';
 import { closeness, seeksCompany, trustLevel } from '@/domain/rearing/trust';
 import type { CareActionOutcome, RearingActionKind } from '@/domain/rearing/types';
 import {
@@ -156,9 +157,8 @@ export default function RearingScreen() {
       : null;
 
   const stageLabel = t(stageLabelKey(snapshot.stage, snapshot.completionKind));
-  // Penguins are not cleaned, they are kept warm. The same need then has to look and read like cold.
   const hygieneTier = resolveHygieneTier(snapshot.growthDays, profile);
-  const needsWarmth = hygieneTier.kind === 'warm_feet' || hygieneTier.kind === 'huddle';
+  const needsWarmth = isKeptWarm(hygieneTier.kind);
   // Raised animals live in the sanctuary without duties. Only a weakened one still shows it.
   const condition = snapshot.isComplete && snapshot.condition !== 'weakened' ? 'thriving' : needsWarmth && snapshot.condition === 'dirty' ? 'thriving' : snapshot.condition;
 
@@ -170,17 +170,7 @@ export default function RearingScreen() {
     if (snapshot.stationTookOver) {
       return t('rearing.status.welcomeBack', { name: specimen.nickname });
     }
-    if (snapshot.isInYolkReserve) {
-      return t('rearing.status.yolkReserve', { name: specimen.nickname });
-    }
-    if (snapshot.isDigesting && snapshot.condition === 'thriving') {
-      return t('rearing.status.digesting', { name: specimen.nickname });
-    }
-    if (needsWarmth && snapshot.condition === 'dirty') {
-      return t('rearing.status.cold', { name: specimen.nickname });
-    }
-    const key = `rearing.status.${snapshot.condition}` as TranslationKey;
-    return t(key, { name: specimen.nickname });
+    return t(`rearing.status.${rearingStatus(snapshot, hygieneTier.kind)}`, { name: specimen.nickname });
   })();
 
   /** A nest or species earned with this hatch is announced in the sanctuary, once the hatchling is settled. */

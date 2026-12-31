@@ -14,7 +14,7 @@ import type {
   SpeciesConfig,
   SpeciesId,
 } from '@/domain/types';
-import { publishWidgetSnapshot } from '@/services/widgetBridge';
+import { syncWidget } from '@/services/widgetSync';
 import { getActivePetFromStore, usePetStore } from '@/store/usePetStore';
 import { PET_CLOCK_TICK_INTERVAL_MS, subscribePetClockLifecycle } from './petClockLifecycle';
 
@@ -111,15 +111,7 @@ export function useActivePet(): ActivePetView {
       if (!leftForeground || status !== 'background') {
         return;
       }
-      const state = usePetStore.getState();
-      if (!state.hasHydrated) {
-        return;
-      }
-      try {
-        publishWidgetSnapshot(usePetStore.getState(), Date.now(), { reload: true });
-      } catch {
-        // Widget publish must never interrupt nest care.
-      }
+      syncWidget();
     });
     return () => {
       subscription.remove();

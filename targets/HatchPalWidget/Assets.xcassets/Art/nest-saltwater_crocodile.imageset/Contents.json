@@ -1,0 +1,15 @@
+{
+  "images": [
+    {
+      "filename": "nest-saltwater_crocodile.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "version": 1,
+    "author": "hatchpal"
+  },
+  "properties": {
+    "compression-type": "lossy"
+  }
+}

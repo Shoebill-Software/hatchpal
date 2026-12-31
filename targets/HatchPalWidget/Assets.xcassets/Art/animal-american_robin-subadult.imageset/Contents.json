@@ -1,0 +1,15 @@
+{
+  "images": [
+    {
+      "filename": "animal-american_robin-subadult.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "version": 1,
+    "author": "hatchpal"
+  },
+  "properties": {
+    "compression-type": "lossy"
+  }
+}

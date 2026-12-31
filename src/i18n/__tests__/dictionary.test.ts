@@ -152,7 +152,7 @@ describe('App dictionaries', () => {
     expect(translate('widget.temper.chilly')).toBe('A shiver');
     expect(translate('widget.temper.strike')).toBe('On strike');
     expect(translate('widget.wish.lullaby')).toBe('Quiet at the nest');
-    expect(translate('widget.wish.peek')).toBe('A new shadow');
+    expect(translate('widget.wish.peek')).toBe('News inside the egg');
     expect(translate('widget.clutch', { index: 2, count: 3 })).toBe('Nest 2 of 3');
   });
 
