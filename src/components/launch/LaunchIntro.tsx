@@ -5,6 +5,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 /** Film field — matches the bottom grass of the splash video so the zoomed-out frame blends seamlessly. */
 export const LAUNCH_CANVAS = '#94B680';
@@ -133,6 +134,16 @@ export function LaunchIntro({ onHold }: LaunchIntroProps) {
             onFirstFrameRender={() => setVideoReady(true)}
           />
         ) : null}
+        {/* Melts the film's grass into the canvas, so the lower edge never shows as a line. */}
+        <Svg style={styles.grassFade}>
+          <Defs>
+            <LinearGradient id="launch-grass" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={LAUNCH_CANVAS} stopOpacity={0} />
+              <Stop offset="1" stopColor={LAUNCH_CANVAS} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#launch-grass)" />
+        </Svg>
       </View>
     </View>
   );
@@ -154,6 +165,13 @@ const styles = StyleSheet.create({
   },
   fill: {
     ...StyleSheet.absoluteFill,
+  },
+  grassFade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '14%',
   },
   videoSurface: {
     backgroundColor: LAUNCH_CANVAS,

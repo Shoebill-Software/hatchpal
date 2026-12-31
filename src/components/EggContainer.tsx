@@ -415,16 +415,25 @@ function EmbryoHeart({ bpm, reduceMotion, scale, top, vitality }: {
   );
 }
 
-const BROOD_SUN = { x: 242, y: 34 } as const;
+const BROOD_SUN = { x: 240, y: 42 } as const;
 const BROOD_SPOKES = Array.from({ length: 12 }, (_, i) => i * 30);
-/** Diagonal god-ray fans radiating from the top-right sun down-left across the egg. */
-const GOD_RAYS = [
-  { x1: 68, y1: 278, x2: 118, y2: 278, opacity: 0.72 },
-  { x1: 124, y1: 278, x2: 170, y2: 278, opacity: 0.95 },
-  { x1: 178, y1: 278, x2: 214, y2: 278, opacity: 0.65 },
-  { x1: 16, y1: 238, x2: 56, y2: 272, opacity: 0.52 },
-  { x1: 0, y1: 166, x2: 26, y2: 212, opacity: 0.36 },
-] as const;
+/** Light needs room to fade out. A tighter canvas would cut the glow and the beams along a straight edge. */
+const BROOD_PAD = 90;
+const BEAM_REACH = 300;
+/** Beams fan out from the sun. Degrees run clockwise from due right. */
+const BEAMS = [
+  { angle: 102, spread: 5, opacity: 0.6 },
+  { angle: 116, spread: 8, opacity: 0.95 },
+  { angle: 131, spread: 6, opacity: 0.75 },
+  { angle: 146, spread: 9, opacity: 1 },
+  { angle: 163, spread: 6, opacity: 0.6 },
+].map(({ angle, spread, opacity }) => {
+  const edge = (degrees: number) => {
+    const radians = (degrees * Math.PI) / 180;
+    return `${(BROOD_SUN.x + BEAM_REACH * Math.cos(radians)).toFixed(1)} ${(BROOD_SUN.y + BEAM_REACH * Math.sin(radians)).toFixed(1)}`;
+  };
+  return { angle, opacity, d: `M ${BROOD_SUN.x} ${BROOD_SUN.y} L ${edge(angle - spread / 2)} L ${edge(angle + spread / 2)} Z` };
+});
 
 /**
  * Stylized corner sun that appears while holding the brood button and casts
@@ -481,17 +490,17 @@ function BroodSunRays({
   }));
 
   const rayColor = dark ? '#FFE29A' : '#F4B942';
-  const sunCore = dark ? '#FFF0C2' : '#F8C652';
+  const sunCore = dark ? '#FFDD8A' : '#F8C652';
   const sunRim = dark ? '#FFCD70' : '#D98A1C';
-  const beamAlpha = dark ? 0.28 : 0.24;
+  const beamAlpha = dark ? 0.4 : 0.5;
 
   return (
     <Animated.View pointerEvents="none" style={[styles.fx, frame.style, containerStyle]}>
       <Svg
-        width={frame.style.width}
-        height={frame.style.height}
-        viewBox={`0 0 ${FX.width} ${FX.height}`}
-        style={StyleSheet.absoluteFill}>
+        width={(FX.width + BROOD_PAD * 2) * frame.unit}
+        height={(FX.height + BROOD_PAD * 2) * frame.unit}
+        viewBox={`${-BROOD_PAD} ${-BROOD_PAD} ${FX.width + BROOD_PAD * 2} ${FX.height + BROOD_PAD * 2}`}
+        style={{ position: 'absolute', left: -BROOD_PAD * frame.unit, top: -BROOD_PAD * frame.unit }}>
         <Defs>
           <RadialGradient
             id="brood-sun-corona"
@@ -503,26 +512,20 @@ function BroodSunRays({
             <Stop offset="45%" stopColor={rayColor} stopOpacity={dark ? 0.28 : 0.24} />
             <Stop offset="100%" stopColor={rayColor} stopOpacity={0} />
           </RadialGradient>
-          <LinearGradient
+          <RadialGradient
             id="brood-god-ray"
-            x1={BROOD_SUN.x}
-            y1={BROOD_SUN.y}
-            x2={56}
-            y2={274}
+            cx={BROOD_SUN.x}
+            cy={BROOD_SUN.y}
+            r={BEAM_REACH}
             gradientUnits="userSpaceOnUse">
-            <Stop offset="0%" stopColor={sunCore} stopOpacity={beamAlpha * 1.35} />
-            <Stop offset="38%" stopColor={rayColor} stopOpacity={beamAlpha} />
-            <Stop offset="82%" stopColor={rayColor} stopOpacity={beamAlpha * 0.22} />
-            <Stop offset="100%" stopColor={rayColor} stopOpacity={0} />
-          </LinearGradient>
+            <Stop offset="0" stopColor={sunCore} stopOpacity={beamAlpha} />
+            <Stop offset="0.45" stopColor={rayColor} stopOpacity={beamAlpha * 0.62} />
+            <Stop offset="0.8" stopColor={rayColor} stopOpacity={beamAlpha * 0.16} />
+            <Stop offset="1" stopColor={rayColor} stopOpacity={0} />
+          </RadialGradient>
         </Defs>
-        {GOD_RAYS.map((ray, index) => (
-          <Path
-            key={index}
-            d={`M ${BROOD_SUN.x} ${BROOD_SUN.y} L ${ray.x1} ${ray.y1} L ${ray.x2} ${ray.y2} Z`}
-            fill="url(#brood-god-ray)"
-            opacity={ray.opacity}
-          />
+        {BEAMS.map((beam) => (
+          <Path key={beam.angle} d={beam.d} fill="url(#brood-god-ray)" opacity={beam.opacity} />
         ))}
         <Circle cx={BROOD_SUN.x} cy={BROOD_SUN.y} r={54} fill="url(#brood-sun-corona)" />
         <Circle cx={BROOD_SUN.x} cy={BROOD_SUN.y} r={14.5} fill={sunCore} />

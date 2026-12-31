@@ -485,6 +485,7 @@ function OccupiedNest({
         hearts={careLogOf(pet).hearts}
         heartPulse={care.heartPulse}
         heartValue={heartValue}
+        beating={heartDetected}
       />
 
       <GestureDetector gesture={cradlePan}>

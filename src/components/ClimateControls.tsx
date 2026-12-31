@@ -491,11 +491,48 @@ function useDialSize(): number {
 
 type BranchPoint = { x: number; y: number };
 
+type Sprout = { root: BranchPoint; base: BranchPoint; degrees: number; length: number };
+
+const LEAF_BELLY = 0.32;
+/** Leaf angle away from the branch. Wide enough that the leaf's own belly never touches the bark. */
+const LEAF_LEAN = 64;
+/** Length of the stalk that holds a leaf clear of the bark and of the light running along it. */
+const LEAF_STALK = 4;
+
+/** Grows a leaf from a point on a Bézier branch. `side` is -1 above the branch, 1 below. */
+function sprout(curve: BranchPoint[], t: number, side: -1 | 1, length: number): Sprout {
+  let points = curve;
+  let tangent = { x: 1, y: 0 };
+  while (points.length > 1) {
+    tangent = { x: points[1].x - points[0].x, y: points[1].y - points[0].y };
+    points = points.slice(1).map((point, index) => ({
+      x: points[index].x + (point.x - points[index].x) * t,
+      y: points[index].y + (point.y - points[index].y) * t,
+    }));
+  }
+  const root = points[0];
+  // A branch drawn right to left has its upper side on the other hand.
+  const turn = tangent.x < 0 ? -side : side;
+  const degrees = (Math.atan2(tangent.y, tangent.x) * 180) / Math.PI + turn * LEAF_LEAN;
+  const angle = (degrees * Math.PI) / 180;
+  const base = { x: root.x + LEAF_STALK * Math.cos(angle), y: root.y + LEAF_STALK * Math.sin(angle) };
+  return { root, base, degrees, length };
+}
+
+function mirrored({ root, base, degrees, length }: Sprout, width: number): Sprout {
+  return {
+    root: { x: width - root.x, y: root.y },
+    base: { x: width - base.x, y: base.y },
+    degrees: 180 - degrees,
+    length,
+  };
+}
+
 function leafPath({ x, y }: BranchPoint, degrees: number, length: number): string {
   const angle = (degrees * Math.PI) / 180;
   const at = (along: number, across: number) =>
     `${(x + along * Math.cos(angle) - across * Math.sin(angle)).toFixed(1)} ${(y + along * Math.sin(angle) + across * Math.cos(angle)).toFixed(1)}`;
-  const belly = length * 0.36;
+  const belly = length * LEAF_BELLY;
   return `M ${at(0, 0)} Q ${at(length * 0.4, -belly)} ${at(length, 0)} Q ${at(length * 0.45, belly)} ${at(0, 0)}Z`;
 }
 
@@ -531,10 +568,26 @@ function NestBranch({
   const outer = { x: sideX - ring, y: sideY + 1 };
   const span = bud.x - inner.x;
   const mirror = (x: number) => width - x;
+  const limbCurve: BranchPoint[] = [
+    inner,
+    { x: inner.x + span * 0.3, y: inner.y + 11 },
+    { x: bud.x - span * 0.35, y: bud.y + 5 },
+    bud,
+  ];
+  const tipCurve: BranchPoint[] = [outer, { x: outer.x * 0.45, y: outer.y - 3 }, { x: 3, y: outer.y - 17 }];
+  const at = ({ x, y }: BranchPoint, flip: (x: number) => number) => `${flip(x)} ${y}`;
   const limb = (flip: (x: number) => number) =>
-    `M ${flip(inner.x)} ${inner.y} C ${flip(inner.x + span * 0.3)} ${inner.y + 11} ${flip(bud.x - span * 0.35)} ${bud.y + 5} ${flip(bud.x)} ${bud.y}`;
+    `M ${at(limbCurve[0], flip)} C ${at(limbCurve[1], flip)} ${at(limbCurve[2], flip)} ${at(limbCurve[3], flip)}`;
   const tip = (flip: (x: number) => number) =>
-    `M ${flip(outer.x)} ${outer.y} Q ${flip(outer.x * 0.45)} ${outer.y - 3} ${flip(3)} ${outer.y - 17}`;
+    `M ${at(tipCurve[0], flip)} Q ${at(tipCurve[1], flip)} ${at(tipCurve[2], flip)}`;
+  const sprouts = [
+    sprout(limbCurve, 0.34, -1, 14),
+    sprout(limbCurve, 0.62, 1, 11),
+    sprout(tipCurve, 0.5, 1, 11),
+    mirrored(sprout(limbCurve, 0.58, -1, 12), width),
+    mirrored(sprout(limbCurve, 0.32, 1, 13), width),
+    mirrored(sprout(tipCurve, 0.6, 1, 10), width),
+  ];
   const same = (x: number) => x;
 
   return (
@@ -549,14 +602,14 @@ function NestBranch({
             <Path d={limb(mirror)} />
             <Path d={tip(same)} strokeWidth={1.8} />
             <Path d={tip(mirror)} strokeWidth={1.8} />
+            {sprouts.map(({ root, base }, index) => (
+              <Path key={index} d={`M ${root.x} ${root.y} L ${base.x} ${base.y}`} strokeWidth={1.3} />
+            ))}
           </G>
           <G fill={leaf} fillOpacity={dark ? 0.55 : 0.5} stroke={leaf} strokeWidth={1.1} strokeLinejoin="round">
-            <Path d={leafPath({ x: inner.x + span * 0.42, y: inner.y + 9 }, -62, 14)} />
-            <Path d={leafPath({ x: inner.x + span * 0.6, y: inner.y + 12 }, 48, 11)} />
-            <Path d={leafPath({ x: mirror(inner.x + span * 0.55), y: inner.y + 11 }, -108, 12)} />
-            <Path d={leafPath({ x: mirror(inner.x + span * 0.36), y: inner.y + 9 }, 122, 13)} />
-            <Path d={leafPath({ x: outer.x * 0.5, y: outer.y - 5 }, -58, 12)} />
-            <Path d={leafPath({ x: mirror(outer.x * 0.42), y: outer.y - 6 }, -126, 11)} />
+            {sprouts.map((leafAt, index) => (
+              <Path key={index} d={leafPath(leafAt.base, leafAt.degrees, leafAt.length)} />
+            ))}
           </G>
           <BranchGlow d={limb(same)} color={ember} lit={warming} />
           <BranchGlow d={limb(mirror)} color={dew} lit={soaking} />
