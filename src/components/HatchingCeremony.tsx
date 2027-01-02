@@ -295,6 +295,11 @@ export function HatchingCeremony({ nickname, speciesId, onLeave, onComplete, onG
                 <Text maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE} style={[styles.emerged, { color: palette.textMuted }]}>
                   {t('hatch.emerged', { nickname: resolvedName })}
                 </Text>
+                {profile && profile.yolkReserveDays > 0 ? (
+                  <Text maxFontSizeMultiplier={REARING_TOP_BAR_FONT_SCALE} style={[styles.yolkHint, { color: palette.textMuted }]}>
+                    {t('hatch.yolkHint')}
+                  </Text>
+                ) : null}
               </Animated.View>
             </Animated.View>
           ) : null}
@@ -559,6 +564,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '600',
+    textAlign: 'center',
+  },
+  yolkHint: {
+    maxWidth: 320,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '500',
     textAlign: 'center',
   },
   complete: {

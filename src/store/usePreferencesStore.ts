@@ -8,7 +8,7 @@ import { createMemoryStateStorage, createSafeJsonStorage } from '@/store/createP
 import { preferencesMmkvStateStorage } from '@/store/storage';
 
 export const PREFERENCES_STORE_PERSIST_KEY = 'hatchpal.preferences';
-export const PREFERENCES_STORE_PERSIST_VERSION = 6;
+export const PREFERENCES_STORE_PERSIST_VERSION = 7;
 /** Saves older than this predate Pip's tutorial, so it plays once for them too. */
 const GUIDED_TUTORIAL_VERSION = 5;
 
@@ -30,6 +30,8 @@ export type PreferencesState = {
   hasSeenRearingTip: boolean;
   /** Persisted. False only until the full launch film has started once. */
   hasSeenIntro: boolean;
+  /** Last field-book note opened for each egg or raised animal. */
+  readFieldNotes: Record<string, string>;
 };
 
 /** Something the player did that an interactive tutorial step may be waiting for. */
@@ -70,6 +72,7 @@ export type PreferencesStore = PreferencesState &
     markAdoptionTipSeen: () => void;
     markRearingTipSeen: () => void;
     markIntroSeen: () => void;
+    markFieldNoteRead: (animalId: string, noteKey: string) => void;
     signalTutorial: (action: TutorialAction, detail?: string) => void;
   };
 
@@ -84,6 +87,7 @@ export const DEFAULT_PREFERENCES: PreferencesState = {
   hasSeenAdoptionTip: false,
   hasSeenRearingTip: false,
   hasSeenIntro: false,
+  readFieldNotes: {},
 };
 
 const DEFAULT_TUTORIAL_SESSION: TutorialSessionState = {
@@ -125,7 +129,23 @@ export function sanitizePreferences(value: unknown): PreferencesState {
     hasSeenRearingTip: flag(record.hasSeenRearingTip, false),
     // Saves from before this flag belong to keepers who are past their first launch.
     hasSeenIntro: flag(record.hasSeenIntro, value != null),
+    readFieldNotes: sanitizeReadFieldNotes(record.readFieldNotes),
   };
+}
+
+const FIELD_NOTE_KEY = /^(egg|young|older):\d{1,2}$/;
+
+function sanitizeReadFieldNotes(value: unknown): Record<string, string> {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+  const notes: Record<string, string> = {};
+  for (const [animalId, noteKey] of Object.entries(value as Record<string, unknown>)) {
+    if (animalId.length > 0 && animalId.length <= 80 && typeof noteKey === 'string' && FIELD_NOTE_KEY.test(noteKey)) {
+      notes[animalId] = noteKey;
+    }
+  }
+  return notes;
 }
 
 /** Upgrades a stored state written by `version`. Older saves meet Pip once. */
@@ -279,6 +299,19 @@ function createPreferencesSlice(initial: PreferencesState = DEFAULT_PREFERENCES)
     markRearingTipSeen: () => {
       set({ hasSeenRearingTip: true });
     },
+    markFieldNoteRead: (animalId, noteKey) => {
+      set((state) => {
+        if (
+          animalId.length === 0 ||
+          animalId.length > 80 ||
+          !FIELD_NOTE_KEY.test(noteKey) ||
+          state.readFieldNotes[animalId] === noteKey
+        ) {
+          return state;
+        }
+        return { readFieldNotes: { ...state.readFieldNotes, [animalId]: noteKey } };
+      });
+    },
     signalTutorial: (action, detail) => {
       set((state) => {
         if (!state.isTutorialActive) {
@@ -307,6 +340,7 @@ function persistPreferences(storage: StateStorage, initial: PreferencesState = D
       hasSeenAdoptionTip: state.hasSeenAdoptionTip,
       hasSeenRearingTip: state.hasSeenRearingTip,
       hasSeenIntro: state.hasSeenIntro,
+      readFieldNotes: state.readFieldNotes,
     }),
     merge: (persistedState, currentState) => mergePreferencesState(persistedState, currentState),
     migrate: (persistedState, version) => migratePreferences(persistedState, version),

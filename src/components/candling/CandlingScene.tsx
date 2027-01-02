@@ -19,7 +19,7 @@ import {
 
 import type { CandlingShellPalette, EggLayout, VesselTree } from '@/components/candlingGeometry';
 import type { CandlingAnatomy, CandlingMark } from '@/components/candling/candlingAnatomy';
-import { clamp01, type CandlingStageDescriptor } from '@/components/candling/candlingStages';
+import { clamp01, ramp, type CandlingStageDescriptor } from '@/components/candling/candlingStages';
 
 const CHAMBER = '#102429';
 const SPILL = '#FF9440';
@@ -376,7 +376,9 @@ export function CandlingSubject({ layout, anatomy, stage, palette, crack, motion
   const yolkTone = rgbOf(palette.yolk);
   const growth = clamp01(stage.embryo);
   const crowding = clamp01(stage.crowding);
-  const bodyOpacity = Math.min(0.97, 0.62 + growth * 0.5);
+  // Day 0 is only a speck on the yolk. The body fades in once a silhouette belongs there.
+  const shown = ramp(growth, 0.02, 0.16);
+  const bodyOpacity = shown * Math.min(0.97, 0.62 + growth * 0.5);
   const bodyTone = hexOf(mix(mix(interior, [0.16, 0.04, 0.02], 0.6), [0, 0, 0], 0.45));
   const crowdDeep = hexOf(mix(interior, [0.42, 0.12, 0.05], 0.5));
   const crowdMid = hexOf(mix([0.8, 0.36, 0.18], interior, 0.2));
@@ -427,31 +429,17 @@ export function CandlingSubject({ layout, anatomy, stage, palette, crack, motion
           />
         </Oval>
         {anatomy.germinalDisc ? (
-          <Group opacity={anatomy.germinalDisc.opacity} blendMode="screen">
-            <Circle
-              cx={anatomy.germinalDisc.cx}
-              cy={anatomy.germinalDisc.cy}
-              r={anatomy.germinalDisc.r * 1.6}
+          <Group opacity={anatomy.germinalDisc.opacity * 0.7} blendMode="screen">
+            {/* A faint pale spot. A ring with a centre dot reads as a leftover pointer. */}
+            <Oval
+              x={anatomy.germinalDisc.cx - anatomy.germinalDisc.r * 1.45}
+              y={anatomy.germinalDisc.cy - anatomy.germinalDisc.r * 1.05}
+              width={anatomy.germinalDisc.r * 2.9}
+              height={anatomy.germinalDisc.r * 2.1}
               color={PALE}
-              opacity={0.22}>
-              <BlurMask blur={anatomy.germinalDisc.r * 0.6} style="normal" />
-            </Circle>
-            <Circle
-              cx={anatomy.germinalDisc.cx}
-              cy={anatomy.germinalDisc.cy}
-              r={anatomy.germinalDisc.r}
-              style="stroke"
-              strokeWidth={1.2}
-              color={PALE}
-              opacity={0.45}
-            />
-            <Circle
-              cx={anatomy.germinalDisc.cx}
-              cy={anatomy.germinalDisc.cy}
-              r={anatomy.germinalDisc.r * 0.3}
-              color={PALE}
-              opacity={0.6}
-            />
+              opacity={0.28}>
+              <BlurMask blur={anatomy.germinalDisc.r * 0.9} style="normal" />
+            </Oval>
           </Group>
         ) : null}
       </Group>
@@ -492,7 +480,7 @@ export function CandlingSubject({ layout, anatomy, stage, palette, crack, motion
       <Group transform={motion.embryo}>
         <Group
           layer={
-            <Paint blendMode="multiply" opacity={Math.min(0.85, 0.35 + growth * 0.6)}>
+            <Paint blendMode="multiply" opacity={shown * Math.min(0.85, 0.35 + growth * 0.6)}>
               <Blur blur={unit * (0.035 + crowding * 0.05)} />
             </Paint>
           }>

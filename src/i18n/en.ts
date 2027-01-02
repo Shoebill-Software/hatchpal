@@ -393,6 +393,7 @@ export const en = {
   'hatch.complete': 'Complete Hatching',
   'hatch.tapProgress': '{{current}} of {{total}}',
   'hatch.emerged': '{{nickname}} has broken through.',
+  'hatch.yolkHint': 'For the first days it still lives on yolk, as in nature. It does not need food until then.',
   'hatch.nameLabel': 'Name your newborn',
   'hatch.namePlaceholder': 'Choose a name',
 
@@ -717,6 +718,7 @@ export const en = {
   'rearing.status.overweight': '{{name}} is a little heavy — a steady rhythm helps.',
   'rearing.status.dirty': '{{name}}’s space is ready for a gentle freshening.',
   'rearing.status.yolkReserve': '{{name}} is still nourished by its natural yolk reserve.',
+  'rearing.yolkHint': 'Like in nature, it lives on yolk for the first days. Feeding can wait until then.',
   'rearing.status.welcomeBack': 'So glad you’re here! {{name}} was well looked after at the station.',
   'rearing.status.complete': '{{name}} has grown up and lives peacefully in the Sanctuary.',
   'rearing.status.independent': '{{name}} can now look after itself and stays at home in the Sanctuary.',

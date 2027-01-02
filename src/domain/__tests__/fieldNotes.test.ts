@@ -4,7 +4,9 @@ import {
   DEFAULT_FIELD_NOTE_COUNTS,
   eggLifeDay,
   FIELD_NOTE_PHASES,
+  fieldNoteKey,
   fieldNoteSchedule,
+  isFieldNoteUnread,
   NEW_NOTE_DAYS,
   resolveFieldBook,
 } from '@/domain/fieldNotes';
@@ -55,6 +57,14 @@ describe('field notes', () => {
     const quiet = resolveFieldBook(owl, NEW_NOTE_DAYS + 1, owlCounts);
     expect(quiet.fresh).toBeNull();
     expect(quiet.unlocked).toHaveLength(1);
+  });
+
+  it('stops highlighting a fresh note once that note has been opened', () => {
+    const fresh = resolveFieldBook(owl, 0.5, owlCounts).fresh;
+    expect(isFieldNoteUnread(fresh, undefined)).toBe(true);
+    expect(isFieldNoteUnread(fresh, fieldNoteKey(fresh!))).toBe(false);
+    expect(isFieldNoteUnread(fresh, 'egg:1')).toBe(true);
+    expect(isFieldNoteUnread(null, undefined)).toBe(false);
   });
 
   it('keeps later chapters closed until the animal gets there, and loses nothing after a break', () => {

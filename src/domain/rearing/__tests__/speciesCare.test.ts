@@ -195,6 +195,28 @@ it('has no two species with the same plan', () => {
   expect(new Set(plans).size).toBe(SPECIES_IDS.length);
 });
 
+it('keeps a yolk reserve only as long as the plan says, then every species gets hungry', () => {
+  for (const id of SPECIES_IDS) {
+    const profile = getRearingProfile(id);
+    const initial = start(id);
+    const intervalHours = resolveFeedingTier(0, profile).intervalHours;
+    if (profile.yolkReserveDays > 0) {
+      const duringYolk = T0 + 12 * MS_PER_HOUR;
+      const snapshot = resolveRearingSnapshot(initial, profile, duringYolk);
+      expect(snapshot.isInYolkReserve).toBe(true);
+      expect(snapshot.isHungry).toBe(false);
+      expect(applyCareAction(initial, profile, 'feed', duringYolk).outcome).toBe('yolk_reserve');
+    } else {
+      expect(resolveRearingSnapshot(initial, profile, T0 + 12 * MS_PER_HOUR).isInYolkReserve).toBe(false);
+    }
+    const hungryAt = T0 + (profile.yolkReserveDays * 24 + intervalHours + 1) * MS_PER_HOUR;
+    const hungry = resolveRearingSnapshot(initial, profile, hungryAt);
+    expect(hungry.isInYolkReserve).toBe(false);
+    expect(hungry.isHungry).toBe(true);
+    expect(applyCareAction(initial, profile, 'feed', hungryAt).outcome).toBe('fed');
+  }
+});
+
 it('waits for the first shed before feeding snakes and geckos', () => {
   for (const id of ['ball_python', 'corn_snake', 'leopard_gecko'] as const) {
     expect(applyCareAction(start(id), getRearingProfile(id), 'feed', T0 + 3 * MS_PER_DAY).outcome).toBe('yolk_reserve');

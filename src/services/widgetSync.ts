@@ -23,6 +23,7 @@ export function syncWidget(): void {
         activePetIndex: pets.activePetIndex,
         specimens,
         appearance: usePreferencesStore.getState().appearance,
+        readFieldNotes: usePreferencesStore.getState().readFieldNotes,
       },
       Date.now(),
       { reload: true }
@@ -42,6 +43,12 @@ useCollectionStore.subscribe((state, previous) => {
   if (state.hatchedArchive !== previous.hatchedArchive || state.hasHydrated !== previous.hasHydrated) syncWidget();
 });
 usePreferencesStore.subscribe((state, previous) => {
-  if (state.locale !== previous.locale || state.appearance !== previous.appearance) syncWidget();
+  if (
+    state.locale !== previous.locale ||
+    state.appearance !== previous.appearance ||
+    state.readFieldNotes !== previous.readFieldNotes
+  ) {
+    syncWidget();
+  }
 });
 syncWidget();

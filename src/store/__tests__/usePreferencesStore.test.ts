@@ -149,6 +149,18 @@ describe('Preferences store', () => {
     expect(store.getState()).not.toHaveProperty('localeOverride');
     expect(sanitizePreferences(null)).toEqual(DEFAULT_PREFERENCES);
     expect(sanitizePreferences({ hasCompletedNestTutorial: 'yes' }).hasCompletedNestTutorial).toBe(false);
+    expect(sanitizePreferences({ readFieldNotes: { egg: 'egg:0', bad: 'nope', '': 'egg:1' } }).readFieldNotes).toEqual({
+      egg: 'egg:0',
+    });
+  });
+
+  it('remembers an opened field note across a relaunch', () => {
+    const storage = createMemoryStateStorage();
+    const first = createPreferencesStoreApi({ storage });
+    expect(first.getState().readFieldNotes).toEqual({});
+    first.getState().markFieldNoteRead('pet-1', 'egg:0');
+    first.getState().markFieldNoteRead('pet-1', 'nope');
+    expect(createPreferencesStoreApi({ storage }).getState().readFieldNotes).toEqual({ 'pet-1': 'egg:0' });
   });
 
   it('runs the nest tour once, then remembers completion in storage', () => {
@@ -347,7 +359,7 @@ describe('Preferences store', () => {
     expect(createPreferencesStoreApi({ storage }).getState().hasSeenIntro).toBe(true);
 
     const older = createMemoryStateStorage({
-      [PREFERENCES_STORE_PERSIST_KEY]: JSON.stringify({ state: { locale: 'de' }, version: 6 }),
+      [PREFERENCES_STORE_PERSIST_KEY]: JSON.stringify({ state: { locale: 'de' }, version: 7 }),
     });
     expect(createPreferencesStoreApi({ storage: older }).getState().hasSeenIntro).toBe(true);
   });

@@ -9,7 +9,7 @@ import {
   type TemperatureStatus,
   type VitalityMood,
 } from '@/domain/climateEngine';
-import { eggLifeDay, resolveFieldBook } from '@/domain/fieldNotes';
+import { eggLifeDay, isFieldNoteUnread, resolveFieldBook } from '@/domain/fieldNotes';
 import { activeWish, careLogOf, eggDay, prefersDryNest, WISH_WINDOW_MS } from '@/domain/nestCare';
 import { DAY_MS, weatherAt, type NestWeather } from '@/domain/nestWeather';
 import { calculateIncubationProgress, resolveEffectiveEpoch, resolvePetSnapshot } from '@/domain/timeEngine';
@@ -290,7 +290,8 @@ export function buildWidgetPayload(
   nowEpoch: number,
   clutch?: WidgetClutch | null,
   /** An animal being raised at the same time. It is mentioned when the egg needs nothing. */
-  specimen?: WidgetSpecimen | null
+  specimen?: WidgetSpecimen | null,
+  readFieldNotes: Readonly<Record<string, string>> = {}
 ): WidgetPayload | null {
   if (!pet.id) {
     return null;
@@ -326,14 +327,14 @@ export function buildWidgetPayload(
 
   const snapshot = resolvePetSnapshot(pet, species, now);
   if (snapshot.isHatched || snapshot.isUnviable || snapshot.isClockTampered) {
-    const frame = makeFrame(pet, species, now, shared, null);
+    const frame = makeFrame(pet, species, now, shared, null, readFieldNotes);
     return attachLegacy({ phase: frame.phase, ...shared, frames: [frame] });
   }
 
   const frames: WidgetFrame[] = [];
   let previousKey = '';
   for (const epoch of widgetFrameEpochs(pet.laidAtEpoch, now)) {
-    const frame = makeFrame(pet, species, epoch, shared, careLineAt(epoch));
+    const frame = makeFrame(pet, species, epoch, shared, careLineAt(epoch), readFieldNotes);
     const key = pictureKey(frame);
     if (key !== previousKey) {
       frames.push(frame);
@@ -343,7 +344,7 @@ export function buildWidgetPayload(
       break;
     }
   }
-  const safeFrames = frames.length > 0 ? frames : [makeFrame(pet, species, now, shared, careLineAt(now))];
+  const safeFrames = frames.length > 0 ? frames : [makeFrame(pet, species, now, shared, careLineAt(now), readFieldNotes)];
   return attachLegacy({
     phase: safeFrames[0]?.phase ?? 'incubating',
     ...shared,
@@ -460,6 +461,7 @@ export function publishWidgetSnapshot(
     activePetIndex?: number;
     specimens?: readonly WidgetSpecimen[];
     appearance?: WidgetAppearance;
+    readFieldNotes?: Readonly<Record<string, string>>;
   },
   nowEpoch: number,
   options?: { reload?: boolean; client?: WidgetDefaultsClient }
@@ -469,6 +471,7 @@ export function publishWidgetSnapshot(
     clutch: clutchContext(state),
     specimen: specimenInFocus(state.specimens ?? [], nowEpoch),
     appearance: state.appearance,
+    readFieldNotes: state.readFieldNotes,
   });
 }
 
@@ -481,14 +484,16 @@ export function publishWidgetForPet(
     clutch?: WidgetClutch | null;
     specimen?: WidgetSpecimen | null;
     appearance?: WidgetAppearance;
+    readFieldNotes?: Readonly<Record<string, string>>;
   }
 ): WidgetPayload {
   const client = resolveClient(options?.client);
   const specimen = options?.specimen ?? null;
+  const readFieldNotes = options?.readFieldNotes ?? {};
   const content = pet
-    ? buildWidgetPayload(pet, nowEpoch, options?.clutch, specimen)
+    ? buildWidgetPayload(pet, nowEpoch, options?.clutch, specimen, readFieldNotes)
     : specimen
-      ? buildRearingWidgetPayload(specimen, nowEpoch)
+      ? buildRearingWidgetPayload(specimen, nowEpoch, readFieldNotes)
       : null;
   const payload: WidgetPayload = { ...(content ?? emptyWidgetPayload()), appearance: options?.appearance ?? 'system' };
   if (!client) {
@@ -522,7 +527,8 @@ function makeFrame(
   species: SpeciesConfig,
   epoch: number,
   shared: FrameShared,
-  careLine: string | null
+  careLine: string | null,
+  readFieldNotes: Readonly<Record<string, string>> = {}
 ): WidgetFrame {
   const clock = resolveEffectiveEpoch(epoch, pet.lastVerifiedEpoch);
   const snapshot = resolvePetSnapshot(pet, species, epoch);
@@ -557,7 +563,12 @@ function makeFrame(
     temperLine: temperPhrase(climate.temper, climate.temperatureStatus, climate.humidityStatus, prefersDry),
     wishLine: wish ? wishPhrase(wish.kind, wish.endsAt, epoch) : null,
     careLine,
-    hasNewNote: hasNewNote(pet.speciesId, species.incubationDays, eggLifeDay(eggDay(pet, clock.effectiveEpoch), species.incubationDays)),
+    hasNewNote: hasNewNote(
+      pet.speciesId,
+      species.incubationDays,
+      eggLifeDay(eggDay(pet, clock.effectiveEpoch), species.incubationDays),
+      readFieldNotes[pet.id]
+    ),
     hearts: shared.hearts,
     clutchLabel: shared.clutchLabel,
     prefersDry,
@@ -709,11 +720,17 @@ function frameFooter(input: {
   return calm.length > 0 ? { text: calm.join(' · '), kind: 'calm' } : null;
 }
 
-function hasNewNote(speciesId: SpeciesId, incubationDays: number, lifeDay: number): boolean {
+function hasNewNote(
+  speciesId: SpeciesId,
+  incubationDays: number,
+  lifeDay: number,
+  readKey: string | undefined
+): boolean {
   const profile = getRearingProfile(speciesId);
   if (!profile) return false;
   const span = { incubationDays, subadultFromDay: profile.subadultFromDay, rearingDays: profile.rearingDays };
-  return resolveFieldBook(span, lifeDay, fieldNoteCounts(speciesId)).fresh !== null;
+  const fresh = resolveFieldBook(span, lifeDay, fieldNoteCounts(speciesId)).fresh;
+  return isFieldNoteUnread(fresh, readKey);
 }
 
 function specimenState({ record }: WidgetSpecimen, epoch: number) {
@@ -741,7 +758,11 @@ export function specimenInFocus(specimens: readonly WidgetSpecimen[], nowEpoch: 
 }
 
 /** Shown while no egg is in the nest. */
-export function buildRearingWidgetPayload(specimen: WidgetSpecimen, nowEpoch: number): WidgetPayload | null {
+export function buildRearingWidgetPayload(
+  specimen: WidgetSpecimen,
+  nowEpoch: number,
+  readFieldNotes: Readonly<Record<string, string>> = {}
+): WidgetPayload | null {
   const { record } = specimen;
   const species = localizedSpecies(record.speciesId);
   const now = Math.round(nowEpoch);
@@ -756,7 +777,12 @@ export function buildRearingWidgetPayload(specimen: WidgetSpecimen, nowEpoch: nu
     const detail = snapshot.isClockTampered
       ? translate('widget.clockPaused')
       : translate(`rearing.status.${rearingStatus(snapshot, hygiene)}`, { name: nickname });
-    const isNew = hasNewNote(record.speciesId, species.incubationDays, species.incubationDays + snapshot.growthDays);
+    const isNew = hasNewNote(
+      record.speciesId,
+      species.incubationDays,
+      species.incubationDays + snapshot.growthDays,
+      readFieldNotes[record.specimenId]
+    );
     const footer: FooterLine | null = need
       ? { text: need, kind: 'care' }
       : isNew

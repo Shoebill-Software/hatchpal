@@ -241,6 +241,9 @@ describe('Widget bridge', () => {
     };
     const payload = buildWidgetPayload(emu, baseEpoch);
     expect(payload?.frames[0]).toMatchObject({ footer: translate('fieldNotes.linkNew'), footerKind: 'note' });
+    expect(
+      buildWidgetPayload(emu, baseEpoch, null, null, { 'emu-1': 'egg:0' })?.frames[0]?.footerKind
+    ).not.toBe('note');
     const now = baseEpoch + 4 * dayMs;
     const granted = Array.from({ length: 40 }, (_, index) => index);
     const settled = { ...emu, lastWarmedEpoch: now, lastMistedEpoch: now, care: { ...emptyCareLog(), grantedWindows: granted } };

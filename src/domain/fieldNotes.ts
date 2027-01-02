@@ -63,6 +63,19 @@ export function eggLifeDay(eggDay: number, incubationDays: number): number {
   return Math.min(eggDay, incubationDays - 0.001);
 }
 
+/** Stable id for one note, used to remember that the keeper has already opened it. */
+export function fieldNoteKey(note: FieldNoteRef): string {
+  return `${note.phase}:${note.index}`;
+}
+
+/** A fresh note stays highlighted until this keeper opens the field book for that animal. */
+export function isFieldNoteUnread(
+  fresh: FieldNoteRef | null,
+  readKey: string | null | undefined
+): fresh is FieldNoteRef {
+  return fresh != null && readKey !== fieldNoteKey(fresh);
+}
+
 export function resolveFieldBook(
   span: FieldNoteSpan,
   lifeDay: number,

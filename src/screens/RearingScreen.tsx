@@ -422,6 +422,9 @@ export default function RearingScreen() {
               <Text accessibilityLiveRegion="polite" style={[styles.statusText, { color: palette.text }]}>
                 {statusSentence}
               </Text>
+              {snapshot.isInYolkReserve ? (
+                <Text style={[styles.yolkHint, { color: palette.textMuted }]}>{t('rearing.yolkHint')}</Text>
+              ) : null}
               {snapshot.isComplete ? null : (
                 <Text style={[styles.careNote, { color: palette.text }]}>
                   {careNote(specimen.speciesId, snapshot.stage, locale)}
@@ -496,6 +499,7 @@ export default function RearingScreen() {
               <FieldNote
                 variant="card"
                 species={species}
+                animalId={specimen.id}
                 lifeDay={species.incubationDays + snapshot.growthDays}
                 nowEpoch={nowEpoch}
                 figure={
@@ -698,6 +702,7 @@ const styles = StyleSheet.create({
   toastText: { fontSize: 14, lineHeight: 19, fontWeight: '700', textAlign: 'center' },
   statusBox: { alignItems: 'center', gap: 4, paddingHorizontal: Spacing.two },
   statusText: { fontSize: 18, lineHeight: 24, fontWeight: '700', textAlign: 'center' },
+  yolkHint: { fontSize: 13, lineHeight: 18, fontWeight: '500', textAlign: 'center' },
   careNote: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
   trust: { fontSize: 14, lineHeight: 19, fontWeight: '600', textAlign: 'center' },
   nextStageHint: { fontSize: 13, fontWeight: '500', textAlign: 'center' },

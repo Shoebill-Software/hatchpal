@@ -396,6 +396,7 @@ export const de = {
   'hatch.complete': 'Schlupf abschließen',
   'hatch.tapProgress': '{{current}} von {{total}}',
   'hatch.emerged': '{{nickname}} hat die Schale durchbrochen.',
+  'hatch.yolkHint': 'In den ersten Tagen lebt es noch vom Dotter, wie in der Natur. Futter braucht es erst danach.',
   'hatch.nameLabel': 'Wie soll dein Kleines heißen?',
   'hatch.namePlaceholder': 'Namen wählen',
 
@@ -721,6 +722,7 @@ export const de = {
   'rearing.status.overweight': '{{name}} ist etwas schwerfällig — ein ruhiger Rhythmus hilft.',
   'rearing.status.dirty': '{{name}} freut sich über eine sanfte Pflege.',
   'rearing.status.yolkReserve': '{{name}} zehrt noch vom natürlichen Dottervorrat.',
+  'rearing.yolkHint': 'Wie in der Natur lebt es in den ersten Tagen noch vom Dotter. Füttern ist erst danach nötig.',
   'rearing.status.welcomeBack': 'Schön, dass du da bist! Die Station hat gut auf {{name}} geachtet.',
   'rearing.status.complete': '{{name}} ist groß geworden und lebt friedlich im Refugium.',
   'rearing.status.independent': '{{name}} kommt jetzt allein zurecht und bleibt im Refugium zu Hause.',

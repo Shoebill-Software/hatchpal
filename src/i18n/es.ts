@@ -396,6 +396,7 @@ export const es = {
   'hatch.complete': 'Completar la eclosión',
   'hatch.tapProgress': '{{current}} de {{total}}',
   'hatch.emerged': '¡{{nickname}} salió del huevo!',
+  'hatch.yolkHint': 'Durante los primeros días aún vive de la yema, como en la naturaleza. Hasta entonces no necesita comida.',
   'hatch.nameLabel': 'Ponle nombre a tu cría',
   'hatch.namePlaceholder': 'Elige un nombre',
 
@@ -721,6 +722,7 @@ export const es = {
   'rearing.status.overweight': '{{name}} está algo pesado — un ritmo constante ayuda.',
   'rearing.status.dirty': 'El espacio de {{name}} necesita un refresco suave.',
   'rearing.status.yolkReserve': '{{name}} aún se nutre de su reserva natural de yema.',
+  'rearing.yolkHint': 'Como en la naturaleza, durante los primeros días vive de la yema. Hasta entonces no hace falta alimentarlo.',
   'rearing.status.welcomeBack': '¡Qué alegría verte! La estación cuidó bien de {{name}}.',
   'rearing.status.complete': '{{name}} ha crecido y vive en paz en el Refugio.',
   'rearing.status.independent': '{{name}} ya se vale por sí mismo y sigue en casa en el Refugio.',

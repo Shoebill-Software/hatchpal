@@ -12,6 +12,8 @@ import { getRearingProfile } from '@/data/rearing';
 import {
   eggLifeDay,
   FIELD_NOTE_PHASES,
+  fieldNoteKey,
+  isFieldNoteUnread,
   resolveFieldBook,
   type FieldBook,
   type FieldNotePhase,
@@ -25,6 +27,7 @@ import type { TranslationKey } from '@/i18n/en';
 import { fieldNoteCounts, fieldNoteTexts } from '@/i18n/field-notes';
 import { formatDuration, getElapsedSpan } from '@/i18n/format';
 import { ImpactFeedbackStyle, triggerImpact } from '@/services/hapticFeedback';
+import { usePreferencesStore } from '@/store/usePreferencesStore';
 
 const PHASE_KEY: Record<FieldNotePhase, TranslationKey> = {
   egg: 'fieldNotes.phase.egg',
@@ -38,6 +41,8 @@ interface FieldNoteProps {
   /** `link` is a single quiet line. `card` shows a new note or a compact link to the field book. */
   variant: 'link' | 'card';
   species: SpeciesConfig;
+  /** Egg or raised animal whose opened notes are remembered. */
+  animalId: string;
   /** Days since the egg was laid, counting growth days after the hatch. */
   lifeDay: number;
   nowEpoch: number;
@@ -46,11 +51,14 @@ interface FieldNoteProps {
 }
 
 /** Shows each fact once when it arrives, then keeps it in the field book without repeating it. */
-export function FieldNote({ variant, species, lifeDay, nowEpoch, figure }: FieldNoteProps) {
+export function FieldNote({ variant, species, animalId, lifeDay, nowEpoch, figure }: FieldNoteProps) {
   const palette = useNestPalette();
   const reduceMotion = useReduceMotion();
   const { t, locale } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [openedAsNew, setOpenedAsNew] = useState(false);
+  const readKey = usePreferencesStore((state) => state.readFieldNotes[animalId]);
+  const markFieldNoteRead = usePreferencesStore((state) => state.markFieldNoteRead);
 
   const profile = getRearingProfile(species.id);
   if (!profile) return null;
@@ -64,11 +72,17 @@ export function FieldNote({ variant, species, lifeDay, nowEpoch, figure }: Field
     fieldNoteCounts(species.id)
   );
   const textOf = ({ phase, index }: FieldNoteRef): string => fieldNoteTexts(species.id, phase, locale)[index];
-  const freshText = book.fresh ? textOf(book.fresh) : null;
+  const unread = isFieldNoteUnread(book.fresh, readKey);
+  const showNew = unread || (open && openedAsNew);
+  const freshText = showNew && book.fresh ? textOf(book.fresh) : null;
   const countLabel = t('fieldNotes.count', { count: book.unlocked.length, total: book.total });
 
   const openBook = () => {
     void triggerImpact(ImpactFeedbackStyle.Light);
+    if (unread && book.fresh) {
+      markFieldNoteRead(animalId, fieldNoteKey(book.fresh));
+    }
+    setOpenedAsNew(unread);
     setOpen(true);
   };
 
@@ -83,10 +97,10 @@ export function FieldNote({ variant, species, lifeDay, nowEpoch, figure }: Field
           style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
           <QuillGlyph color={palette.action} size={16} />
           <Text maxFontSizeMultiplier={1.4} style={[styles.linkLabel, { color: palette.action }]}>
-            {t(book.fresh ? 'fieldNotes.linkNew' : 'fieldNotes.title')}
+            {t(unread ? 'fieldNotes.linkNew' : 'fieldNotes.title')}
           </Text>
         </Pressable>
-      ) : book.fresh && freshText ? (
+      ) : unread && book.fresh && freshText ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${t('fieldNotes.new')}. ${freshText}`}
@@ -129,7 +143,10 @@ export function FieldNote({ variant, species, lifeDay, nowEpoch, figure }: Field
           speciesName={species.commonName}
           nowEpoch={nowEpoch}
           figure={figure}
-          onClose={() => setOpen(false)}
+          onClose={() => {
+            setOpen(false);
+            setOpenedAsNew(false);
+          }}
         />
       ) : null}
     </>
@@ -147,6 +164,7 @@ export function EggFieldNote({
     <FieldNote
       variant={variant}
       species={species}
+      animalId={pet.id}
       lifeDay={eggLifeDay(eggDay(pet, nowEpoch), species.incubationDays)}
       nowEpoch={nowEpoch}
       figure={<SpeciesEggArt species={species} width={84} height={112} />}
